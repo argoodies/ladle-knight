@@ -1890,15 +1890,15 @@ function drawWing(x, y, r, col) {      /* a wing, hollow: its outline drawn thic
   g.globalCompositeOperation = 'destination-out'; path(); g.lineWidth = r * .11; g.stroke(); g.globalCompositeOperation = 'source-over';
   ctx.drawImage(oc, x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
 }
-function drawHeavy(x, y, r, a = 1) {      /* the Heavy Blade (MELO 2026-11-22): laid out as the kitchen knife is, the handle under the back of the blade, but the blade a half-disc, its straight side the back, its round the edge */
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-.6); ctx.globalAlpha = a;
+function drawHeavy(x, y, r, a = 1, rot = -.6) {      /* the Heavy Blade (MELO 2026-11-22): laid out as the kitchen knife is, the handle under the back of the blade, but the blade a half-disc, its straight side the back, its round the edge */
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
   const top = -r * .95, bot = r * .2, R = (bot - top) / 2, cy = (top + bot) / 2, sx = -r * .25;
   ctx.beginPath(); ctx.moveTo(sx, top); ctx.arc(sx, cy, R, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fillStyle = css([226, 232, 244]); ctx.fill();
   ctx.fillStyle = css(mix([226, 232, 244], [90, 90, 140], .3)); ctx.fillRect(sx, top, r * .14, bot - top);      /* the back, darker, as on the kitchen knife */
   ctx.fillStyle = css([128, 90, 70]); rrect(-r * .2, r * .2, r * .26, r * .8, r * .08); ctx.fill(); ctx.restore();
 }
-function drawFacet(x, y, r, a = 1) {      /* the Facet Knife (MELO 2026-11-22): a fruit knife, a slim pointed blade with a straight back and a curved edge, on a small handle */
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-.6); ctx.globalAlpha = a;
+function drawFacet(x, y, r, a = 1, rot = -.6) {      /* the Facet Knife (MELO 2026-11-22): a fruit knife, a slim pointed blade with a straight back and a curved edge, on a small handle */
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
   ctx.fillStyle = css([90, 150, 110]); rrect(-r * .12, r * .12, r * .24, r * .85, r * .1); ctx.fill();      /* a little green handle, as fruit knives have */
   ctx.beginPath(); ctx.moveTo(-r * .1, r * .14); ctx.lineTo(-r * .1, -r * .4); ctx.quadraticCurveTo(-r * .08, -r * .85, 0, -r * 1.05); ctx.quadraticCurveTo(r * .2, -r * .5, r * .16, r * .14); ctx.closePath(); ctx.fillStyle = css([226, 232, 244]); ctx.fill();
   ctx.beginPath(); ctx.moveTo(-r * .1, r * .14); ctx.lineTo(-r * .1, -r * .4); ctx.quadraticCurveTo(-r * .08, -r * .85, 0, -r * 1.05); ctx.lineTo(-r * .02, r * .14); ctx.closePath(); ctx.fillStyle = css([186, 192, 214]); ctx.fill();      /* the back of the blade, in shade */
@@ -1940,7 +1940,7 @@ function drawGear(t) {      // what you wear (MELO 2026-11-19): three little squ
 }
 function drawHeld(x, y, K, hide1, hide2) {      // what the chef carries, drawn in his hands (x, y: his feet; K: his size). A blade in mid-stroke is not drawn: the arc of the cut stands for it.
   if (!armed()) return; const sl = sleepy(), hx = x + K * .3, hy = y - K * .42;
-  if (!hide1 && (wearing('heavy') || wearing('facet'))) { line([[hx, hy], [hx + K * .04, hy - K * .14]], [110, 80, 70], Math.max(2, K * .07)); (wearing('heavy') ? drawHeavy : drawFacet)(hx + K * .1, hy - K * .3, K * .22); return; }      /* the new blades in his hand, their own pictures, small */
+  if (!hide1 && (wearing('heavy') || wearing('facet'))) { const r = K * .3, rot = .12; (wearing('heavy') ? drawHeavy : drawFacet)(hx + Math.sin(rot) * r * .9 + K * .06, hy - Math.cos(rot) * r * .9, r, 1, rot); return; }      /* held up as the kitchen knife is, blade upright beside him */      /* the new blades in his hand, their own pictures, small, held by their own handles: no second handle drawn (MELO 2026-11-22) */
   if (!hide1) { if (sl) glow(hx + K * .1, hy - K * .3, K * .5, [150, 140, 255], .8);
   line([[hx, hy], [hx + K * .04, hy - K * .14]], [110, 80, 70], Math.max(2, K * .07)); poly([[hx, hy - K * .14], [hx + K * .17, hy - K * .16], [hx + K * .2, hy - K * .5], [hx + K * .06, hy - K * .52]], sl ? [176, 170, 255] : [226, 232, 244]); }
   if (wearing('twin') && !hide2) { const gx = x - K * .3; line([[gx, hy], [gx - K * .04, hy - K * .14]], [110, 80, 70], Math.max(2, K * .07)); poly([[gx, hy - K * .14], [gx - K * .17, hy - K * .16], [gx - K * .2, hy - K * .5], [gx - K * .06, hy - K * .52]], [206, 212, 230]); }
@@ -2352,6 +2352,7 @@ function churchHurt(src) {
 }
 function churchPoof(e, col) { church.fx.push({ k: 'poof', x: e.x, y: e.y, t: 0, T: .55, c: col || ({ imp: [240, 80, 90], pukka: [120, 200, 130], whirl: [200, 226, 236], witch: [170, 110, 220] }[e.kind] || [150, 120, 200]) }); }
 function churchClear() { const c = church; c.shots = []; c.waves = []; c.cones = []; c.p.target = null; }
+function refillDrink() { if (have(save.equip.drink)) return; const d = DRINKS.find(id => rest(id) > 0); if (d) { save.equip.drink = d; saveNow(); } }      /* in the church at ease (when the corner buttons show): if the drink place is empty and the backpack holds a drink, it moves up by itself, without a word from the chef (MELO 2026-11-22) */
 // ---- The drawing whirlwind's story. Round 7, the last, won, the church goes dark instead of lighting up, and this plays out in the town and the church themselves, years ago:
 // the people speak, and nothing is narrated. Tap to go on to the next scene. When it ends the lights come up as usual.
 function windRings(x, y, k, sp, front, al) {      // the three bands of wind turning about a whirlwind: only the half of each that is in front of it (front) or behind it — drawn before the body, so the body hides it
@@ -3008,6 +3009,7 @@ function frame(now) {
   { const show = mode === 'title' || (mode === 'world' && zoomTarget > .5), lb = $('lang'); if ((lb.style.display !== 'none') !== show) lb.style.display = show ? 'block' : 'none'; if (!show) $('langMenu').classList.remove('open'); }
   { const can = ['church', 'bar'].includes(mode) && !(mode === 'church' && (church.fight || church.story || church.chapter || church.down > 0)),      /* not in the ramen shop any more (MELO 2026-11-22): only the coffee house, and the church out of a fight */
       set = (id, on, how) => { const el = $(id), d = on ? how : 'none'; if (el.style.display !== d) el.style.display = d; };      // the backpack and the prophecies are at hand only where things are found: in the church (not in a fight) and in the coffee house; never out in the town, the ramen shop, the library or the tower room (MELO 2026-11-14)
+    if (can && mode === 'church') refillDrink();      /* the one moment for it: the church out of a fight, as the corner buttons are there */
     set('coin', false, 'flex');      // no counter: the coins are in the backpack (MELO 2026-11-18)      // the coins: in the ramen shop and the coffee house only, and over the shipping box (MELO 2026-11-18)
     if (!can) { bag.open = bag.sell = false; $('bag').classList.remove('gain'); } set('bag', can, 'block');      /* a glow not seen before the button went away is dropped, not saved for when it comes back (MELO 2026-11-20) */ { const on = !!(can && bag.open), bb = $('bag'); if (bb.classList.contains('on') !== on) bb.classList.toggle('on', on); }      // the button stays: a tap opens the bubble, another closes it
     { const on = can && !document.getElementById('dbg');      /* the skill tree, like the backpack, is always at hand in the ramen shop, the coffee house and the church out of a fight, and nowhere else (MELO 2026-11-21) */ set('skill', on, 'flex'); if (!on) { const sk = document.getElementById('skt'); if (sk) sk.remove(); }
