@@ -267,9 +267,17 @@ function wrapText(txt, maxw) {
   return out;
 }
 // a speech bubble sitting above a point, tail pointing down at it
-function sayBubble(x, topY, txt, fs, al, maxw) {
+function sayBubble(x, topY, txt, fs, al, maxw, avoid) {      // avoid: [[x0, y0, x1, y1], …] on screen the bubble must keep clear of (the coffee house's open box, the backpack: MELO 2026-11-22)
   ctx.font = FONT(fs, true);
-  const lines = wrapText(txt, maxw), lh = fs * 1.38, cw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, bh = lines.length * lh + 12, bx = clamp(x - cw / 2, 8, W - cw - 8), by = topY - bh - 8;
+  const lh = fs * 1.38, lay = mw => { const lines = wrapText(txt, mw); return { lines, cw: Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, bh: lines.length * lh + 12 }; };
+  let L = lay(maxw), bx = clamp(x - L.cw / 2, 8, W - L.cw - 8), by = topY - L.bh - 8;
+  if (avoid && avoid.length) { const m = 6, hits = (X, Y, cw, bh) => avoid.some(([x0, y0, x1, y1]) => X < x1 + m && X + cw > x0 - m && Y < y1 + m && Y + bh > y0 - m);
+    if (hits(bx, by, L.cw, L.bh)) { let best = null;      // the place nearest his head that clears them all: beside, above or below any of them, a little narrower if that is what fits
+      for (const k of [1, .8, .62, .5]) { const l = lay(maxw * k), xs = [clamp(x - l.cw / 2, 8, W - l.cw - 8)], ys = [topY - l.bh - 8];
+        for (const [x0, y0, x1, y1] of avoid) { xs.push(x0 - m - l.cw, x1 + m); ys.push(y0 - m - l.bh, y1 + m); }
+        for (const X of xs) for (const Y of ys) if (X >= 8 && X <= W - l.cw - 8 && Y >= 8 && Y <= H - l.bh - 8 && !hits(X, Y, l.cw, l.bh)) { const d = Math.hypot(clamp(x, X + 17, X + l.cw - 17) - x, Math.max(0, Y + l.bh - (topY - 8)) * 2 + Math.max(0, (topY - 8) - (Y + l.bh))) + (1 - k) * 60; if (!best || d < best.d) best = { d, l, X, Y }; } }
+      if (best) { L = best.l; bx = best.X; by = best.Y; } } }
+  const { lines, cw, bh } = L;
   const tx = clamp(x, bx + 17, bx + cw - 17); ctx.fillStyle = css([250, 246, 238], .97 * al); rrect(bx, by, cw, bh, 11); ctx.moveTo(tx + 6, by + bh - 3); ctx.lineTo(tx, by + bh + 8); ctx.lineTo(tx - 6, by + bh - 3); ctx.closePath(); ctx.fill('nonzero');      // the body and its little tail as one shape, filled once: no seam shows through as it fades. The body is kept on the screen, and the tail always stays on the body (as near the speaker as it can), even when the speaker has walked off the edge
   lines.forEach((l, k) => text(l, bx + cw / 2, by + 6 + lh * (k + .5), fs, [50, 36, 70], al, 'center', true));
 }
@@ -879,7 +887,7 @@ function drawSlot(v, s, t) {      // the gift machine: a small red cabinet again
 }
 function cafeTap(x, y) {
   const hit = k => { const h = BARHIT[k]; return h && Math.hypot(x - h[0], y - h[1]) < h[2]; };
-  if (bar.boxWait && bar.boxSayT > 0) { bar.boxWait = false; if (!bag.open) { bag.open = bag.sell = true; bag.sel = bag.selAt = null; bag.drag = null; } bar.boxSayT = Math.min(bar.boxSayT, .25); chime(71, 0, .1); return; }      // the box has spoken: the next tap, anywhere, opens it and the backpack, as a line of dialogue is moved on (MELO 2026-11-19), and its words fade
+  if (bar.boxWait && bar.boxSayT > 0) { bar.boxWait = false; if (!bag.open) { bag.open = bag.sell = true; bag.sel = bag.selAt = null; bag.drag = null; bagStop(); } bar.boxSayT = Math.min(bar.boxSayT, .25); chime(71, 0, .1); return; }      // the box has spoken: the next tap, anywhere, opens it and the backpack, as a line of dialogue is moved on (MELO 2026-11-19), and its words fade
   if (hit('exit')) return barGo([0, 1], 'exit');
   if (hit('take')) { const per = Math.floor(G.t / HALF), id = 'coffee';      // the iced coffee on the little table: yours to take, once each day
     scAch('iced_coffee'); bar.taken = save.coffeeTaken = per; save.cards[id] = cardN(id) + 1; save[id] = true; if (!save.equip.drink || !have(save.equip.drink)) save.equip.drink = id; saveNow(); { const h = BARHIT.take;      /* no glow on the backpack button: a drink is nothing rare (MELO 2026-11-18) */ if (h) flyers.push({ id, a: [h[0], h[1]], to: () => chefPt || [h[0], h[1]], t: 0, d: .6, delay: 0, r: 14, arc: 40 }); }      // the cup flies over to the chef (MELO 2026-11-18)
@@ -991,7 +999,7 @@ function drawBar(t) {
   const fs = clamp(s * .3, 12.5, 15), mw = Math.min(W * .62, 250);
   if (bar.keepSayT > 0 && bar.keeperAt) sayBubble(bar.keeperAt[0], bar.keeperAt[1] - K * 1.75, bar.keepSay, fs, clamp(bar.keepSayT * 2), mw);
   if (bar.boxSayT > 0 && BARHIT.ship) { const sb = BARHIT.ship, q = BARHIT.shipSay || sb; sayBubble(q[0], q[1] - sb[2] * 2.2, bar.boxSay, fs, clamp(bar.boxSayT * 2), mw); }      // the shipping box speaks for itself while you sell (MELO 2026-11-18)
-  if (bar.mySayT > 0 && bar.at) sayBubble(bar.at[0], bar.at[1] - K * 1.75, bar.mySay, fs, clamp(bar.mySayT * 2), mw);
+  if (bar.mySayT > 0 && bar.at) { const sh = BARHIT.ship, av = bag.open && sh ? [[sh[0] - sh[2] * 1.1, sh[1] - sh[2] * 1.6, sh[0] + sh[2] * 1.1, sh[1] + sh[3] - 6]].concat(bag.box ? [bag.box] : [], Object.values(bag.gearAt || {}).map(([gx, gy, r]) => [gx - r, gy - r, gx + r, gy + r]), [[bar.at[0] - K * .4, bar.at[1] - K * 1.5, bar.at[0] + K * .4, bar.at[1]]]) : null;      /* and of the chef himself */ sayBubble(bar.at[0], bar.at[1] - K * 1.75, bar.mySay, fs, clamp(bar.mySayT * 2), mw, av); }      // with the backpack open, whatever the chef says keeps clear of the box, and of the backpack itself (MELO 2026-11-22)
   if (bar.whoSayT > 0 && bar.whoAtP) sayBubble(bar.whoAtP[0], bar.whoAtP[1] - K * 1.75, bar.whoSay, fs, clamp(bar.whoSayT * 2), mw);
   if (bar.cat && bar.cat.meowT > 0 && bar.cat.at) sayBubble(bar.cat.at[0], bar.cat.at[1] - s * .3, S().meow, fs, clamp(bar.cat.meowT * 2), mw);
   TK = 0;
@@ -1916,13 +1924,13 @@ function drawGuard(x, y, r, a = 1) {      // the Guardian Cross: a small gold cr
 }
 const gearDrag = k => bag.open && bag.drag && bag.drag.moved && bag.drag.from === k;      // the thing worn in that place is in your hand just now
 function drawWorn(x, y, K) { bag.chefAt = [x, y, K]; }      // with the backpack open (MELO 2026-11-18): where the chef stands, for the column of what he wears beside him (drawGear, laid over the room)
-function gearFan(cx, cy, K, cs, keep) {      // where the three little capsules of what you wear fan out (MELO 2026-11-19): right over the chef's head if there is room, else turned a little to either side, a little further out; keep: what to stay clear of besides the chef himself
+function gearFan(cx, cy, K, cs, keep) {      // where the three little capsules of what you wear fan out (MELO 2026-11-19): always to the chef's lower right (MELO 2026-11-22), a little further out if something is in the way; keep: what to stay clear of besides the chef himself
   const pd = GEARPD, S2 = cs / 2 + pd, mid = [cx, cy - K * .62], sp = Math.PI / 6, R0 = Math.max(cs + S2, (2 * S2 + 8) / (2 * Math.sin(sp / 2))), ks = keep.concat([[cx - K * .3, cy - K * 1.3, cx + K * .3, cy + 4]]);
   const ok = pts => pts.every(([x, y]) => { const r = [x - S2, y - S2, x + S2, y + S2]; if (r[0] < 8 || r[2] > W - 8 || r[1] < 12 || r[3] > H - 24) return false; return !ks.some(k => r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1]); });
-  const ths = []; for (let d = -180; d < 180; d += 15) ths.push(d * Math.PI / 180); const PREF = Math.PI / 4, off = a => Math.abs(Math.atan2(Math.sin(a - PREF), Math.cos(a - PREF))) - (Math.sin(a) > 0 ? .01 : 0); ths.sort((a, b) => off(a) - off(b));      // down to the chef's lower right first, clear of his speech bubble (MELO 2026-11-22; it was straight right), then swinging round from there, downwards first
-  for (let R = R0; R <= R0 * 2.4; R += R0 * .15)      // a 60° fan (MELO 2026-11-19), its tiles at least one tile clear of the chef's middle
-    for (const th of ths) if (ok(fanPts(mid, th, R, sp))) return { th, R, sp, t: last, mid };
-  return { th: -Math.PI / 2, R: R0, sp, t: last, mid };
+  const PREF = Math.PI / 4, onScreen = pts => pts.every(([x, y]) => x - S2 >= 8 && x + S2 <= W - 8 && y - S2 >= 12 && y + S2 <= H - 24);      // always the chef's lower right (MELO 2026-11-22: back from swinging round to wherever there was room): only a little further out if something is in the way
+  for (let R = R0; R <= R0 * 2; R += R0 * .15) if (ok(fanPts(mid, PREF, R, sp))) return { th: PREF, R, sp, t: last, mid };
+  for (let R = R0; R <= R0 * 2; R += R0 * .15) if (onScreen(fanPts(mid, PREF, R, sp))) return { th: PREF, R, sp, t: last, mid };
+  return { th: PREF, R: R0, sp, t: last, mid };
 }
 function fanPts(mid, th, R, sp) { const P = a => [mid[0] + Math.cos(a) * R, mid[1] + Math.sin(a) * R], e = q => q[1] + .6 * q[0], dir = e(P(th - sp)) <= e(P(th + sp)) ? 1 : -1; return [-1, 0, 1].map(n => P(th + n * sp * dir)); }      // drink, weapon, charm from the fan's top end, or its left end where it runs across
 function drawGear(t) {      // what you wear (MELO 2026-11-19): three little square capsules fanned out beside the chef, drink, weapon, charm from the top, opening out from him when the backpack opens. Things are put on by dropping them on a tile, taken off by dragging them away
@@ -2154,7 +2162,7 @@ function drawBag(t) { drawHud(mode === 'church' ? church.hp : 6, mode === 'churc
       if (sb && bar.keeperAt) { const q = bar.keeperAt; keep.push([q[0] - K * .45, q[1] - K * 1.3, q[0] + K * .45, q[1] + 4]); }
       const bt = [top0[0] / 2, (top0[1] + top0[2]) / 2], hd = [cx, cy - K * 1.3], mx = (bt[0] + hd[0]) / 2, my = (bt[1] + hd[1]) / 2;      // the backpack halfway between its button and the chef (MELO 2026-11-19), the gear fanned out by the chef clear of it
       at = freeSpot(BW, BH, clamp(mx - BW / 2, 8, W - 8 - BW), clamp(my - BH / 2, top0[1], foot - BH), keep.filter((k, i) => i !== 2), 8, top0[1], W - 8 - BW, foot - BH) || [(W - BW) / 2, ((W - BW) / 2 > top0[0] + 8 ? top0[1] : top0[2] + 12)];
-      fan = gearFan(cx, cy, K, c, keep.filter((k, i) => i !== 0 && i !== 2).concat([[at[0] - 6, at[1] - 6, at[0] + BW + 6, at[1] + BH + 6]])); }
+      fan = gearFan(cx, cy, K, c, [[at[0] - 6, at[1] - 6, at[0] + BW + 6, at[1] + BH + 6]]); }      /* tight at the chef's lower right, clear only of the backpack itself (MELO 2026-11-22) */
     if (!at) at = BAGAT === 'top' ? [(W - BW) / 2, ((W - BW) / 2 > top0[0] + 8 ? top0[1] : top0[2] + 12)] : [(W - BW) / 2, foot - BH];      // else in the middle at the foot of the screen
     bag.lay = { key, ch: ch ? [ch[0], ch[1]] : null, panel: at, fan }; }
   const bx = Math.round(bag.lay.panel[0]), by = Math.round(bag.lay.panel[1]);
@@ -2175,6 +2183,10 @@ function drawBag(t) { drawHud(mode === 'church' ? church.hp : 6, mode === 'churc
   if (desc) { const yD = by + pad + 2 * p + 8; thinText(L.items[bag.sel][0], W / 2, yD, 16, [255, 236, 190]); desc.forEach((l, k) => { ctx.font = `300 13px ${THINF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = css([255, 255, 255], .85); ctx.fillText(l, W / 2, yD + 27 + k * 19); }); }
   if (dg) { drawItem(dg.id, dg.x, dg.y - c * .3, c * .36); }      // the thing in your hand follows the finger
 }
+function bagStop() {      // opening the backpack stops the chef where he is: no walking on, nothing he was on his way to do (MELO 2026-11-22)
+  if (mode === 'bar') { bar.path = []; bar.pending = null; }
+  else if (mode === 'church') { const p = church.p; p.tx = p.x; p.ty = p.y; p.target = null; p.pend = null; p.exit = false; p.second = null; p.moving = false; }
+}
 function bagTap(x, y) {      // finger down: pick a thing up, or (off the bubble) close the backpack
   const B = bag.box, cell = bag.cell || 56, h = bag.hits.find(h => x > h[0] && x < h[0] + cell && y > h[1] && y < h[1] + cell);
   if (h) { bag.drag = { id: h[2], from: h[3], x, y, x0: x, y0: y, moved: false, over: null }; return; }
@@ -2188,7 +2200,7 @@ function wornNow(k, id) {      // put on (MELO 2026-11-19): a moment later its t
   const it = S().items[id]; if (it) { const txt = S().wornSay(it[0]); if (mode === 'church') churchBanner(txt, 3); else toastSay(txt); } }
 function bagUp() {      // finger up: without a drag it was only a look; with one, the thing goes where it was dropped if it belongs there
   const d = bag.drag; bag.drag = null; if (!d) return;
-  if (!d.moved) { bag.sel = d.id; bag.selAt = d.from; chime(69, 0, .08, .7); if (bag.sell && mode === 'bar') return;      /* selling: a tap only lights the tile, nothing is said (MELO 2026-11-19) */      // selling: the box says how (MELO 2026-11-18), instead of what it is (MELO 2026-11-18)
+  if (!d.moved) { bag.sel = d.id; bag.selAt = d.from; chime(69, 0, .08, .7);      /* in the coffee house too, with the box open, a tap says what the thing is; the bubble keeps clear of the box (MELO 2026-11-22) */
     const it = S().items[d.id]; if (it) { const txt = it[0] + (LANG === 'en' ? ': ' : '：') + it[1]; if (mode === 'church') churchBanner(txt, 3); else toastSay(txt); } return; }      // a tap: the chef says what it is (in the church, the banner does)
   const to = d.over, id = d.id, kind = ITEMS[id], P0 = save.bagPos, slabs = bagSlabs(); let ok = false;
   if (to === 'ship') { sellOne(id, [d.x, d.y - 20]); saveNow(); return; }      // anything can be sold
@@ -3053,7 +3065,7 @@ cv.addEventListener('pointerdown', e => { if ($('langMenu').classList.contains('
 $('leave').addEventListener('click', () => mode === 'stall' ? leaveStall() : leaveTower());
 $('enter').addEventListener('click', () => { if (nearDoor) goDoor(nearDoor); });
 $('bag').addEventListener('click', () => { $('bag').classList.remove('gain'); { const sk = document.getElementById('skt'); if (sk) sk.remove(); }      // one panel at a time      // the glow was there to be tapped: once it is, the button is as it always is (MELO 2026-11-17)
-  bag.open = !bag.open; bag.sell = false; bag.sel = bag.selAt = null; chime(bag.open ? 74 : 62, 0, .12, .8); });
+  bag.open = !bag.open; bag.sell = false; bag.sel = bag.selAt = null; if (bag.open) bagStop(); chime(bag.open ? 74 : 62, 0, .12, .8); });
 $('bclose').addEventListener('click', () => { bag.open = false; bag.drag = null; chime(62, 0, .1, .8); });
 cv.addEventListener('pointermove', e => { if (bag.open) bagMove(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { if (bag.open) bagUp(); });
