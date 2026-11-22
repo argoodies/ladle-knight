@@ -51,7 +51,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
   await step('coin_taken', async note => {
     const at = await js(() => { const c = stall.coins.find(c => c && c.at); return c && c.at; }); if (!at) { note('no coin to tap'); return false; }
     const c0 = await js(() => save.coins); await tap(at[0], at[1]); await tick(1.5); const c1 = await js(() => save.coins); note(`coins ${c0} -> ${c1}`); return c1 === c0 + 1; });
-  await step('backpack_in_shop', async note => { await js(() => document.getElementById('bag').click()); await tick(.8); const o = await js(() => bag.open); note('open ' + o); await js(() => { bag.open = false; }); return o; });
+  await step('no_backpack_in_shop', async note => { await tick(.3); const v = await js(() => [getComputedStyle(document.getElementById('bag')).display, getComputedStyle(document.getElementById('skill')).display]); note('bag ' + v[0] + ', skill ' + v[1]); return v[0] === 'none' && v[1] === 'none'; });      // no backpack or skill tree in the ramen shop (MELO 2026-11-22)
   await step('ramen_shop_night', async () => { await js(() => { G.n = 1; nWant = () => 1; }); await tick(1.5); });
 
   // the coffee house: take the iced coffee, a turn of the gift machine, then the shipping box
@@ -69,9 +69,9 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const hit = await js(() => { const c = bag.cell, h = bag.hits.find(h => h[2] === 'guard'); return h && [h[0] + c / 2, h[1] + c / 2]; }); if (!hit) { note('ring not in the backpack'); return false; }
     await tap(hit[0], hit[1]); await tick(.5); const r = await js(() => [bag.sel, bar.boxSayT > 0 || bar.mySayT > 0]); note(`picked ${r[0]}, ${r[1] ? 'a bubble came up' : 'nothing said'}`); return has && r[0] === 'guard' && !r[1]; });
   await step('sold', async note => {
-    const hit = await js(() => { const c = bag.cell, h = bag.hits.find(h => h[2] === 'guard'); return h && [h[0] + c / 2, h[1] + c / 2]; }), box = await js(() => BARHIT.ship), c0 = await js(() => save.coins);
+    const js0sell = await js(() => sellPrice('guard')), hit = await js(() => { const c = bag.cell, h = bag.hits.find(h => h[2] === 'guard'); return h && [h[0] + c / 2, h[1] + c / 2]; }), box = await js(() => BARHIT.ship), c0 = await js(() => save.coins);
     await p.mouse.move(hit[0], hit[1]); await p.mouse.down(); for (let i = 1; i <= 12; i++) { await p.mouse.move(hit[0] + (box[0] - hit[0]) * i / 12, hit[1] + (box[1] + 10 - hit[1]) * i / 12); await tick(.05); }
-    await tick(.4); await p.mouse.up(); await tick(2); const c1 = await js(() => save.coins); note(`coins ${c0} -> ${c1}`); return c1 === c0 + 5; });
+    await tick(.4); await p.mouse.up(); await tick(2); const c1 = await js(() => save.coins); note(`coins ${c0} -> ${c1}`); return c1 === c0 + js0sell; });
   await step('backpack', async note => { await js(() => { bag.open = bag.sell = false; }); await tick(.3); await js(() => document.getElementById('bag').click()); await tick(.8); return js(() => bag.open); });
 
   // the other places
