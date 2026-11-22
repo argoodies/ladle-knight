@@ -4,6 +4,8 @@ name: Playthrough screenshots
 # the ramen shop (a customer served, the coin taken), the coffee house (iced coffee, the gift machine, selling), the library,
 # the tower and a church fight, by day and at night. A screenshot after each step, a report of what each step found and
 # any page errors are kept as the run's artifact. The run fails if a step fails or the page throws. Manual trigger only.
+# Alongside it, the perf job times each scene's frames (tools/perf.cjs) against the previous version of the game; it
+# never fails the run, its table goes into the summary.
 on:
   workflow_dispatch:
 
@@ -38,4 +40,44 @@ jobs:
         with:
           name: playthrough-${{ github.run_number }}
           path: playthrough/
+          retention-days: 30
+
+  perf:
+    name: Frame cost of each scene
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright and Chromium
+        run: |
+          set -eo pipefail
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: Previous version of the game
+        run: |
+          prev=$(git rev-list -n 2 HEAD -- index.html | sed -n 2p)
+          if [ -n "$prev" ]; then git show "$prev:index.html" > prev.html; echo "previous: $prev"; fi
+
+      - name: Time each scene
+        continue-on-error: true
+        run: node tools/perf.cjs perf index.html prev.html
+
+      - name: Summary
+        if: always()
+        run: |
+          [ -f perf/report.md ] && cat perf/report.md >> "$GITHUB_STEP_SUMMARY" || echo "no perf report" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-${{ github.run_number }}
+          path: perf/
           retention-days: 30
