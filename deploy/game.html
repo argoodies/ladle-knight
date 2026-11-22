@@ -267,6 +267,11 @@ function wrapText(txt, maxw) {
   return out;
 }
 // a speech bubble sitting above a point, tail pointing down at it
+function chefAvoid(cx, cy, K) {      // what the chef's bubble keeps clear of: an open skill tree, an open backpack and its gear tiles, and then the chef himself (MELO 2026-11-22)
+  const r = [], sk = document.getElementById('skt'); if (sk) { const b = sk.getBoundingClientRect(); r.push([b.left, b.top, b.right, b.bottom]); }
+  if (bag.open) { if (bag.box) r.push(bag.box); for (const [gx, gy, g] of Object.values(bag.gearAt || {})) r.push([gx - g, gy - g, gx + g, gy + g]); }
+  if (r.length) r.push([cx - K * .4, cy - K * 1.5, cx + K * .4, cy]); return r;
+}
 function sayBubble(x, topY, txt, fs, al, maxw, avoid) {      // avoid: [[x0, y0, x1, y1], …] on screen the bubble must keep clear of (the coffee house's open box, the backpack: MELO 2026-11-22)
   ctx.font = FONT(fs, true);
   const lh = fs * 1.38, lay = mw => { const lines = wrapText(txt, mw); return { lines, cw: Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, bh: lines.length * lh + 12 }; };
@@ -999,7 +1004,7 @@ function drawBar(t) {
   const fs = clamp(s * .3, 12.5, 15), mw = Math.min(W * .62, 250);
   if (bar.keepSayT > 0 && bar.keeperAt) sayBubble(bar.keeperAt[0], bar.keeperAt[1] - K * 1.75, bar.keepSay, fs, clamp(bar.keepSayT * 2), mw);
   if (bar.boxSayT > 0 && BARHIT.ship) { const sb = BARHIT.ship, q = BARHIT.shipSay || sb; sayBubble(q[0], q[1] - sb[2] * 2.2, bar.boxSay, fs, clamp(bar.boxSayT * 2), mw); }      // the shipping box speaks for itself while you sell (MELO 2026-11-18)
-  if (bar.mySayT > 0 && bar.at) { const sh = BARHIT.ship, av = bag.open && sh ? [[sh[0] - sh[2] * 1.1, sh[1] - sh[2] * 1.6, sh[0] + sh[2] * 1.1, sh[1] + sh[3] - 6]].concat(bag.box ? [bag.box] : [], Object.values(bag.gearAt || {}).map(([gx, gy, r]) => [gx - r, gy - r, gx + r, gy + r]), [[bar.at[0] - K * .4, bar.at[1] - K * 1.5, bar.at[0] + K * .4, bar.at[1]]]) : null;      /* and of the chef himself */ sayBubble(bar.at[0], bar.at[1] - K * 1.75, bar.mySay, fs, clamp(bar.mySayT * 2), mw, av); }      // with the backpack open, whatever the chef says keeps clear of the box, and of the backpack itself (MELO 2026-11-22)
+  if (bar.mySayT > 0 && bar.at) { const sh = BARHIT.ship, av = (bag.open && sh ? [[sh[0] - sh[2] * 1.1, sh[1] - sh[2] * 1.6, sh[0] + sh[2] * 1.1, sh[1] + sh[3] - 6]] : []).concat(chefAvoid(bar.at[0], bar.at[1], K)); sayBubble(bar.at[0], bar.at[1] - K * 1.75, bar.mySay, fs, clamp(bar.mySayT * 2), mw, av); }      // with the backpack open, whatever the chef says keeps clear of the box, the backpack and its gear; with the skill tree open, of the tree (MELO 2026-11-22)
   if (bar.whoSayT > 0 && bar.whoAtP) sayBubble(bar.whoAtP[0], bar.whoAtP[1] - K * 1.75, bar.whoSay, fs, clamp(bar.whoSayT * 2), mw);
   if (bar.cat && bar.cat.meowT > 0 && bar.cat.at) sayBubble(bar.cat.at[0], bar.cat.at[1] - s * .3, S().meow, fs, clamp(bar.cat.meowT * 2), mw);
   TK = 0;
@@ -2112,6 +2117,14 @@ function glassWell(cx, cy, w, h, lit) {      // a place in the backpack: sunk in
   ctx.beginPath(); ctx.moveTo(x, y + h - .5); ctx.lineTo(x + w, y + h - .5); ctx.strokeStyle = css([255, 255, 255], .12); ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
 }
 function bagPath(q, x, y, w, h, rt, rb) { q.moveTo(x + rt, y); q.arcTo(x + w, y, x + w, y + h, rt); q.arcTo(x + w, y + h, x, y + h, rb); q.arcTo(x, y + h, x, y, rb); q.arcTo(x, y, x + w, y, rt); q.closePath(); }      // a rounded box, its top corners rt, its foot's rb
+let blurCv = null;      // a blur that works on every phone (Safari ignores ctx.filter): the part of the picture behind, shrunk to an eighth and drawn back up smooth
+function blurBehind(x, y, w, h) {
+  const m = ctx.getTransform(), sx = Math.max(0, Math.floor(m.a * x + m.e)), sy = Math.max(0, Math.floor(m.d * y + m.f)), sw = Math.min(cv.width - sx, Math.ceil(m.a * w)), sh = Math.min(cv.height - sy, Math.ceil(m.d * h)); if (sw < 2 || sh < 2) return;      // on the canvas's own pixels, whatever the drawing is scaled by (the gear tiles grow as they open)
+  if (!blurCv) blurCv = [document.createElement('canvas'), document.createElement('canvas')]; const [a, b] = blurCv, aw = Math.max(1, Math.round(sw / 4)), ah = Math.max(1, Math.round(sh / 4)), bw = Math.max(1, Math.round(sw / 10)), bh = Math.max(1, Math.round(sh / 10));
+  a.width = aw; a.height = ah; b.width = bw; b.height = bh; const ga = a.getContext('2d'), gb = b.getContext('2d'); ga.imageSmoothingQuality = gb.imageSmoothingQuality = 'high';
+  ga.drawImage(cv, sx, sy, sw, sh, 0, 0, aw, ah); gb.drawImage(a, 0, 0, aw, ah, 0, 0, bw, bh);      // in two steps, so it smears rather than blocks
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(b, 0, 0, bw, bh, sx, sy, sw, sh); ctx.restore();
+}
 function capsule(x, y, w, h, rr, main) {      // the tray the backpack's things lie in: a little see-through, a soft shadow round it, the buttons' white hairline edge; main: the backpack itself ({p}: its tile pitch), not the gear beside the chef
   const L = BAGL, R = rr != null ? rr : Math.min(h / 2, 27), RT = BAGCUE === 'arch' && main ? Math.min(h / 2, R + 16) : R, shape = () => { ctx.beginPath(); bagPath(ctx, x, y, w, h, RT, R); }; ctx.save();
   const lite = a => css([255, 255, 255], a), edge = () => { ctx.strokeStyle = css(L.edge, L.edgeA); ctx.lineWidth = 1; ctx.stroke(); };
@@ -2119,7 +2132,7 @@ function capsule(x, y, w, h, rr, main) {      // the tray the backpack's things 
     ctx.beginPath(); bagPath(ctx, px, py, pw, ph, 3, 5); ctx.fillStyle = css(mix(L.body, [255, 255, 255], .1), .9); ctx.fill(); edge(); }
   ctx.save(); { const q = new Path2D(); q.rect(x - 60, y - 60, w + 120, h + 120); bagPath(q, x, y, w, h, RT, R); ctx.clip(q, 'evenodd'); }      // the shadow only outside the tray
   shape(); ctx.shadowColor = L.shadow; ctx.shadowBlur = 18; ctx.shadowOffsetY = 5; ctx.fillStyle = css(L.body); ctx.fill(); ctx.restore();
-  shape(); ctx.fillStyle = css(L.body, .8); ctx.fill();
+  ctx.save(); shape(); ctx.clip(); blurBehind(x, y, w, h); ctx.restore(); shape(); ctx.fillStyle = css(L.body, .5); ctx.fill();      /* frosted glass like the skill tree: what is behind it, blurred, under a see-through tint (MELO 2026-11-22) */
   ctx.save(); shape(); ctx.clip();
   if (BAGCUE === 'flap' && main) { const fh = 10; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + fh - 3); ctx.quadraticCurveTo(x + w / 2, y + fh + 5, x, y + fh - 3); ctx.closePath(); ctx.fillStyle = lite(.12); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.stroke();
     const tw = 26; ctx.fillStyle = css(mix(L.body, [255, 255, 255], .25)); rrect(x + w / 2 - tw / 2, y + fh - 3, tw, 11, 4); ctx.fill(); ctx.strokeStyle = css([236, 196, 120], .95); ctx.lineWidth = 1.4; rrect(x + w / 2 - 5, y + fh - 1, 10, 7, 2); ctx.stroke(); }
@@ -2728,8 +2741,8 @@ function playDrink() {      // iced coffee mends half your hearts
 }
 function devMenu() {      // developer mode: a short list of tools, each opening a page of its own — jump to a round, or be given any item (it flies in as from a chest)
   if (document.getElementById('dbg')) return;
-  const L = S(), c = church, d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.55);z-index:99';
-  const box = document.createElement('div'); box.style.cssText = `background:#2a2450;color:#fff;padding:16px 18px;border-radius:14px;font:300 15px ${THINF};width:270px`; d.appendChild(box);
+  const L = S(), c = church, d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.25);z-index:99';
+  const box = document.createElement('div'); box.style.cssText = `border:1px solid rgba(255,255,255,.55);background:rgba(30,24,60,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(10,8,30,.25);color:#fff;padding:16px 18px;border-radius:18px;font:300 15px ${THINF};width:270px`; d.appendChild(box);
   const close = () => d.remove(), btn = (txt, css, fn) => { const b = document.createElement('button'); b.textContent = txt; b.style.cssText = css; b.onclick = fn; return b; };
   const icon = (d, fn) => { const b = btn('', 'width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;padding:0;display:flex;align-items:center;justify-content:center;flex:none', fn); b.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`; return b; };      // back and close drawn as the same light round icons, the same weight, each centred
   const head = (title, back) => { const h = document.createElement('div'); h.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:12px'; if (back) h.appendChild(icon('M10 3 5 8l5 5', back)); const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'flex:1;font-size:16px;letter-spacing:.08em'; h.appendChild(t); h.appendChild(icon('M4 4l8 8M12 4l-8 8', close)); box.appendChild(h); };
@@ -2764,8 +2777,8 @@ function devGive(id) { const c = church; if (c.fly) return; c.fly = { id, n: { a
 function devGift(id) { const k = ITEMS[id]; save[id] = true; save.cards[id] = cardN(id) + 1; if (!save.equip[k] || !have(save.equip[k])) save.equip[k] = id; churchBanner(S().got(S().items[id][0]), 3); saveNow(); bagGlow(); [74, 78, 81, 86].forEach((m, i) => chime(m, .12 * i, .14)); }      // as from the chest, but nobody comes to say thanks
 function debugAsk(msg, val, done) {      // a small input box over the game (window.prompt is not shown inside the app's web view)
   if (document.getElementById('dbg')) return;
-  const d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.55);z-index:99';
-  d.innerHTML = `<div style="background:#2a2450;color:#fff;padding:18px 20px;border-radius:14px;font:300 15px ${THINF};text-align:center;min-width:220px"><div style="margin-bottom:12px">${msg}</div><input id="dbgv" type="number" inputmode="numeric" value="${val}" style="width:90px;font-size:20px;text-align:center;border-radius:8px;border:0;padding:6px"><div style="margin-top:14px"><button id="dbgno" style="margin-right:10px">✕</button><button id="dbgok">OK</button></div></div>`;
+  const d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.25);z-index:99';
+  d.innerHTML = `<div style="border:1px solid rgba(255,255,255,.55);background:rgba(30,24,60,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(10,8,30,.25);color:#fff;padding:18px 20px;border-radius:18px;font:300 15px ${THINF};text-align:center;min-width:220px"><div style="margin-bottom:12px">${msg}</div><input id="dbgv" type="number" inputmode="numeric" value="${val}" style="width:90px;font-size:20px;text-align:center;border-radius:8px;border:0;padding:6px"><div style="margin-top:14px"><button id="dbgno" style="margin-right:10px">✕</button><button id="dbgok">OK</button></div></div>`;
   document.body.appendChild(d); const inp = document.getElementById('dbgv'); inp.focus(); inp.select();
   const close = ok => { const v2 = inp.value; d.remove(); if (ok) done(v2); };
   document.getElementById('dbgok').onclick = () => close(true); document.getElementById('dbgno').onclick = () => close(false); inp.onkeydown = ev => { if (ev.key === 'Enter') close(true); };
@@ -2995,7 +3008,7 @@ function drawChurch(t, dt) {
   if (c.freeze > 0) { ctx.fillStyle = css([150, 180, 255], .1 + .04 * Math.sin(performance.now() / 200)); ctx.fillRect(0, 0, W, H); }      // time stands still: a cold hush over everything
   if (c.fight) drawHud(c.hp, c.bonus ? 7 : 6);      // only while there is a fight on
   for (const a of c.foes) if (a.kind === 'adv' && a.hp > 0 && a.sayT > 0) { const q = P(a.x, a.y); sayBubble(q[0], q[1] - K * 2.75, a.say, clamp(s * .34, 12.5, 15), clamp(a.sayT * 3), Math.min(W * .7, 260)); }      // the Advocate gloats
-  if (c.bannerT > 0 && !c.storyIn) { const q = P(p.x, p.y); sayBubble(q[0], q[1] - K * (c.banner === S().guardSave ? 2.5 : 1.55), c.banner, clamp(s * .34, 12.5, 15), clamp(c.bannerT * 3), Math.min(W * .7, 260)); }      // what the chef has to say about it (when the cross has saved him, higher up, clear of the little shield rising over his head)
+  if (c.bannerT > 0 && !c.storyIn) { const q = P(p.x, p.y); sayBubble(q[0], q[1] - K * (c.banner === S().guardSave ? 2.5 : 1.55), c.banner, clamp(s * .34, 12.5, 15), clamp(c.bannerT * 3), Math.min(W * .7, 260), chefAvoid(q[0], q[1], K)); }      // what the chef has to say about it (when the cross has saved him, higher up, clear of the little shield rising over his head)
   TK = 0;
   if (bag.open) drawBag(t);
 }
