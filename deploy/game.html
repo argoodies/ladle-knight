@@ -2057,8 +2057,8 @@ function drawItem(id, x, y, r) {
     const cy = y, rx = r * .52; ctx.beginPath(); ctx.ellipse(x, cy, rx, rx, 0, 0, TAU); ctx.strokeStyle = css([70, 130, 220]); ctx.lineWidth = Math.max(2, r * .24); ctx.stroke();
     for (let i = 0; i < 8; i++) { const q = i * TAU / 8 - Math.PI / 2, cx = x + Math.cos(q) * rx, qy = cy + Math.sin(q) * rx, s2 = r * .17, n = [Math.cos(q), Math.sin(q)], t = [-n[1], n[0]], P = (u, v) => [cx + n[0] * u * s2 + t[0] * v * s2, qy + n[1] * u * s2 + t[1] * v * s2];      /* a squat six-sided crystal on the band */
       poly([P(.75, 0), P(.35, .8), P(-.35, .8), P(-.6, 0), P(-.35, -.8), P(.35, -.8)], [120, 180, 246]); poly([P(.75, 0), P(.35, -.8), P(-.35, -.8), P(-.6, 0)], [170, 214, 255]); } }
-  else if (id === 'swift') {      /* the Earring of Speed (MELO 2026-11-22): a red loop and, hanging from it, a little wing in red, cut out hollow (MELO left the design to me) */
-    const RED = [220, 50, 60], lw = Math.max(1.5, r * .11); ctx.beginPath(); ctx.arc(x, y - r * .7, r * .16, 0, TAU); ctx.strokeStyle = css(RED); ctx.lineWidth = lw; ctx.stroke();
+  else if (id === 'swift') {      /* the Earring of Speed (MELO 2026-11-22): a white loop and, hanging from it, a little wing in white, cut out hollow (MELO left the design to me) */
+    const RED = [244, 244, 250], lw = Math.max(1.5, r * .11); ctx.beginPath(); ctx.arc(x, y - r * .7, r * .16, 0, TAU); ctx.strokeStyle = css(RED); ctx.lineWidth = lw; ctx.stroke();
     line([[x, y - r * .54], [x + r * .06, y - r * .42]], RED, lw); drawWing(x, y + r * .26, r * .86, RED); }
   else if (id === 'heavy') drawHeavy(x, y, r);
   else if (id === 'facet') drawFacet(x, y, r);
