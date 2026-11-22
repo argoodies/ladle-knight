@@ -1967,7 +1967,7 @@ let hudDrink = null, hudDrinkWob = -1e9;      // where the card sits on the figh
 // The chef's skill tree (MELO 2026-11-21), in place of the prophecies. Skill points come from levels, and levels from the experience of demons felled in the church (skXp).
 // Three passive skills: the Knockback Blade at level 1, the Frost Blade and the Fire Blade at level 6 (the chef's level). Each works only on a parry: 30% at its level 1, 5% more each level, up to level 10 (75%).
 const SK = [{ id: 'knock', lv: 1, from: null, max: 10 }, { id: 'frost', lv: 6, from: 'knock', max: 10 }, { id: 'fire', lv: 6, from: 'knock', max: 10 }];
-save.sk = save.sk || {}; save.sp = save.sp || 0; save.xp = save.xp || 0; save.lv = save.lv || 1;
+save.sk = save.sk || { knock: 1 };      /* a new game starts at level 1 with Knockback at level 1 already learnt (MELO 2026-11-22) */ save.sp = save.sp || 0; save.xp = save.xp || 0; save.lv = save.lv || 1;
 // Experience and levels (MELO 2026-11-21): a demon felled is worth 10, the great whirlwind 50. Going from level n to n + 1 takes n × 10 (10, 20, 30, …);
 // what is left over carries on into the next level. Every level gained is a skill point.
 const xpNeed = (lv = save.lv) => lv * 10;
