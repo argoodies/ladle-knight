@@ -1988,7 +1988,7 @@ save.sk = save.sk || { knock: 1 };      /* a new game starts at level 1 with Kno
 const xpNeed = (lv = save.lv) => lv * 10;
 function skXp(n) { save.xp = (save.xp || 0) + n; let up = 0; while (save.xp >= xpNeed()) { save.xp -= xpNeed(); save.lv++; up++; } if (up) { skGain(up); chime(81, 0, .12); chime(88, .1, .12); } else saveNow(); }
 const skLv = id => save.sk[id] || 0, chefLv = () => save.lv, skOf = id => SK.find(k => k.id === id);
-const skWhy = k => skLv(k.id) >= k.max ? 'max' : k.from && !skLv(k.from) ? 'from' : chefLv() < k.lv ? 'lv' : !(save.sp > 0) ? 'sp' : null;      // why it cannot be learnt now, or null
+const skWhy = k => skLv(k.id) >= k.max ? 'max' : k.from && !skLv(k.from) ? 'from' : chefLv() < k.lv + skLv(k.id) ? 'lv' : !(save.sp > 0) ? 'sp' : null;      // why it cannot be learnt now, or null. Its next level n needs the chef at level (the level it opens at) + n − 1: Fire opens at 6, so Fire 2 needs level 7 (MELO 2026-11-22)
 function skLearn(id) { const k = skOf(id); if (skWhy(k)) return false; save.sp--; save.sk[id] = skLv(id) + 1; saveNow(); [74, 79, 83, 86].forEach((m, i) => chime(m, .08 * i, .12)); return true; }
 function skGain(n = 1) { save.sp = (save.sp || 0) + n; save.skLit = true; saveNow(); $('skill').classList.add('lit'); }
 function skIcon(id, x, y, r, cl = [255, 255, 255], a = 1) {      // each skill's mark, the old prophecy badges (MELO 2026-11-21): a dashed ring, and in it two chevrons (knockback, the Prophecy of Speed's), a snowflake (frost, the Prophecy of Frost's) or a flame (fire)
