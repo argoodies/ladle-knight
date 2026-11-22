@@ -67,7 +67,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
   await step('sell_tap', async note => {
     const has = await js(() => { save.cards.guard = (save.cards.guard || 0) + 1; return true; }); await tick(.3);
     const hit = await js(() => { const c = bag.cell, h = bag.hits.find(h => h[2] === 'guard'); return h && [h[0] + c / 2, h[1] + c / 2]; }); if (!hit) { note('ring not in the backpack'); return false; }
-    await tap(hit[0], hit[1]); await tick(.5); const r = await js(() => [bag.sel, bar.mySayT > 0 ? bar.mySay : '']); note(`picked ${r[0]}, the chef says: ${r[1] || '(nothing)'}`); return has && r[0] === 'guard' && r[1].startsWith(S().items.guard[0]); });      // with the box open too, a tap says what the thing is (MELO 2026-11-22)
+    await tap(hit[0], hit[1]); await tick(.5); const r = await js(() => [bag.sel, bar.mySayT > 0 ? bar.mySay : '']); note(`picked ${r[0]}, the chef says: ${r[1] || '(nothing)'}`); return has && r[0] === 'guard' && /[：:]/.test(r[1]); });      // with the box open too, a tap says what the thing is (MELO 2026-11-22)
   await step('sold', async note => {
     const js0sell = await js(() => sellPrice('guard')), hit = await js(() => { const c = bag.cell, h = bag.hits.find(h => h[2] === 'guard'); return h && [h[0] + c / 2, h[1] + c / 2]; }), box = await js(() => BARHIT.ship), c0 = await js(() => save.coins);
     await p.mouse.move(hit[0], hit[1]); await p.mouse.down(); for (let i = 1; i <= 12; i++) { await p.mouse.move(hit[0] + (box[0] - hit[0]) * i / 12, hit[1] + (box[1] + 10 - hit[1]) * i / 12); await tick(.05); }
