@@ -697,7 +697,7 @@ function drawTower(v, t) {
   const p0 = v.P(0, 0, 11.9), p1 = v.P(0, 0, 12.8); line([p0, p1], tint([246, 200, 120]), v.s * .05); circ(p1[0], p1[1], v.s * .09, tint([246, 200, 120]));
 }
 // The shipping box (MELO 2026-11-18): a small crate on the little table by the coffee house's door. A tap lifts its lid on the backpack;
-// a thing dropped in is sold for SELL coins.
+// a thing dropped in is sold for its price (sellPrice).
 const chefSayRect = (cx, cy, K) => { const mw = Math.min(W * .62, 250), l = clamp(cx - mw / 2, 8, W - mw - 8); return [l, cy - K * 1.75 - 64, l + mw, cy - K * 1.3]; };      // where the chef's words come up over his head: kept clear by the backpack and the gear (MELO 2026-11-19, the church)
 let sabPx = null; const CHEF_GAP = .6; const BAGAT = 'chef';      // where the idle backpack sits: 'chef' (on his left, the gear on his right, each a chef's width off: MELO 2026-11-19), 'bottom' or 'top'
 function freeSpot(w, h, px, py, keep, x0, y0, x1, y1, down = 1) {      /* down: how much worse a place below px, py counts than one as far above */      // the top-left corner, within x0..x1, y0..y1, nearest px, py, of a w by h box clear of every keep rect [l, t, r, b]; null if there is none
@@ -2263,7 +2263,7 @@ function bagUp() {      // finger up: without a drag it was only a look; with on
 
 // ---- coins (MELO 2026-11-18): earned in the ramen shop (a customer who has eaten leaves one floating over the board, a tap takes it), spent one at a time in the slot machine
 // in the coffee house, and got for selling things in the shipping box (5 each). 0 to 999, kept in the backpack as one stack that can be neither worn nor sold (MELO 2026-11-18; was a counter at the top right).
-const COINMAX = 999, SELL = 2;      /* any weapon or charm sells for 2 coins (MELO 2026-11-22); a drink, a flower or cat food 1 */ save.coins = clamp(Math.floor(+save.coins || 0), 0, COINMAX);
+const COINMAX = 999, SELL = { weapon: 5, acc: 3 };      /* a weapon sells for 5 coins, a charm for 3 (MELO 2026-11-23); a drink, a flower or cat food 1 */ save.coins = clamp(Math.floor(+save.coins || 0), 0, COINMAX);
 let coinShown = save.coins, coinBusy = 0;      // the capsule counts up as each coin lands in it; coinBusy: coins still on their way
 const flyers = [];      // coins and prizes in flight across the screen: { id ('coin' or an item), a: [x, y], to: () => [x, y], t, d (seconds), delay, r, arc, done }
 function coinCap() { const el = $('coin'); if (el.style.display === 'none') return null; const r = el.getBoundingClientRect(); return [r.left + 19, r.top + r.height / 2]; }      // where a coin lands: on the capsule's own coin
@@ -2297,7 +2297,7 @@ function drawFlyers(dt) {
   if (!coinBusy && coinShown !== save.coins) coinShown = save.coins;
   const el = $('coinN'), txt = String(coinShown); if (el.textContent !== txt) el.textContent = txt;
 }
-const sellable = id => !!id, sellPrice = id => id === 'coin' || id === 'flower' || id === 'catfood' || ITEMS[id] === 'drink' ? 1 : SELL;      // everything can be sold (MELO 2026-11-18): a drink for 1 coin, a coin for 1 coin (as good as keeping it), anything else for SELL
+const sellable = id => !!id, sellPrice = id => id === 'coin' || id === 'flower' || id === 'catfood' || ITEMS[id] === 'drink' ? 1 : SELL[ITEMS[id]] || 1;      // everything can be sold (MELO 2026-11-18): a drink for 1 coin, a coin for 1 coin (as good as keeping it), anything else for SELL
 function sellOne(id, at) {      // the shipping box: one of a thing goes, its price in coins comes at once (sellPrice); the one worn may go too (MELO 2026-11-18), and another of it is put on if you have one
   if (id === 'coin') { if (save.coins < 1) return; save.coins--; addCoins(1, at); bag.shipT = performance.now(); chime(72, 0, .1); chime(79, .08, .1); return; }      // a coin sold: it comes straight back
   if (!have(id)) return; const k = ITEMS[id]; save.cards[id] = Math.max(0, cardN(id) - 1);
