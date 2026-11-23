@@ -822,7 +822,7 @@ function slotTick(dt) { const m = bar.slot; if (!m) return; if (m.flash > 0) m.f
     if (id === 'none') { bar.mySay = S().noCatch; bar.mySayT = 2.4; chime(62, 0, .08); chime(58, .12, .08); return; }      // nothing this time: the chef just says so
     m.flash = 1; [72, 76, 79].forEach((n, i) => chime(n, i * .09, .1));      // a gift drops into the tray and goes over to the chef
     const from = bar.slotTray || bar.slotAt || [W / 2, H / 2]; flyers.push({ id, a: from, to: () => chefPt || from, t: 0, d: .8, delay: .2, r: 14, arc: 60,
-      done: () => { save.cards[id] = cardN(id) + 1; const k = ITEMS[id]; save[id] = true; if (!save.equip[k] || !have(save.equip[k])) save.equip[k] = id; bar.mySay = S().got(S().items[id][0]); bagGlow(); saveNow(); bar.mySayT = 3; } }); } }
+      done: () => { save.cards[id] = cardN(id) + 1; save[id] = true; autoEquip(id); bar.mySay = S().got(S().items[id][0]); bagGlow(); saveNow(); bar.mySayT = 3; } }); } }
 function drawSlot(v, s, t) {      // the gift machine: a small red cabinet against the left wall, facing into the room: wrapped gifts behind a glass window, a knob and a coin slot, a tray, a lamp on top
   const P = v.P.bind(v), m = bar.slot || {}, x0 = .14, x1 = .76, y0 = 3.18, y1 = 3.82, Hb = 1.45, jt = clamp(1 - (performance.now() - (m.wob || -1e9)) / 500), dx = Math.sin(jt * 30) * .02 * jt, fl = m.flash > 0 && Math.sin(m.flash * 18) > 0;
   footSq(v, (x0 + x1) / 2, (y0 + y1) / 2, 0, (x1 - x0) / 2 + .02, (y1 - y0) / 2 + .02);      // a square shadow under a square cabinet (MELO 2026-11-18)
@@ -1948,7 +1948,7 @@ function drawGuard(x, y, r, a = 1) {      // the Guardian Cross: a small gold cr
 }
 const gearDrag = k => bag.open && bag.drag && bag.drag.moved && bag.drag.from === k;      // the thing worn in that place is in your hand just now
 function drawWorn(x, y, K) { bag.chefAt = [x, y, K]; }      // with the backpack open (MELO 2026-11-18): where the chef stands, for the column of what he wears beside him (drawGear, laid over the room)
-function gearFan(cx, cy, K, cs, keep) {      // where the three little capsules of what you wear fan out (MELO 2026-11-19): always to the chef's lower right (MELO 2026-11-22), a little further out if something is in the way; keep: what to stay clear of besides the chef himself
+function gearFan(cx, cy, K, cs, keep) {      // where the four little capsules of what you wear fan out (MELO 2026-11-19): always to the chef's lower right (MELO 2026-11-22), a little further out if something is in the way; keep: what to stay clear of besides the chef himself
   const pd = GEARPD, S2 = cs / 2 + pd, mid = [cx, cy - K * .62], sp = Math.PI / 6, R0 = Math.max(cs + S2, (2 * S2 + 8) / (2 * Math.sin(sp / 2))), ks = keep.concat([[cx - K * .3, cy - K * 1.3, cx + K * .3, cy + 4]]);
   const ok = pts => pts.every(([x, y]) => { const r = [x - S2, y - S2, x + S2, y + S2]; if (r[0] < 8 || r[2] > W - 8 || r[1] < 12 || r[3] > H - 24) return false; return !ks.some(k => r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1]); });
   const PREF = Math.PI / 4, onScreen = pts => pts.every(([x, y]) => x - S2 >= 8 && x + S2 <= W - 8 && y - S2 >= 12 && y + S2 <= H - 24);      // always the chef's lower right (MELO 2026-11-22: back from swinging round to wherever there was room): only a little further out if something is in the way
@@ -1956,18 +1956,18 @@ function gearFan(cx, cy, K, cs, keep) {      // where the three little capsules 
   for (let R = R0; R <= R0 * 2; R += R0 * .15) if (onScreen(fanPts(mid, PREF, R, sp))) return { th: PREF, R, sp, t: last, mid };
   return { th: PREF, R: R0, sp, t: last, mid };
 }
-function fanPts(mid, th, R, sp) { const P = a => [mid[0] + Math.cos(a) * R, mid[1] + Math.sin(a) * R], e = q => q[1] + .6 * q[0], dir = e(P(th - sp)) <= e(P(th + sp)) ? 1 : -1; return [-1, 0, 1].map(n => P(th + n * sp * dir)); }      // drink, weapon, charm from the fan's top end, or its left end where it runs across
-function drawGear(t) {      // what you wear (MELO 2026-11-19): three little square capsules fanned out beside the chef, drink, weapon, charm from the top, opening out from him when the backpack opens. Things are put on by dropping them on a tile, taken off by dragging them away
+function fanPts(mid, th, R, sp) { const P = a => [mid[0] + Math.cos(a) * R, mid[1] + Math.sin(a) * R], e = q => q[1] + .6 * q[0], dir = e(P(th - sp)) <= e(P(th + sp)) ? 1 : -1; return [-1.5, -.5, .5, 1.5].map(n => P(th + n * sp * dir)); }      // drink, weapon, charm, charm from the fan's top end, or its left end where it runs across
+function drawGear(t) {      // what you wear (MELO 2026-11-19): four little square capsules fanned out beside the chef, drink, weapon, charm, charm from the top, opening out from him when the backpack opens. Things are put on by dropping them on a tile, taken off by dragging them away
   const at = bag.gearAt = {}; bag.gearRects = []; if (!bag.chefAt) return;      // shown while selling too, kept clear of the backpack, the chef's words, the shipping box and its table, and the server
-  const [cx, cy, K] = bag.chefAt, dg = bag.drag && bag.drag.moved ? bag.drag : null, cs = bag.cell || 48, pd = GEARPD, S2 = cs / 2 + pd, mid = [cx, cy - K * .62], KINDS = ['drink', 'weapon', 'acc'];
+  const [cx, cy, K] = bag.chefAt, dg = bag.drag && bag.drag.moved ? bag.drag : null, cs = bag.cell || 48, pd = GEARPD, S2 = cs / 2 + pd, mid = [cx, cy - K * .62], KINDS = GEAR;
   let fan = bag.lay && bag.lay.fan; if (!fan) { fan = gearFan(cx, cy, K, cs, []); if (bag.lay) bag.lay.fan = fan; }
   const u = eout(clamp((last - fan.t) / 300)), pts = fanPts(mid, fan.th, fan.R, fan.sp);      // opening: out from the chef, each a beat after the one before
   KINDS.forEach((k, n) => { const v = eout(clamp((last - fan.t - n * 60) / 260)), [fx, fy] = pts[n], ix = lerp(mid[0], fx, v), iy = lerp(mid[1], fy, v), id = have(save.equip[k]) ? save.equip[k] : null, over = dg && dg.over === k;
     at[k] = [fx, fy, cs / 2]; bag.gearRects.push([fx - S2, fy - S2, fx + S2, fy + S2]);
     if (v <= .01) return; ctx.save(); ctx.globalAlpha *= v; const sc = .4 + .6 * v; ctx.translate(ix, iy); ctx.scale(sc, sc); ctx.translate(-ix, -iy);
     capsule(ix - S2, iy - S2, 2 * S2, 2 * S2, cs * WELLR + pd * .7);      // a little square capsule of its own, its corners the tile's plus the gap between, so the gap is even all round (MELO 2026-11-19)
-    const fits = dg && ITEMS[dg.id] === k && dg.from !== k; if (fits && !over) glow(ix, iy, cs * .9, [255, 236, 170], .45 + .15 * Math.sin(t * 6));      // a thing of its kind in your hand: its tile glows, to show where it goes
-    glassWell(ix, iy, cs, cs, (over && ITEMS[dg.id] === k) || fits || (!!id && bag.selAt === k));
+    const fits = dg && ITEMS[dg.id] === slotKind(k) && dg.from !== k; if (fits && !over) glow(ix, iy, cs * .9, [255, 236, 170], .45 + .15 * Math.sin(t * 6));      // a thing of its kind in your hand: its tile glows, to show where it goes
+    glassWell(ix, iy, cs, cs, (over && ITEMS[dg.id] === slotKind(k)) || fits || (!!id && bag.selAt === k));
     if (id && !gearDrag(k)) { drawItem(id, ix, iy - Math.sin(t * 2 + n) * 1.2, cs * .3);
       const wa = bag.wornAt && bag.wornAt.k === k ? clamp((last - bag.wornAt.t - 260) / 320) : 1, sc2 = wa * (1 + .45 * Math.sin(wa * Math.PI));      // just put on: the tick waits a beat, then pops up, swelling past its size and settling (MELO 2026-11-19)
       const qx = ix + cs / 2 - 10, qy = iy + cs / 2 - 10;      /* wholly inside its tile, 3px in from its edges, so the capsule's padding stays even all round (MELO 2026-11-19) */ if (sc2 > .01) { ctx.save(); ctx.translate(qx, qy); ctx.scale(sc2, sc2); ctx.translate(-qx, -qy); if (wa < 1) glow(qx, qy, 16, [255, 236, 190], 1 - wa);
@@ -1988,7 +1988,7 @@ function drawHud(hp, max = 6, live = true) {      // live: in a fight (the drink
   const HY = $('top').getBoundingClientRect().top + 18;      // level with the first row of corner buttons, right at the top of the safe area (MELO 2026-11-16; was 73 on every screen)
   for (let i = 0; i < max; i++) { const gold = i === 6; const hc = gold ? [255, 204, 110] : [236, 96, 110], hw = church.heal != null && church.healFrom != null && i >= church.healFrom && i < hp ? 1 - clamp((church.heal - .15) / (HEAL_T - .15)) : 0; if (hw > 0) glow(W / 2 + (i - (max - 1) / 2) * 22, HY + 1, 13, [255, 236, 170], .6 * hw); drawHeart(W / 2 + (i - (max - 1) / 2) * 22, HY + 1, 7.5, i < hp ? mix(hc, [255, 244, 200], hw) : [70, 58, 100], i < hp ? 1 : .8); }      // hearts just won back start as light, then slowly redden
   let x = W / 2 + ((max - 1) / 2 + 1) * 22 + 4;
-  const id = save.equip.acc; if (id && have(id)) { ctx.save(); drawItem(id, x, HY, 8); ctx.restore(); x += 26; }
+  for (const sl of ['acc', 'acc2']) { const id = save.equip[sl]; if (id && have(id)) { ctx.save(); drawItem(id, x, HY, 8); ctx.restore(); x += 26; } }      // both charms worn
   const c = church; hudDrink = null; const pulse = live ? .5 + .2 * Math.sin(performance.now() / 300) : 0;
   const did = save.equip.drink; if (did && have(did)) { const wt = (performance.now() - hudDrinkWob) / 1000, dx = W / 2 - ((max - 1) / 2 + 1) * 22 - 4 + (wt < .4 ? Math.sin(wt * 60) * 3 * (1 - wt / .4) : 0); glow(dx, HY, 16, [255, 230, 170], pulse);
     if (hp === 1 && c.fight) { const t = performance.now() / 1000, beat = .5 + .5 * Math.sin(t * 7), ring = (t * 1.4) % 1; glow(dx, HY, 30 + 8 * beat, [255, 214, 120], .55 + .35 * beat); ctx.beginPath(); ctx.arc(dx, HY, 13 + 12 * ring, 0, TAU); ctx.strokeStyle = css([255, 226, 150], .85 * (1 - ring)); ctx.lineWidth = 2; ctx.stroke(); }      // one heart left: the drink calls out, a quick warm beat and a ring spreading from it
@@ -2065,12 +2065,14 @@ function mvBack(glass) {      // the backpack's backdrop (glass): the night sky'
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 // ---- the backpack: opened from the button that shows while you are on the church's island
-const ITEMS = { knife: 'weapon', sleep: 'weapon', twin: 'weapon', heavy: 'weapon', facet: 'weapon', guard: 'acc', doom: 'acc', ring: 'acc', icering: 'acc', swift: 'acc', flower: 'acc', catfood: 'acc', coffee: 'drink' }, DRINKS = ['coffee'], LOOT = ['guard', 'knife', 'sleep', 'twin', 'heavy', 'facet', 'doom', 'ring', 'icering', 'swift', 'flower', 'catfood'], bag = { open: false, sel: null, hits: [] };      // one weapon in the hand, one thing worn
+const ITEMS = { knife: 'weapon', sleep: 'weapon', twin: 'weapon', heavy: 'weapon', facet: 'weapon', guard: 'acc', doom: 'acc', ring: 'acc', icering: 'acc', swift: 'acc', flower: 'acc', catfood: 'acc', coffee: 'drink' }, DRINKS = ['coffee'], LOOT = ['guard', 'knife', 'sleep', 'twin', 'heavy', 'facet', 'doom', 'ring', 'icering', 'swift', 'flower', 'catfood'], bag = { open: false, sel: null, hits: [] };      // one weapon in the hand, two charms worn
 save.cards = save.cards || {};      // save.cards[id] is how many you hold, the one worn included. No save is ever upgraded or converted (MELO 2026-11-20)
 const STACK = id => !!ITEMS[id], cardN = id => id === 'coin' ? (save.coins || 0) : save.cards[id] || 0,      // coins are a thing in the backpack too (MELO 2026-11-18): their count is save.coins
-      rest = id => cardN(id) - (save.equip[ITEMS[id]] === id ? 1 : 0);      // everything stacks now (MELO 2026-11-18; only drinks did): save.cards[id] is how many you hold, the one worn included; rest: how many of it lie loose in the backpack
+      GEAR = ['drink', 'weapon', 'acc', 'acc2'], slotKind = k => k === 'acc2' ? 'acc' : k, wornN = id => GEAR.filter(k => save.equip[k] === id).length,      /* four places to wear things: a drink, a weapon and two charms (MELO 2026-11-23) */
+      rest = id => Math.max(0, cardN(id) - wornN(id));      // everything stacks now (MELO 2026-11-18; only drinks did): save.cards[id] is how many you hold, the one worn included; rest: how many of it lie loose in the backpack
 const have = id => cardN(id) > 0, owned = () => Object.keys(ITEMS).concat('coin').filter(have),      // coins in the backpack: never worn (no ITEMS kind) and never sold
-      wearing = id => save.equip[ITEMS[id]] === id && have(id);
+      wearing = id => have(id) && wornN(id) > 0,
+      autoEquip = id => { const k = ITEMS[id]; for (const sl of k === 'acc' ? ['acc', 'acc2'] : [k]) if ((!save.equip[sl] || !have(save.equip[sl])) && rest(id) > 0) { save.equip[sl] = id; return; } };      // a new thing goes straight on only if a place of its kind is empty
 const armed = () => ITEMS[save.equip.weapon] === 'weapon' && have(save.equip.weapon), sleepy = () => wearing('sleep'), guardOn = () => wearing('guard');
 function drawFish(x, y, r) {      /* cat food (MELO 2026-11-22, back from 2026-11-20): a golden biscuit in the shape of a little fish, an eye and two lines baked into it */
   const w = r * .78, h = r * .42; ctx.save(); ctx.translate(x, y); ctx.rotate(-.25); ctx.translate(-w * .15, 0);
@@ -2238,12 +2240,12 @@ function bagUp() {      // finger up: without a drag it was only a look; with on
   if (to === 'ship') { sellOne(id, [d.x, d.y - 20]); saveNow(); return; }      // anything can be sold
   if (to === d.from || to == null) ok = false;
   else if (typeof to === 'string') {      // onto a plinth: only its own kind; whatever stood there goes to where this came from
-    if (to === kind && save.equip[to] !== id) { const prev = have(save.equip[to]) ? save.equip[to] : null; save.equip[to] = id; if (rest(id) <= 0) delete P0[id]; if (prev && typeof d.from === 'number') P0[prev] = d.from; ok = true; wornNow(to, id); }
+    if (slotKind(to) === kind && save.equip[to] !== id) { const prev = have(save.equip[to]) ? save.equip[to] : null; save.equip[to] = id; if (typeof d.from === 'string') save.equip[d.from] = prev;      /* from the other charm place: the two change places */ if (rest(id) <= 0) delete P0[id]; if (prev && typeof d.from === 'number') P0[prev] = d.from; ok = true; wornNow(to, id); }
   } else if (typeof d.from === 'number') { const o = slabs[to]; P0[id] = to; if (o) P0[o] = d.from; ok = true; }      // slab to slab: move, or change places
   else { const o = slabs[to];      // off a plinth onto a slab: taken off; a thing of the same kind lying there goes on instead, anything else makes room
     if (!o) { save.equip[d.from] = null; P0[id] = to; ok = true; }
     else if (o === id) { save.equip[d.from] = null; ok = true; }      // a card dropped back onto its own stack
-    else if (ITEMS[o] === d.from) { save.equip[d.from] = o; delete P0[o]; P0[id] = to; ok = true; wornNow(d.from, o); }
+    else if (ITEMS[o] === slotKind(d.from)) { save.equip[d.from] = o; delete P0[o]; P0[id] = to; ok = true; wornNow(d.from, o); }
     else { const free = slabs.indexOf(null); if (free >= 0) { save.equip[d.from] = null; P0[o] = free; P0[id] = to; ok = true; } } }
   if (ok) { saveNow(); knock(); } else chime(57, 0, .08, .6);
 }
@@ -2288,6 +2290,7 @@ const sellable = id => !!id, sellPrice = id => id === 'coin' || id === 'flower' 
 function sellOne(id, at) {      // the shipping box: one of a thing goes, its price in coins comes at once (sellPrice); the one worn may go too (MELO 2026-11-18), and another of it is put on if you have one
   if (id === 'coin') { if (save.coins < 1) return; save.coins--; addCoins(1, at); bag.shipT = performance.now(); chime(72, 0, .1); chime(79, .08, .1); return; }      // a coin sold: it comes straight back
   if (!have(id)) return; const k = ITEMS[id]; save.cards[id] = Math.max(0, cardN(id) - 1);
+  for (const sl of GEAR.slice().reverse()) if (wornN(id) > cardN(id) && save.equip[sl] === id) save.equip[sl] = null;      // worn in both charm places with one fewer now: the second comes off
   if (!have(id)) { save[id] = false; if (save.equip[k] === id) save.equip[k] = null; if (bag.sel === id) bag.sel = bag.selAt = null; } else if (bag.selAt != null && !(typeof bag.selAt === 'number' ? bagSlabs()[bag.selAt] : have(save.equip[bag.selAt]))) bag.selAt = null;
   const pr = sellPrice(id); if (pr > 0) addCoins(pr, at); bag.shipT = performance.now(); chime(72, 0, .1); if (pr > 0) chime(79, .08, .1);      // worth nothing: it goes into the box all the same, and no coin comes back
 }
@@ -2654,8 +2657,7 @@ function bagGlow() {      // a new thing in the backpack: its button glows as th
 }
 $('bag').addEventListener('animationend', e => { if (e.animationName === 'baggain') e.currentTarget.classList.remove('gain'); });
 function churchGift(id) {      // out of the chest and into the backpack; it goes straight on only if nothing is in that place
-  const k = ITEMS[id]; save[id] = true; save.cards[id] = cardN(id) + 1;
-  if (!save.equip[k] || !have(save.equip[k])) save.equip[k] = id;
+  save[id] = true; save.cards[id] = cardN(id) + 1; autoEquip(id);
   churchBanner(S().got(S().items[id][0]), 3); saveNow(); bagGlow(); [74, 78, 81, 86].forEach((m, i) => chime(m, .12 * i, .14));
   if (!church.npcs.length) { const my = CW / 2, ch = church.chest, [x, y] = clearOfBody([[2.6, my - 1.9], [2.6, my + 1.9], [4.4, my - 2.3], [4.4, my + 2.3], [2.6, my], [5.4, my - 2.6], [5.4, my + 2.6]], 'girl', ch && [ch.x, ch.y]); church.npcs.push({ who: 'flower', x, y, a: 0, mark: true }); }      // she keeps clear of the fallen whirlwind and of the chest
 }
@@ -2792,7 +2794,7 @@ function devMenu() {      // developer mode: a short list of tools, each opening
 function devHour(h) {      // time runs forward (never back) to h o'clock; day and night switch over at once
   const P2 = 2 * HALF, want = ((h - 6 + 24) % 24) / 12 * HALF, cur = G.t % P2; G.t += ((want - cur) % P2 + P2) % P2; G.n = nWant(); G.w = wWant(); chime(74, 0, .1); chime(81, .1, .1); }
 function devGive(id) { const c = church; if (c.fly) return; c.fly = { id, n: { at: [W / 2, H * .3] }, t: 0, dev: true }; noise(.2, .3, 400, 1200); chime(72, 0, .12); chime(79, .1, .12); }      // the item flies down to the chef, just as out of a chest
-function devGift(id) { const k = ITEMS[id]; save[id] = true; save.cards[id] = cardN(id) + 1; if (!save.equip[k] || !have(save.equip[k])) save.equip[k] = id; churchBanner(S().got(S().items[id][0]), 3); saveNow(); bagGlow(); [74, 78, 81, 86].forEach((m, i) => chime(m, .12 * i, .14)); }      // as from the chest, but nobody comes to say thanks
+function devGift(id) { save[id] = true; save.cards[id] = cardN(id) + 1; autoEquip(id); churchBanner(S().got(S().items[id][0]), 3); saveNow(); bagGlow(); [74, 78, 81, 86].forEach((m, i) => chime(m, .12 * i, .14)); }      // as from the chest, but nobody comes to say thanks
 function debugAsk(msg, val, done) {      // a small input box over the game (window.prompt is not shown inside the app's web view)
   if (document.getElementById('dbg')) return;
   const d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.25);z-index:99';
