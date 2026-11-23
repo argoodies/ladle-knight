@@ -2186,6 +2186,8 @@ function capsule(x, y, w, h, rr, main) {      // the tray the backpack's things 
 function drawBag(t) { drawHud(mode === 'church' ? church.hp : 6, mode === 'church' && church.bonus ? 7 : 6, false);      // the backpack open: the fight's top bar shows too, hearts with the drink on the left and the charm on the right (MELO 2026-11-21)
       // the backpack (MELO 2026-11-18): no page of its own, a wide bubble dropping from its button; what you wear on the left (weapon, charm, drink, top to bottom), what you carry on the right. Things are moved by dragging, a tap only shows what a thing is; in the coffee house a thing dragged onto the shipping box is sold
   if (mode === 'bar') bag.sell = true;      // in the coffee house there is only the one backpack: the selling one, its box open beside it (MELO 2026-11-18)
+  if (!bag.shown) { const c = BAGAT === 'chef' && bag.chefAt, w = bag.wait || (bag.wait = { t: last, ch: null }), still = !c || (w.ch && Math.hypot(c[0] - w.ch[0], c[1] - w.ch[1]) < .5); w.ch = c ? [c[0], c[1]] : null;
+    if (!still && last - w.t < 800) { bag.hits = []; bag.spots = []; bag.box = null; bag.gearAt = {}; bag.tagAt = null; return; } }      /* opened as the chef walks: nothing comes up until he has quite stopped (the step he was on, finished), then the backpack and what he wears open once, where he stands (MELO 2026-11-23: it shook as he settled) */
   const opened = !bag.shown; bag.shown = true;      /* just opened: it was closed when last drawn. Not a gap in time: one slow frame on a phone (the first opening measures the icons) made it open twice (MELO 2026-11-23) */
   if (opened) { if (mode === 'bar' && bar.boxWait) { bar.boxWait = false; bar.boxSayT = Math.min(bar.boxSayT, .25); }      /* opened by its button while the box waits: its words go too */ bag.tagFlip = last - 120; }      /* nobody says what the box is for: the coin on it says so (MELO 2026-11-19) */      // just opened: the tag is already turning on the first frame (MELO 2026-11-18); in the coffee house the box says what it is for
   bag.drawnAt = last;      // the backpack just opened (not drawn the frame before): its tag gives its two turns (MELO 2026-11-18)
@@ -2201,7 +2203,9 @@ function drawBag(t) { drawHud(mode === 'church' ? church.hp : 6, mode === 'churc
       if (sb) { const q = BARHIT.shipSay || sb, ty = q[1] - sb[2] * 2.2, mw = Math.min(W * .62, 250), qx = clamp(q[0] - mw / 2, 8, W - mw - 8); keep.push([sb[0] - sb[2] * 2.6, q[1] - sb[2] * 2.8, sb[0] + sb[2] * 2.6, sb[1] + (sb[3] || sb[2]) + 14]); }      /* only the box and its table: the box says nothing while the backpack is open, so where its words would come up is free, and the backpack can stay by the chef (MELO 2026-11-19) */      /* the box with room round it, down to the foot of its table, so nothing of the backpack reads as part of it (MELO 2026-11-19) */      // and of the box, risen and its lid open, and of its words (MELO 2026-11-19: the box speaks again)
       if (sb && bar.keeperAt) { const q = bar.keeperAt; keep.push([q[0] - K * .45, q[1] - K * 1.3, q[0] + K * .45, q[1] + 4]); }
       const bt = [top0[0] / 2, (top0[1] + top0[2]) / 2], hd = [cx, cy - K * 1.3], mx = (bt[0] + hd[0]) / 2, my = (bt[1] + hd[1]) / 2;      // the backpack halfway between its button and the chef (MELO 2026-11-19), the gear fanned out by the chef clear of it
-      at = freeSpot(BW, BH, clamp(mx - BW / 2, 8, W - 8 - BW), clamp(my - BH / 2, top0[1], foot - BH), keep.filter((k, i) => i !== 2), 8, top0[1], W - 8 - BW, foot - BH) || [(W - BW) / 2, ((W - BW) / 2 > top0[0] + 8 ? top0[1] : top0[2] + 12)];
+      const c0 = keep[0], P0 = !opened && L0 && L0.key === key && L0.panel;
+      if (P0 && !(P0[0] < c0[2] && P0[0] + BW > c0[0] && P0[1] < c0[3] && P0[1] + BH > c0[1])) at = P0;      /* worked out again only because the chef stepped on as it opened: the backpack stays where it is while it still clears him, it doesn't hop (MELO 2026-11-23: it shook once) */
+      else at = freeSpot(BW, BH, clamp(mx - BW / 2, 8, W - 8 - BW), clamp(my - BH / 2, top0[1], foot - BH), keep.filter((k, i) => i !== 2), 8, top0[1], W - 8 - BW, foot - BH) || [(W - BW) / 2, ((W - BW) / 2 > top0[0] + 8 ? top0[1] : top0[2] + 12)];
       fan = gearFan(cx, cy, K, c, [[at[0] - 6, at[1] - 6, at[0] + BW + 6, at[1] + BH + 6]]); }      /* tight at the chef's lower right, clear only of the backpack itself (MELO 2026-11-22) */
     if (!at) at = BAGAT === 'top' ? [(W - BW) / 2, ((W - BW) / 2 > top0[0] + 8 ? top0[1] : top0[2] + 12)] : [(W - BW) / 2, foot - BH];      // else in the middle at the foot of the screen
     if (fan && !opened && L0 && L0.fan) fan.t = L0.fan.t;      /* worked out again because the chef was still settling (he stops as it opens): the fan goes on opening from where it was, not over again (MELO 2026-11-23: it opened twice) */
@@ -2225,7 +2229,7 @@ function drawBag(t) { drawHud(mode === 'church' ? church.hp : 6, mode === 'churc
   if (dg) { drawItem(dg.id, dg.x, dg.y - c * .3, c * .36); }      // the thing in your hand follows the finger
 }
 function bagStop() {      // opening the backpack stops the chef where he is: no walking on, nothing he was on his way to do (MELO 2026-11-22)
-  if (mode === 'bar') { bar.path = []; bar.pending = null; }
+  if (mode === 'bar') { bar.path = bar.path.slice(0, 1); bar.pending = null; }      /* the step he is on is finished, so he stands in the middle of a square, then the backpack opens (MELO 2026-11-23: open only once he has quite stopped) */
   else if (mode === 'church') { const p = church.p; p.tx = p.x; p.ty = p.y; p.target = null; p.pend = null; p.exit = false; p.second = null; p.moving = false; }
 }
 function bagTap(x, y) {      // finger down: pick a thing up, or (off the bubble) close the backpack
@@ -3073,7 +3077,7 @@ function frame(now) {
   else if (mode === 'church') { updateChurch(dt); drawChurch(T, dt); }
   else { if (mode === 'world') updateWorld(dt); drawWorld(T, dt); }
   if (bag.open && ['stall', 'bar', 'lib', 'tower'].includes(mode)) drawBag(T);
-  if (!bag.open) bag.shown = false;      // closed this frame: the next time it is drawn, it has just opened      // the backpack over the shop, the coffee house, the library or the tower room
+  if (!bag.open) { bag.shown = false; bag.wait = null; }      // closed this frame: the next time it is drawn, it has just opened      // the backpack over the shop, the coffee house, the library or the tower room
   drawFlyers(dt);      // coins and prizes in flight, over everything
   if (fade > 0) { ctx.fillStyle = css([14, 12, 36], clamp(fade)); ctx.fillRect(0, 0, W, H); fade -= dt * 1.6; }
   { const show = mode === 'title' || (mode === 'world' && zoomTarget > .5), lb = $('lang'); if ((lb.style.display !== 'none') !== show) lb.style.display = show ? 'block' : 'none'; if (!show) $('langMenu').classList.remove('open'); }
