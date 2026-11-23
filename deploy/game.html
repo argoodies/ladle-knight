@@ -2296,8 +2296,8 @@ function sellOne(id, at) {      // the shipping box: one of a thing goes, its pr
 // You come in to a dark, empty church with an unlit torch in the middle of the floor; you may walk about, use the backpack, or leave by the steps.
 // Light the torch and the fight begins: five small foes, then a boss. Win and the lights come up, a chest stands before the cross, and once it is opened
 // one of the good folk appears to say thanks. After that they and the chest are gone, the lights and the torch go out, and lighting it again
-// starts the next round. Round 1 opens with two assassins to warm up; then, in each of rounds 1 to 6, a whirlwind and five others at random, Witches
-// and Assassins (MELO 2026-11-23); round 7, the last, as before: the great drawing whirlwind, a whirlwind and two Devil's Advocates, who throw ten-second shields. (The Imp and its hand-off further down are not used at present.)
+// starts the next round. Round 1 opens with two assassins to warm up; then, in each of rounds 1 to 6, a whirlwind and 3 + the round's number of small foes
+// at random, Witches and Assassins, and in round 4 one Devil's Advocate as well (MELO 2026-11-23); round 7, the last, as before: the great drawing whirlwind, a whirlwind and two Devil's Advocates, who throw ten-second shields. (The Imp and its hand-off further down are not used at present.)
 const CL = 14, CW = 9, CX0 = 2.4, CX1 = CL - .8, CY0 = .8, CY1 = CW - .8;
 const MINIONS = ['ass'], BOSSES = ['whirl'], TIERS = 7, SUCKR = 99, SUCKVIS = 6, MINHP = 3, BOSSHP = 100, HEIRHP = 30;      // a small foe takes three plain cuts, a boss a hundred; every hit on you, the boss's too, costs one heart
 const TORCH = [8, CW / 2];      // the torch in the middle of the floor: lighting it starts a fight
@@ -2341,9 +2341,10 @@ function churchSpawn(tier = 1, bosses = false) {      // the foes of a round: se
     add('whirl', true, 0, 3); add('whirl', true, 1, 3); c.foes[c.foes.length - 1].suck = true;
     for (let i = 0; i < na; i++) { const y = CW / 2 + (i ? 1.8 : -1.8), x = 3.6; c.foes.push({ kind: 'adv', wave: 0, boss: true, x, y, hx: x, hy: y, wx: x, wy: y, wt: 1, z: 0, hp: BOSSHP, max: BOSSHP, app: 2.4, cast: 1.2 + i * 5, last: null, wind: 0, dash: 0, spin: 0, stun: 0, hit: 0, dead: 0, ax: 0, ay: 0 }); }
     c.bossOut = true; bell(110, .14); noise(1.6, .2, 300, 1200); return; }
-  if (bosses) {      // rounds 1 to 6 (MELO 2026-11-23): a whirlwind, and five others drawn at random from the Witch (from far off) and the Assassin, gone with the whirlwind when it falls
+  if (bosses) {      // rounds 1 to 6 (MELO 2026-11-23): a whirlwind, and small foes drawn at random from the Witch (from far off) and the Assassin, gone with the whirlwind when it falls
     add('whirl', true, 0, 1);
-    for (let i = 0; i < 5; i++) add(pick(['witch', 'ass']), false, i);      // no Advocates before round 7 (MELO 2026-11-23)
+    const nm = 3 + tier; for (let i = 0; i < nm; i++) add(pick(['witch', 'ass']), false, i);      // more small foes each round: 4, 5, 6, 7, 8, 9 (MELO 2026-11-23)
+    if (tier === 4) { const y = CW / 2 + 2.3, x = 5.5; c.foes.push({ kind: 'adv', wave: 0, boss: true, x, y, hx: x, hy: y, wx: x, wy: y, wt: 1, z: 0, hp: BOSSHP, max: BOSSHP, app: 2.4, cast: 1.2, last: null, wind: 0, dash: 0, spin: 0, stun: 0, hit: 0, dead: 0, ax: 0, ay: 0 }); }      // round 4 alone also has one Devil's Advocate before round 7 (MELO 2026-11-23)
     c.bossOut = true; bell(110, .14); noise(1.6, .2, 300, 1200); return; }
   else { for (let i = 0; i < 2; i++) add('ass', false, i); c.bossOut = false; }      // round 1 opens with just two assassins
 }
