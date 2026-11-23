@@ -1999,14 +1999,14 @@ function drawHud(hp, max = 6, live = true) {      // live: in a fight (the drink
 let hudDrink = null, hudDrinkWob = -1e9;      // where the card sits on the fight's top bar, so a tap can play it
 // The chef's skill tree (MELO 2026-11-21), in place of the prophecies. Skill points come from levels, and levels from the experience of demons felled in the church (skXp).
 // Three passive skills: the Knockback Blade at level 1, the Frost Blade and the Fire Blade at level 6 (the chef's level). Each works only on a parry: 30% at its level 1, 5% more each level, up to level 10 (75%).
-const SK = [{ id: 'knock', lv: 1, from: null, max: 10 }, { id: 'frost', lv: 6, from: 'knock', max: 10 }, { id: 'fire', lv: 6, from: 'knock', max: 10 }];
+const SK = [{ id: 'knock', lv: 1, from: null, max: 10 }, { id: 'frost', lv: 6, from: 'knock', max: 10 }, { id: 'fire', lv: 6, from: 'knock', max: 10 }, { id: 'lv12', lv: 12, from: ['frost', 'fire'], max: 10, shown: () => skLv('frost') > 0 || skLv('fire') > 0 }];      /* lv12: the one level-12 skill, under both level-6 skills and needing both; shown once either of them is learnt, and only ever a question mark (the chef stops at 11) (MELO 2026-11-23) */
 save.sk = save.sk || { knock: 1 };      /* a new game starts at level 1 with Knockback at level 1 already learnt (MELO 2026-11-22) */ save.sp = save.sp || 0; save.xp = save.xp || 0; save.lv = save.lv || 1;
 // Experience and levels (MELO 2026-11-21): a demon felled is worth 10, the great whirlwind 50. Going from level n to n + 1 takes n × 10 (10, 20, 30, …);
 // what is left over carries on into the next level. Every level gained is a skill point.
 const xpNeed = (lv = save.lv) => lv * 10, MAXLV = 11;      // the chef's highest level: there, experience no longer gathers (MELO 2026-11-22)
 function skXp(n) { if (save.lv >= MAXLV) { save.xp = 0; return; } save.xp = (save.xp || 0) + n; let up = 0; while (save.lv < MAXLV && save.xp >= xpNeed()) { save.xp -= xpNeed(); save.lv++; up++; } if (save.lv >= MAXLV) save.xp = 0; if (up) { skGain(up); chime(81, 0, .12); chime(88, .1, .12); } else saveNow(); }
 const skLv = id => save.sk[id] || 0, chefLv = () => save.lv, skOf = id => SK.find(k => k.id === id);
-const skWhy = k => skLv(k.id) >= k.max ? 'max' : k.from && !skLv(k.from) ? 'from' : chefLv() < k.lv + skLv(k.id) ? 'lv' : !(save.sp > 0) ? 'sp' : null;      // why it cannot be learnt now, or null. Its next level n needs the chef at level (the level it opens at) + n − 1: Fire opens at 6, so Fire 2 needs level 7 (MELO 2026-11-22)
+const skWhy = k => skLv(k.id) >= k.max ? 'max' : k.from && [].concat(k.from).some(f => !skLv(f)) ? 'from' : chefLv() < k.lv + skLv(k.id) ? 'lv' : !(save.sp > 0) ? 'sp' : null;      // why it cannot be learnt now, or null. Its next level n needs the chef at level (the level it opens at) + n − 1: Fire opens at 6, so Fire 2 needs level 7 (MELO 2026-11-22)
 function skLearn(id) { const k = skOf(id); if (skWhy(k)) return false; save.sp--; save.sk[id] = skLv(id) + 1; saveNow(); [74, 79, 83, 86].forEach((m, i) => chime(m, .08 * i, .12)); return true; }
 function skGain(n = 1) { save.sp = (save.sp || 0) + n; save.skLit = true; saveNow(); $('skill').classList.add('lit'); }
 function skIcon(id, x, y, r, cl = [255, 255, 255], a = 1) {      // each skill's mark, the old prophecy badges (MELO 2026-11-21): a dashed ring, and in it two chevrons (knockback, the Prophecy of Speed's), a snowflake (frost, the Prophecy of Frost's) or a flame (fire)
@@ -2023,10 +2023,10 @@ function skIntro(k) { return SKS().sk[k.id](25 + 5 * Math.max(1, skLv(k.id)), ''
 function skillTree() {      // the tree, small, under its button in the top right (like the backpack), from its root at the top downward, no lines between: a tap on a skill picks it and the chef tells you about it; with a point to spend, a + beside it raises it. A learnt skill's level sits at its lower right
   const old = document.getElementById('skt'); if (old) { old.remove(); chime(62, 0, .1, .8); return; }
   bag.open = bag.sell = false; bag.drag = null;      // one panel at a time
-  const br = $('skill').getBoundingClientRect(), d = document.createElement('div'); d.id = 'skt'; let sel = null; const PW = 212, PH = 150, POS = { knock: [106, 42], frost: [61, 108], fire: [151, 108] };      // laid out symmetrically, with just room on each side for a + (MELO 2026-11-21)
-  d.style.cssText = `position:fixed;top:${br.bottom + 8}px;right:${innerWidth - br.right}px;width:${PW}px;height:${PH}px;z-index:7;border-radius:18px;border:1px solid rgba(255,255,255,.55);background:rgba(30,24,60,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(10,8,30,.25)`;
-  const draw = () => { d.innerHTML = ''; const R0 = 22;
-    for (const k of SK) { const n = skLv(k.id), why = skWhy(k), can = !why, dim = !n && (why === 'from' || why === 'lv'), b = document.createElement('button'), [x, y] = POS[k.id];      // learnt: warm and bright; ready to learn: a gold glow; locked: faint
+  const br = $('skill').getBoundingClientRect(), d = document.createElement('div'); d.id = 'skt'; let sel = null; const PW = 212, POS = { knock: [106, 42], frost: [61, 108], fire: [151, 108], lv12: [106, 174] }, PH = () => SK.some(k => k.shown && k.shown()) ? 216 : 150;      // laid out symmetrically, with just room on each side for a + (MELO 2026-11-21)
+  d.style.cssText = `position:fixed;top:${br.bottom + 8}px;right:${innerWidth - br.right}px;width:${PW}px;height:${PH()}px;z-index:7;border-radius:18px;border:1px solid rgba(255,255,255,.55);background:rgba(30,24,60,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(10,8,30,.25)`;
+  const draw = () => { d.innerHTML = ''; d.style.height = PH() + 'px'; const R0 = 22;
+    for (const k of SK) { if (k.shown && !k.shown()) continue; const n = skLv(k.id), why = skWhy(k), can = !why, dim = !n && (why === 'from' || why === 'lv'), b = document.createElement('button'), [x, y] = POS[k.id];      // learnt: warm and bright; ready to learn: a gold glow; locked: faint
       b.style.cssText = `position:absolute;left:${x - R0}px;top:${y - R0}px;width:${R0 * 2}px;height:${R0 * 2}px;border-radius:50%;padding:0;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:${sel === k.id ? 'rgba(255,255,255,.2)' : n ? 'rgba(255,214,120,.16)' : 'transparent'};` + (can ? 'box-shadow:0 0 12px 3px rgba(255,236,170,.6);' : '') + (dim ? 'opacity:.4;' : n ? '' : 'opacity:.8;');
       const hid = !n && chefLv() < k.lv;      /* not yet high enough: a dashed ring with a question mark in it, not its mark (MELO 2026-11-22) */
       b.appendChild(iconCanvas(hid ? '?' : k.id, R0 * 2, n ? [255, 226, 150] : [255, 255, 255]));
@@ -2296,8 +2296,8 @@ function sellOne(id, at) {      // the shipping box: one of a thing goes, its pr
 // You come in to a dark, empty church with an unlit torch in the middle of the floor; you may walk about, use the backpack, or leave by the steps.
 // Light the torch and the fight begins: five small foes, then a boss. Win and the lights come up, a chest stands before the cross, and once it is opened
 // one of the good folk appears to say thanks. After that they and the chest are gone, the lights and the torch go out, and lighting it again
-// starts the next round. Rounds 1–3: two assassins then a whirlwind, two whirlwinds, three. Round 4: a whirlwind and the Devil's Advocate,
-// who throws ten-second shields; round 5: two whirlwinds and an Advocate; round 6: two of each; round 7, the last: the great drawing whirlwind, a whirlwind and two Advocates. (The Imp and its hand-off further down are not used at present.)
+// starts the next round. Round 1 opens with two assassins to warm up; then, in each of rounds 1 to 6, a whirlwind and five others at random (Witch, Assassin
+// or the Devil's Advocate, who throws ten-second shields) (MELO 2026-11-23); round 7, the last, as before: the great drawing whirlwind, a whirlwind and two Advocates. (The Imp and its hand-off further down are not used at present.)
 const CL = 14, CW = 9, CX0 = 2.4, CX1 = CL - .8, CY0 = .8, CY1 = CW - .8;
 const MINIONS = ['ass'], BOSSES = ['whirl'], TIERS = 7, SUCKR = 99, SUCKVIS = 6, MINHP = 3, BOSSHP = 100, HEIRHP = 30;      // a small foe takes three plain cuts, a boss a hundred; every hit on you, the boss's too, costs one heart
 const TORCH = [8, CW / 2];      // the torch in the middle of the floor: lighting it starts a fight
@@ -2341,12 +2341,11 @@ function churchSpawn(tier = 1, bosses = false) {      // the foes of a round: se
     add('whirl', true, 0, 3); add('whirl', true, 1, 3); c.foes[c.foes.length - 1].suck = true;
     for (let i = 0; i < na; i++) { const y = CW / 2 + (i ? 1.8 : -1.8), x = 3.6; c.foes.push({ kind: 'adv', wave: 0, boss: true, x, y, hx: x, hy: y, wx: x, wy: y, wt: 1, z: 0, hp: BOSSHP, max: BOSSHP, app: 2.4, cast: 1.2 + i * 5, last: null, wind: 0, dash: 0, spin: 0, stun: 0, hit: 0, dead: 0, ax: 0, ay: 0 }); }
     c.bossOut = true; bell(110, .14); noise(1.6, .2, 300, 1200); return; }
-  if (tier >= 4) {
-    const nw = { 4: 1, 5: 2, 6: 2 }[tier], na = tier === 6 ? 2 : 1;      // round 4: a whirlwind and an Advocate; round 5: two whirlwinds and one; round 6: two of each
-    for (let i = 0; i < nw; i++) add('whirl', true, i, nw);
-    for (let i = 0; i < na; i++) { const y = CW / 2 + (na === 1 ? 2.3 : i ? 2.6 : -2.6), x = na === 1 ? 5.5 : 6.2; c.foes.push({ kind: 'adv', wave: 0, boss: true, x, y, hx: x, hy: y, wx: x, wy: y, wt: 1, z: 0, hp: BOSSHP, max: BOSSHP, app: 2.4, cast: 1.2 + i * 5, last: null, wind: 0, dash: 0, spin: 0, stun: 0, hit: 0, dead: 0, ax: 0, ay: 0 }); }      // the Devil's Advocate, on the floor: it can be cut and struck by lightning, and takes as much as a boss
+  if (bosses) {      // rounds 1 to 6 (MELO 2026-11-23): a whirlwind, and five others drawn at random from the Witch (from far off), the Assassin and the Devil's Advocate (who shields; as tough as a boss, and gone with the whirlwind like the rest)
+    add('whirl', true, 0, 1); let na = 0;
+    for (let i = 0; i < 5; i++) { const kind = pick(['witch', 'ass', 'adv']); add(kind, false, i);
+      if (kind === 'adv') Object.assign(c.foes[c.foes.length - 1], { boss: true, hp: BOSSHP, max: BOSSHP, app: 2.4, z: 0, wt: 1, cast: 1.2 + na++ * 5, last: null }); }
     c.bossOut = true; bell(110, .14); noise(1.6, .2, 300, 1200); return; }
-  if (bosses) { for (let i = 0; i < tier; i++) add(pick(BOSSES), true, i); c.bossOut = true; bell(110, .14); noise(1.6, .2, 300, 1200); }
   else { for (let i = 0; i < 2; i++) add('ass', false, i); c.bossOut = false; }      // round 1 opens with just two assassins
 }
 const shielded = e => e.shieldT > 0 && e.hp > 0;      // the Advocate's shield: for three seconds after it is thrown, nothing gets through
