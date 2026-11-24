@@ -2628,7 +2628,7 @@ function churchBossDown() {      // the boss falls, and everything it brought wi
   bell(146.8, .14); [62, 66, 69, 74].forEach((m, i) => chime(m, .15 * i, .13)); churchCleared();
 }
 function churchKill(e) {
-  if (e.kind === 'whirl') skXp(e.suck ? 50 : 10);      // experience: only the whirlwinds are demons (MELO 2026-11-21): 10 a small one, 50 the great one; assassins, Advocates and the rest give none
+  skXp(e.kind === 'whirl' ? (e.suck ? 50 : 10) : 1);      // experience (MELO 2026-11-21): the whirlwinds are the demons, 10 a small one, 50 the great one; every other foe felled gives 1 (MELO 2026-11-24). Those that vanish with their whirlwind give none
   const c = church, p = c.p; e.hp = 0; e.dead = .5; if (e.suck) e.corpse = true; else churchPoof(e); sfx(330, .2, .22, 'triangle', .05); sfx(165, .25, .2, 'sine', .05); if (p.target === e) { p.target = null; p.tx = p.x; p.ty = p.y; }      // the great whirlwind leaves its body behind
   if (e.boss && !c.foes.some(f => f.boss && f.kind !== 'adv' && f.hp > 0)) return churchBossDown();      // once every whirlwind, great or small, is down, the Advocates vanish with them      // the last boss standing takes the rest with it
   if (!c.foes.some(f => f.hp > 0)) { if (c.bossOut) churchCleared(); else churchSpawn(c.tier, true); }
