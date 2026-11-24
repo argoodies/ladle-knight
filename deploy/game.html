@@ -2364,7 +2364,7 @@ function churchSpawn(tier = 1, bosses = false) {      // the foes of a round: se
     c.bossOut = true; bell(110, .14); noise(1.6, .2, 300, 1200); return; }
   if (bosses) {      // rounds 1 to 4 (MELO 2026-11-24): one whirlwind, and six foes drawn at random, all gone with the whirlwind when it falls
     add('whirl', true, 0, 1);
-    for (let i = 0; i < 6; i++) { const k = pick(['adv', 'ass', 'witch']); if (k !== 'adv') { add(k, false, i); continue; }      // six foes drawn at random from the Devil's Advocate, the Assassin and the Witch, the one whirlwind with them: seven in all (MELO 2026-11-24)
+    let na = 0; for (let i = 0; i < 6; i++) { const k = pick(tier === 4 && !na ? ['adv', 'ass', 'witch'] : ['ass', 'witch']); if (k !== 'adv') { add(k, false, i); continue; } na++;      // six foes drawn at random, the one whirlwind with them: seven in all (MELO 2026-11-24); Assassins and Witches, and in round 4 alone at most one Devil's Advocate among them
       let x, y, tries = 0; do { x = rnd(Z[0] + .3, CX1 - 3.4); y = rnd(CY0, CY1); } while (tries++ < 60 && c.foes.some(f => Math.hypot(f.x - x, f.y - y) < 1.15));
       c.foes.push({ kind: 'adv', wave: 0, boss: true, x, y, hx: x, hy: y, wx: x, wy: y, wt: 1, z: 0, hp: BOSSHP, max: BOSSHP, app: 2.4, cast: 1.2 + i * 1.7, last: null, wind: 0, dash: 0, spin: 0, stun: 0, hit: 0, dead: 0, ax: 0, ay: 0 }); }
     c.bossOut = true; bell(110, .14); noise(1.6, .2, 300, 1200); churchBanner(S().waveSay(tier), 3); return; }      // the chef says which wave it is as the whirlwind appears (MELO 2026-11-23)
