@@ -3403,7 +3403,7 @@ cv.addEventListener('pointerdown', e => { if ($('langMenu').classList.contains('
 $('leave').addEventListener('click', () => mode === 'stall' ? leaveStall() : leaveTower());
 $('enter').addEventListener('click', () => { if (nearDoor) goDoor(nearDoor); });
 $('bag').addEventListener('click', () => { $('bag').classList.remove('gain'); { const sk = document.getElementById('skt'); if (sk) sk.remove(); }      // one panel at a time      // the glow was there to be tapped: once it is, the button is as it always is (MELO 2026-11-17)
-  bag.open = !bag.open; bag.sell = false; bag.sel = bag.selAt = null; if (bag.open) bagStop(); if (bag.open && mode === 'alch' && Math.hypot(alc.x - 3.5, alc.y - 1.5) < 1.6 && !save.forge) bag.forge = true;      /* opened beside the furnace: things can be dropped into it */ chime(bag.open ? 74 : 62, 0, .12, .8); });
+  bag.open = !bag.open; bag.sell = false; bag.sel = bag.selAt = null; if (bag.open) bagStop(); if (bag.open && mode === 'alch' && !save.forge) bag.forge = true;      /* anywhere in the room (MELO 2026-11-27): the backpack, the furnace and its bubble all open together, as the coffee house box does */      /* opened beside the furnace: things can be dropped into it */ chime(bag.open ? 74 : 62, 0, .12, .8); });
 $('bclose').addEventListener('click', () => { bag.open = false; bag.drag = null; chime(62, 0, .1, .8); });
 cv.addEventListener('pointermove', e => { if (bag.open) bagMove(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { if (bag.open) bagUp(); });
