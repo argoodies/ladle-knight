@@ -538,7 +538,8 @@ const blocked = new Set();
 const key = (i, j) => i + ',' + j;
 for (let i = -2; i <= 1; i++) for (let j = -2; j <= 1; j++) blocked.add(key(i, j));
 [[2, -1], [2, 0], [2, -5], [3, -5], [2, -4], [3, -4], [-5, 1], [-4, 1], [-5, 2], [-4, 2]].forEach(c => blocked.add(key(c[0], c[1])));
-const TREES = [[-5, -5], [-3, -4], [4, -4], [-1, 4], [-5, 4]], PLANTS = [];      // the bottom corner: a potted shrub, not a pine, now the coffee house is beside it (MELO 2026-11-27)      // the bottom corner's tree now in the very corner, the coffee house where it stood (MELO 2026-11-27)      // the one that stood by the coffee house now stands beside the library
+const TREES = [[-5, -5], [-3, -4], [4, -4], [-1, 4], [-5, 4], [1, -4]],      // a pine between the stump-house and the library (MELO 2026-11-27)
+      PLANTS = [];      // the bottom corner: a potted shrub, not a pine, now the coffee house is beside it (MELO 2026-11-27)      // the bottom corner's tree now in the very corner, the coffee house where it stood (MELO 2026-11-27)      // the one that stood by the coffee house now stands beside the library
 const ADOOR = [0, -3], CDOOR = [7, 0], BDOOR = [2, 4], CDX = -2.5, CDY = -1, CDZ = -2.0;
 const wx = (x, y) => x <= 5 || y > 1.2 ? x : x < 7 ? 5 + (x - 5) * .75 : x - .5, wxi = (x, y) => x <= 5 || y > 1.2 ? x : x < 6.5 ? 5 + (x - 5) / .75 : x + .5;      // the church's two cells out from the island are drawn half a cell closer: the walk over the stones is squeezed to a cell and a half, and the church's ground is drawn half a cell back (wxi undoes it, for taps)      // CDZ: the church's ground lies a storey below the town, reached by steps
 const wz = (x, y) => x >= 7 && y < 1.2 && y > -2.2 ? CDZ : x > 5 && y > -.2 && y < 1.2 ? -.4 * (1 + Math.min(3, Math.floor((x - 5) * 2))) : 0;      // four stepping stones over two cells, each .4 below the last      // the height of the ground at a point: the steps down to the church, and the church's own ground      // CDY: the church and its rock sit one cell back from where they were drawn, so the bridge's path runs straight up to the door
@@ -546,7 +547,7 @@ const wz = (x, y) => x >= 7 && y < 1.2 && y > -2.2 ? CDZ : x > 5 && y > -.2 && y
       // the church stands on the little island; this is the cell in front of its door
 [[7, -2], [8, -2], [7, -1], [8, -1], [8, 0], [3, 4], [-1, -5], [0, -5], [-1, -4], [0, -4]].forEach(c => blocked.add(key(c[0], c[1])));      // ... and the alchemist's house beside the library      // the church, and the bar
 TREES.concat(PLANTS).forEach(c => blocked.add(key(c[0], c[1])));
-const LAMPS = [[-4, 4], [4, -1], [1, -4]];      // the last at the stump-house's door, between it and the library (MELO 2026-11-27)
+const LAMPS = [[-4, 4], [4, -1]];
 LAMPS.forEach(c => blocked.add(key(c[0], c[1])));
 let pastTown = false;      // the church on its little island and the stones down to it are only there in the story's past (MELO 2026-11-27): today the way in is the magic circle in the ramen shop
 const onLand = (i, j) => (i >= -5 && i < 5 && j >= -5 && j < 5) || (pastTown && ((j === 0 && (i === 5 || i === 6)) || (i >= 7 && i < 9 && j >= -2 && j < 1)));      // the coffee house is on the island now (MELO 2026-11-27): no walkway out to it
