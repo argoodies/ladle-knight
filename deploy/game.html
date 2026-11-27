@@ -258,9 +258,12 @@ function wrapText(txt, maxw) {
   return out;
 }
 // a speech bubble sitting above a point, tail pointing down at it
+let SAYR = [];      // the speech bubbles drawn so far this frame, so the chef's can keep clear of them (MELO 2026-11-27)
 function chefAvoid(cx, cy, K) {      // what the chef's bubble keeps clear of: an open skill tree, an open backpack and its gear tiles, and then the chef himself (MELO 2026-11-22)
   const r = [], sk = document.getElementById('skt'); if (sk) { const b = sk.getBoundingClientRect(); r.push([b.left, b.top, b.right, b.bottom]); }
-  if (bag.open) { if (bag.box) r.push(bag.box); for (const [gx, gy, g] of Object.values(bag.gearAt || {})) r.push([gx - g, gy - g, gx + g, gy + g]); }
+  if (bag.open) { if (bag.box) r.push(bag.box); r.push(...(bag.gearRects || [])); }      // the gear tiles as drawn
+  if (mode === 'alch' && bag.open && alc.fbRect) r.push(alc.fbRect);      // the furnace's bubble, open with the backpack
+  r.push(...SAYR);      // and anyone else's bubble
   if (r.length) r.push([cx - K * .4, cy - K * 1.5, cx + K * .4, cy]); return r;
 }
 const QHEAD = { '\u0001': [46, 108, 226], '\u0002': [206, 144, 16] };      // a blue or a gold piece: its name, at the head of what is said, in its colour (MELO 2026-11-27)
@@ -269,14 +272,15 @@ function sayBubble(x, topY, txt, fs, al, maxw, avoid) {      // avoid: [[x0, y0,
   ctx.font = FONT(fs, true); let headN = 0, headC = null; txt = String(txt); if (QHEAD[txt[0]] && txt.includes('\u0003')) { headC = QHEAD[txt[0]]; const e = txt.indexOf('\u0003'); headN = e - 1; txt = txt.slice(1, e) + txt.slice(e + 1); }
   const lh = fs * 1.38, lay = mw => { const lines = wrapText(txt, mw); return { lines, cw: Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, bh: lines.length * lh + 12 }; };
   let L = lay(maxw), bx = clamp(x - L.cw / 2, 8, W - L.cw - 8), by = topY - L.bh - 8;
-  if (avoid && avoid.length) { const m = 6, hits = (X, Y, cw, bh) => avoid.some(([x0, y0, x1, y1]) => X < x1 + m && X + cw > x0 - m && Y < y1 + m && Y + bh > y0 - m);
+  if (avoid && avoid.length) { const m = 6, hits = (X, Y, cw, bh) => avoid.some(([x0, y0, x1, y1]) => X < x1 + m && X + cw > x0 - m && Y < y1 + m && Y + bh + 8 > y0 - m);      /* its tail too */
     if (hits(bx, by, L.cw, L.bh)) { let best = null;      // the place nearest his head that clears them all: beside, above or below any of them, a little narrower if that is what fits
       for (const k of [1, .8, .62, .5]) { const l = lay(maxw * k), xs = [clamp(x - l.cw / 2, 8, W - l.cw - 8)], ys = [topY - l.bh - 8];
         for (const [x0, y0, x1, y1] of avoid) { xs.push(x0 - m - l.cw, x1 + m); ys.push(y0 - m - l.bh, y1 + m); }
+        for (let d = 12; d <= 240; d += 12) { ys.push(topY - l.bh - 8 - d, topY - l.bh - 8 + d); xs.push(x - l.cw / 2 - d, x - l.cw / 2 + d); }      // and, failing those, places a little further off, nearest first (MELO 2026-11-27)
         for (const X of xs) for (const Y of ys) if (X >= 8 && X <= W - l.cw - 8 && Y >= 8 && Y <= H - l.bh - 8 && !hits(X, Y, l.cw, l.bh)) { const d = Math.hypot(clamp(x, X + 17, X + l.cw - 17) - x, Math.max(0, Y + l.bh - (topY - 8)) * 2 + Math.max(0, (topY - 8) - (Y + l.bh))) + (1 - k) * 60; if (!best || d < best.d) best = { d, l, X, Y }; } }
       if (best) { L = best.l; bx = best.X; by = best.Y; } } }
   const { lines, cw, bh } = L;
-  const tx = clamp(x, bx + 17, bx + cw - 17); ctx.fillStyle = css([250, 246, 238], .97 * al); rrect(bx, by, cw, bh, 11); ctx.moveTo(tx + 6, by + bh - 3); ctx.lineTo(tx, by + bh + 8); ctx.lineTo(tx - 6, by + bh - 3); ctx.closePath(); ctx.fill('nonzero');      // the body and its little tail as one shape, filled once: no seam shows through as it fades. The body is kept on the screen, and the tail always stays on the body (as near the speaker as it can), even when the speaker has walked off the edge
+  SAYR.push([bx, by, bx + cw, by + bh + 8]); const tx = clamp(x, bx + 17, bx + cw - 17); ctx.fillStyle = css([250, 246, 238], .97 * al); rrect(bx, by, cw, bh, 11); ctx.moveTo(tx + 6, by + bh - 3); ctx.lineTo(tx, by + bh + 8); ctx.lineTo(tx - 6, by + bh - 3); ctx.closePath(); ctx.fill('nonzero');      // the body and its little tail as one shape, filled once: no seam shows through as it fades. The body is kept on the screen, and the tail always stays on the body (as near the speaker as it can), even when the speaker has walked off the edge
   let pos = 0; lines.forEach((l, k) => { const yy = by + 6 + lh * (k + .5), off = txt.indexOf(l, pos), n = off < 0 ? 0 : clamp(headN - off, 0, l.length); if (off >= 0) pos = off + l.length;
     if (!n) return text(l, bx + cw / 2, yy, fs, [50, 36, 70], al, 'center', true);
     ctx.font = FONT(fs, true); const a = l.slice(0, n), w = ctx.measureText(l).width, wa = ctx.measureText(a).width, x0 = bx + cw / 2 - w / 2; text(a, x0, yy, fs, headC, al, 'left', true); if (n < l.length) text(l.slice(n), x0 + wa, yy, fs, [50, 36, 70], al, 'left', true); });
@@ -3338,7 +3342,7 @@ function drawAlch(t) {
     { const b = P(2.17, 1.91, .7), m = P(2.17, 1.91, .75); alcWob('book', 2, 'y', () => { v.box(1.95, 1.75, .7, .44, .32, .07, [176, 58, 64]); v.box(1.97, 1.77, .77, .4, .28, .02, [242, 232, 212]); }); AHIT.book = [m[0], m[1], s * .36]; }
     const tc = P(2.0, 1.95, .66); AHIT.table = [tc[0], tc[1], s * .8]; } });
   if (alc.path.length) { const c = alc.path[alc.path.length - 1], p = P(c[0] + .5, c[1] + .5); ell(p[0], p[1], s * .3, s * .15, [255, 240, 200], .35); }
-  objs.push({ k: alc.x + alc.y, d: () => { const op = P(alc.x, alc.y), hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * .08 : 0; fig(op[0], op[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: tn([220, 80, 80]), body: tn(WHITE), head: tn(SKIN) }); alc.at = [op[0], op[1] - K * .8]; alc.cAt = [op[0], op[1] - K * 1.5]; if (bag.open) drawWorn(op[0], op[1], K); } });
+  objs.push({ k: alc.x + alc.y, d: () => { const op = P(alc.x, alc.y), hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * .08 : 0; fig(op[0], op[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: tn([220, 80, 80]), body: tn(WHITE), head: tn(SKIN) }); alc.at = [op[0], op[1] - K * .8]; alc.foot = [op[0], op[1], K]; alc.cAt = [op[0], op[1] - K * 1.5]; if (bag.open) drawWorn(op[0], op[1], K); } });
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   { const mp = P(2.95, 1.05, .4), g = ctx.createRadialGradient(mp[0], mp[1], s * .35, mp[0], mp[1], s * (2.6 + .3 * roar)); g.addColorStop(0, 'rgba(16,10,24,0)'); g.addColorStop(1, 'rgba(16,10,24,.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);      // the room is dim; only round the furnace is it bright
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(mp[0], mp[1], s * (1.2 + .4 * roar), FIRE, .3 + .15 * fl); ctx.restore(); }
@@ -3347,7 +3351,7 @@ function drawAlch(t) {
   if (!(bag.open && bag.forge)) drawForgeBubble(t, GEARPD, bag.cell || 48, (bag.cell || 48) + GEARPD, null);      // what is in the furnace, shown over it always
   const fs = clamp(s * .3, 12.5, 15), mw = Math.min(W * .62, 250);
   alc.sayFs = [fs, mw]; if (alc.aSayT > 0 && alc.aAt && !bag.open) sayBubble(alc.aAt[0], alc.aAt[1], alc.aSay, fs, clamp(alc.aSayT * 2), mw, alc.fbRect ? [alc.fbRect] : []);      // with the backpack open she speaks over it (after drawBag)
-  if (alc.sayT > 0 && alc.cAt) sayBubble(alc.cAt[0], alc.cAt[1], alc.say, fs, clamp(alc.sayT * 2), mw);
+  if (alc.sayT > 0 && alc.cAt && !bag.open) sayBubble(alc.cAt[0], alc.cAt[1], alc.say, fs, clamp(alc.sayT * 2), mw, alc.foot ? chefAvoid(...alc.foot) : []);      // with the backpack open, after it (below)
   TK = 0;
 }
 
@@ -3365,6 +3369,7 @@ function frame(now) {
   if (mode === 'icon') { drawIcon(T); return; }
   if (mode !== 'title') tick(dt);
   bag.chefAt = null;      // set again by drawWorn whenever the chef is drawn with the backpack open
+  SAYR = [];
   if (mode === 'stall') { updateStall(dt); drawStall(T); }
   else if (mode === 'tower') { updateTower(dt); if (tw.view) { drawWorld(T, dt); drawTowerView(T, true); if (tw.view.t >= tw.view.bt + 1.8) tapHint('tapGo', tw.view.t - tw.view.bt - 1.8); } else drawTowerRoom(T); }      // the view from the top: after the clock's second stroke, "tap anywhere to continue"
   else if (mode === 'lib') { updateLib(dt); drawLib(T, dt); }
@@ -3373,7 +3378,8 @@ function frame(now) {
   else if (mode === 'alch') { updateAlch(dt); drawAlch(T); }
   else { if (mode === 'world') updateWorld(dt); drawWorld(T, dt); }
   if (bag.open && ['stall', 'bar', 'lib', 'tower', 'alch'].includes(mode)) drawBag(T);
-  if (bag.open && mode === 'alch' && alc.aSayT > 0 && alc.aAt && alc.sayFs) sayBubble(alc.aAt[0], alc.aAt[1], alc.aSay, alc.sayFs[0], clamp(alc.aSayT * 2), alc.sayFs[1], [alc.fbRect, bag.box, ...(bag.gearRects || [])].filter(Boolean));
+  if (bag.open && mode === 'alch' && alc.aSayT > 0 && alc.aAt && alc.sayFs) sayBubble(alc.aAt[0], alc.aAt[1], alc.aSay, alc.sayFs[0], clamp(alc.aSayT * 2), alc.sayFs[1], [alc.fbRect, bag.box, ...(bag.gearRects || []), ...SAYR].filter(Boolean));
+  if (bag.open && mode === 'alch' && alc.sayT > 0 && alc.cAt && alc.sayFs && alc.foot) sayBubble(alc.cAt[0], alc.cAt[1], alc.say, alc.sayFs[0], clamp(alc.sayT * 2), alc.sayFs[1], chefAvoid(...alc.foot));      // the chef's, clear of the backpack, his gear, the furnace's bubble and hers (MELO 2026-11-27)
   if (bag.forge && !bag.open) bag.forge = false;      // the backpack put away: what is in the furnace stays there until you speak to her
   if (!bag.open) { bag.shown = false; bag.wait = null; }      // closed this frame: the next time it is drawn, it has just opened      // the backpack over the shop, the coffee house, the library or the tower room
   drawFlyers(dt);      // coins and prizes in flight, over everything
