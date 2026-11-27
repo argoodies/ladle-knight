@@ -3283,13 +3283,13 @@ function alchTap(x, y) {
     if (hit('flask')) { w.flask = now; return; }
     if (hit('book')) { w.book = now; return; } }      // silent (MELO 2026-11-27)
   if (hit('furnace')) { alc.fireAt = performance.now(); noise(.4, .2, 200, 900); alcGo([3, 1], 'furnace'); return; }      // the furnace roars up, and you go to it
-  { const r = AHIT.shelfR; if (r && x > r[0] && x < r[2] && y > r[1] && y < r[3]) { (alc.wob = alc.wob || {}).shelf = performance.now(); return; } }      // the whole rack rocks, silently
+  { const r = AHIT.shelfR; if (r && x > r[0] && x < r[2] && y > r[1] && y < r[3]) { (alc.wob = alc.wob || {}).shelf = performance.now(); return; } }      // the things on the rack rattle, silently; the rack itself stays still (MELO 2026-11-27)
   if (hit('table')) { alcGo([2, 3], 'talk'); return; }
   const [gx, gy] = av.inv(x, y), c = [Math.floor(gx), Math.floor(gy)]; if (!alcBlocked(c[0], c[1])) alcGo(c, null);
 }
-function alcWob(k, dl, b, f, amp = .12) {      // a tapped thing rocks on its base and settles (MELO 2026-11-27); dl: a little later for things further along the shelf
-  const e = (performance.now() - ((alc.wob || {})[k] ?? -1e9)) / 1000 - dl; if (e < 0 || e > .75) return f();
-  const a = Math.sin(e * 26) * (1 - e / .75) * amp; ctx.save(); ctx.translate(b[0], b[1]); ctx.rotate(a); ctx.translate(-b[0], -b[1]); try { f(); } finally { ctx.restore(); } }
+function alcWob(k, ph, ax, f) {      // a tapped thing rattles for a moment, silently, a little out of step with its neighbours: as the coffee house's bottles (along x) and empty cups (along y) do (MELO 2026-11-27)
+  const now = performance.now(), o = .035 * clamp(1 - (now - ((alc.wob || {})[k] ?? -1e9)) / 650) * Math.sin(now / 22 + ph); if (!o) return f();
+  const a = av.P(0, 0, 0), b = ax === 'x' ? av.P(o, 0, 0) : av.P(0, o, 0); ctx.save(); ctx.translate(b[0] - a[0], b[1] - a[1]); try { f(); } finally { ctx.restore(); } }
 function drawAlch(t) {
   TK = tod4n(G.n, .45, .55, .7, .7); TINT = tod4(G.n, [56, 30, 54], [44, 14, 50], [26, 22, 62], [32, 22, 62]); SHADOW = [40, 30, 70]; skyNow(t, .2);
   const N = AN, Hh = 3.4, s = roomScale(N, Hh), v = av; v.s = s; v.cx = W / 2; v.cy = roomTop(N, Hh, s);
@@ -3310,19 +3310,17 @@ function drawAlch(t) {
     poly(rim, [150, 120, 100]); poly([P(0, yc - ww / 2 - .1, z0), P(0, yc + ww / 2 + .1, z0), P(-T, yc + ww / 2 + .1, z0), P(-T, yc - ww / 2 - .1, z0)], mix([200, 170, 140], lightC, .35));
     v.arch('R', [-T, yc, z0], ww, hh, mix(lightC, [255, 255, 255], .25)); ctx.restore(); };
   { const g = P(0, 2.2, 1.75); glow(g[0], g[1], s * 1.6, lightC, .45); win(); }
-  { const X0 = .35, X1 = 2.05, D = .5, Z = [0, .7, 1.4, 2.1]; let n = 0;      // beside the furnace: a tall open rack of potions, flasks and beakers; a tap and the whole rack rocks, each thing on it a beat after the one before
+  { const X0 = .35, X1 = 2.05, D = .5, Z = [0, .7, 1.4, 2.1]; let n = 0;      // beside the furnace: a tall open rack of potions, flasks and beakers; a tap and the things on it rattle, each out of step with the next, as the coffee house bottles do
     { const a = P(X0, .55, 2.3), b = P(X1, .05, 2.3), c = P(X0, .55, 0), d = P(X1, .55, 0); AHIT.shelfR = [Math.min(a[0], c[0]), Math.min(a[1], b[1]), Math.max(b[0], d[0]), Math.max(c[1], d[1])]; }
-    const rackB = P((X0 + X1) / 2, .3, 0); ctx.save(); { const e = (performance.now() - ((alc.wob || {}).shelf ?? -1e9)) / 1000; if (e < .75) { const a = Math.sin(e * 22) * (1 - e / .75) * .02; ctx.translate(rackB[0], rackB[1]); ctx.rotate(a); ctx.translate(-rackB[0], -rackB[1]); } }
     v.box(X0, .05, 0, .07, D, 2.3, [120, 82, 60]); v.box(X1 - .07, .05, 0, .07, D, 2.3, [120, 82, 60]);
     const cols = [[120, 230, 170], [220, 120, 230], [120, 170, 250], [250, 200, 110], [240, 110, 120], [170, 240, 240], [200, 250, 140]];
     Z.forEach((z, r) => { v.box(X0, .05, z + (r ? 0 : .05), X1 - X0, D, .05, [140, 98, 72]); if (r === 3) return;
       let x = X0 + .16, k = r * 3; while (x < X1 - .16) { const c = cols[k++ % cols.length], kind = (k * 7 + r) % 3, yy = .3, zz = z + .05 + (r ? .05 : .05);
-        const x1 = x; alcWob('shelf', .03 * n++ + .02 * r, P(x1, yy, zz), () => {
+        const x1 = x; alcWob('shelf', 1.7 * n++ + 2.3 * r, 'x', () => {
         if (kind === 0) { const q = P(x1, yy, zz + .11), rr = s * .1; circ(q[0], q[1], rr * 1.05, tn([236, 240, 250]), .5); circ(q[0], q[1] + rr * .2, rr * .85, tn(c)); v.box(x1 - .025, yy - .025, zz + .18, .05, .05, .13, tn([226, 236, 246])); }      // a round-bottomed flask
         else if (kind === 1) { v.box(x1 - .07, yy - .07, zz, .14, .14, .2, tn(mix(c, [236, 240, 250], .35))); v.box(x1 - .07, yy - .07, zz, .14, .14, .12, tn(c)); }      // a beaker, half full
         else { v.box(x1 - .05, yy - .05, zz, .1, .1, .26, tn(c)); v.box(x1 - .025, yy - .025, zz + .26, .05, .05, .07, tn([170, 120, 90])); } });      // a tall bottle, corked
-        x += kind === 0 ? .26 : kind === 1 ? .22 : .18; } });
-    ctx.restore(); }
+        x += kind === 0 ? .26 : kind === 1 ? .22 : .18; } }); }
   // the furnace: stone, a glowing mouth, a pipe up through the ceiling
   v.box(2.2, .05, 0, 1.5, .95, 1.5, [128, 116, 132]); v.box(2.38, .17, 1.5, 1.14, .72, .3, [116, 104, 120]); v.box(2.82, .37, 1.8, .3, .3, Hh - 1.8, [92, 86, 100]);
   v.arch('L', [2.95, 1.0, .18], .72, .42, mix([120, 40, 30], FIRE, .55 + .45 * Math.min(1, roar + .4))); { const mp = P(2.95, 1.0, .5); glow(mp[0], mp[1], s * (1.0 + .4 * roar), FIRE, .75); }
@@ -3332,8 +3330,8 @@ function drawAlch(t) {
   objs.push({ k: 2.9, d: () => { const q = P(1.75, 1.15), bob = Math.sin(t * 2) * s * .015, ham = alc.ham > 0 ? Math.abs(Math.sin(alc.ham * 9)) * s * .05 : 0; fig(q[0], q[1] - bob - ham, K, { kind: 'alch', body: tn([128, 78, 186]), head: tn(SKIN) }); AHIT.alch = [q[0], q[1] - K * .9, K * .7]; alc.aAt = [q[0], q[1] - K * 1.7]; } });
   // the table: a flask and a book on it, each rocking when tapped (MELO 2026-11-27: no crystal)
   objs.push({ k: 4.2, d: () => { v.box(1.25, 1.6, 0, 1.5, .7, .62, [132, 92, 74]); v.box(1.18, 1.54, .62, 1.64, .82, .08, [178, 128, 98]);
-    { const b = P(1.505, 1.885, .7), m = P(1.505, 1.885, .85); alcWob('flask', 0, b, () => { v.box(1.42, 1.8, .7, .17, .17, .2, [150, 226, 206]); v.box(1.47, 1.85, .9, .07, .07, .1, [236, 226, 206]); }, .2); AHIT.flask = [m[0], m[1], s * .32]; }
-    { const b = P(2.17, 1.91, .7), m = P(2.17, 1.91, .75); alcWob('book', 0, b, () => { v.box(1.95, 1.75, .7, .44, .32, .07, [176, 58, 64]); v.box(1.97, 1.77, .77, .4, .28, .02, [242, 232, 212]); }, .14); AHIT.book = [m[0], m[1], s * .36]; }
+    { const b = P(1.505, 1.885, .7), m = P(1.505, 1.885, .85); alcWob('flask', 0, 'y', () => { v.box(1.42, 1.8, .7, .17, .17, .2, [150, 226, 206]); v.box(1.47, 1.85, .9, .07, .07, .1, [236, 226, 206]); }); AHIT.flask = [m[0], m[1], s * .32]; }
+    { const b = P(2.17, 1.91, .7), m = P(2.17, 1.91, .75); alcWob('book', 2, 'y', () => { v.box(1.95, 1.75, .7, .44, .32, .07, [176, 58, 64]); v.box(1.97, 1.77, .77, .4, .28, .02, [242, 232, 212]); }); AHIT.book = [m[0], m[1], s * .36]; }
     const tc = P(2.0, 1.95, .66); AHIT.table = [tc[0], tc[1], s * .8]; } });
   if (alc.path.length) { const c = alc.path[alc.path.length - 1], p = P(c[0] + .5, c[1] + .5); ell(p[0], p[1], s * .3, s * .15, [255, 240, 200], .35); }
   objs.push({ k: alc.x + alc.y, d: () => { const op = P(alc.x, alc.y), hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * .08 : 0; fig(op[0], op[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: tn([220, 80, 80]), body: tn(WHITE), head: tn(SKIN) }); alc.at = [op[0], op[1] - K * .8]; alc.cAt = [op[0], op[1] - K * 1.5]; if (bag.open) drawWorn(op[0], op[1], K); } });
