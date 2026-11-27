@@ -2346,19 +2346,19 @@ function forgeKeep(BW, pad, c) { const F = AHIT.furnace; if (!F) return [0, 0, 0
 function drawForgeBubble(t, pad, c, p, dg) {      // over the furnace (MELO 2026-11-27): a white speech bubble like anyone's, the things dropped in it; once she is paid, it says 'forging'. Only shown, never handled
   const F = AHIT.furnace; alc.fbRect = null; if (!F) return; const L = S(), live = bag.open && bag.forge, FS = save.fslots = (save.fslots || []).filter(Boolean), s = F[2] / .85, busy = save.forge && !forgeReady(), n = busy ? 0 : FS.length;
   if (live) { glow(F[0], F[1], s * 1.3, [255, 190, 110], .35 + .1 * Math.sin(t * 3)); if (dg && dg.over === 'fz') glow(F[0], F[1], s * 1.5, [255, 214, 140], .5 + .2 * Math.sin(t * 8)); }      // by the furnace with the backpack open: it brightens; brighter with a thing held over it
-  if (live) bag.fbox = null; if (!n && !busy) return;
-  const fs = clamp(s * .3, 12.5, 15), ic = 30; ctx.font = FONT(fs, true); const cw = busy ? ctx.measureText(L.forging + '...').width + 22 : n * ic + 16, bh = busy ? fs * 1.38 + 12 : ic + 12;
+  if (live) bag.fbox = null; if (!n && !busy && !live) return;      // with the backpack open beside it, an empty bubble when nothing is in (MELO 2026-11-27)
+  const fs = clamp(s * .3, 12.5, 15), ic = 30; ctx.font = FONT(fs, true); const cw = busy ? ctx.measureText(L.forging).width + 22 : Math.max(n, 1) * ic + 16, bh = busy ? fs * 1.38 + 12 : ic + 12;
   const bx = Math.round(clamp(F[0] - cw / 2, 8, W - cw - 8)), by = Math.round(Math.max(12, F[1] - s * 1.0 - 8 - bh)); alc.fbRect = [bx, by, bx + cw, by + bh + 8];
   const tx = clamp(F[0], bx + 19, bx + cw - 19); glassBubble(bx, by, cw, bh, 12, tx);      // dark frosted glass like the backpack, its tail too, pointing down at the furnace
-  if (busy) text(L.forging + '.'.repeat(1 + Math.floor(t * 2) % 3), bx + 11 + ctx.measureText(L.forging + '...').width / 2, by + bh / 2, fs, [255, 236, 190], 1, 'center', true);
-  else FS.forEach((id, i) => { const cx = bx + 8 + ic / 2 + i * ic, cy = by + bh / 2; drawItem(id, cx, cy, ic * .32); });
+  if (busy) text(L.forging, bx + cw / 2, by + bh / 2, fs, [255, 236, 190], 1, 'center', true);
+  else FS.forEach((id, i) => { const cx = bx + 8 + ic / 2 + i * ic, cy = by + bh / 2; if (live) bag.hits.push([cx - ic / 2, cy - ic / 2, id, 'f' + i, ic]); if (!(dg && dg.from === 'f' + i)) drawItem(id, cx, cy, ic * .32); });      // not yet in the fire: with the backpack open, each can be dragged back out (MELO 2026-11-27)
 }
 function bagStop() {      // opening the backpack stops the chef where he is: no walking on, nothing he was on his way to do (MELO 2026-11-22)
   if (mode === 'bar') { bar.path = bar.path.slice(0, 1); bar.pending = null; }      /* the step he is on is finished, so he stands in the middle of a square, then the backpack opens (MELO 2026-11-23: open only once he has quite stopped) */
   else if (mode === 'church') { const p = church.p; p.tx = p.x; p.ty = p.y; p.target = null; p.pend = null; p.exit = false; p.second = null; p.moving = false; }
 }
 function bagTap(x, y) {      // finger down: pick a thing up, or (off the bubble) close the backpack
-  const B = bag.box, cell = bag.cell || 56, h = bag.hits.find(h => x > h[0] && x < h[0] + cell && y > h[1] && y < h[1] + cell);
+  const B = bag.box, cell = bag.cell || 56, h = bag.hits.find(h => { const z = h[4] || cell; return x > h[0] && x < h[0] + z && y > h[1] && y < h[1] + z; });
   if (h) { bag.drag = { id: h[2], from: h[3], x, y, x0: x, y0: y, moved: false, over: null }; return; }
   const tg = bag.tagAt; if (tg && Math.hypot(x - tg[0], y - tg[1]) < tg[2]) { if (bag.tagFlip == null || last - bag.tagFlip > 1000) { bag.tagFlip = last; chime(81, 0, .05, .5); chime(86, .12, .05, .4); } return; }      // the tag on the backpack: a tap spins it
   if (!B || x < B[0] || x > B[2] || y < B[1] || y > B[3]) { bag.open = bag.sell = false; bag.sel = bag.selAt = null; chime(62, 0, .1, .8); }
@@ -2383,6 +2383,12 @@ function bagUp() {      // finger up: without a drag it was only a look; with on
       FS.push(id); save.cards[id] = cardN(id) - 1; if (rest(id) <= 0) delete P0[id]; saveNow();
       const F = AHIT.mouth || AHIT.furnace, c0 = bag.cell || 48; flyers.push({ id, a: [d.x, d.y - c0 * .3], to: () => F, t: 0, d: .42, delay: 0, r: c0 * .36, r1: () => 2, arc: 18 });      // sucked into its mouth
       noise(.35, .2, 200, 900); sfx(300, .25, .1, 'sine'); sfx(160, .3, .08, 'sine', .12); return; }
+    if (isF(d.from)) {      // out of the furnace, before it is lit (MELO 2026-11-27): back into the backpack, or straight onto the chef
+      const k = +d.from.slice(1); if (save.forge || FS[k] !== id || to == null || isF(to)) { chime(57, 0, .08, .6); return; }
+      if (typeof to === 'string') { const twin = { acc: 'acc2', acc2: 'acc' }[to]; if (slotKind(to) !== kind || (twin && save.equip[twin] === id)) { if (twin && save.equip[twin] === id) { const tt = S().oneEach; toastSay(tt); } chime(57, 0, .08, .6); return; } }
+      FS.splice(k, 1); save.cards[id] = cardN(id) + 1;
+      if (typeof to === 'string') { save.equip[to] = id; wornNow(to, id); } else if (!slabs[to]) P0[id] = to;
+      saveNow(); knock(); return; }
   }
   if (to === d.from || to == null) ok = false;
   else if (typeof to === 'string') {      // onto a plinth: only its own kind; whatever stood there goes to where this came from
@@ -2523,7 +2529,7 @@ function churchPractice() {      // chapter one done, the church is a practice h
   const c = church, b = save.ch1, my = CW / 2;
   c.foes = [{ kind: 'whirl', wave: 0, boss: true, suck: true, corpse: true, x: b.x, y: b.y, hx: b.x, hy: b.y, wx: b.x, wy: b.y, hp: 0, max: BOSSHP, dead: 0, deadT: 9, hit: 0, app: 0, wind: 0, dash: 0, spin: 0, stun: 0, ax: -1, ay: 0 }];
   const [x, y] = clearOfBody([[2.75, my], [2.75, my - 1.3], [2.75, my + 1.3], [2.75, my - 2.5], [2.75, my + 2.5]], 'girl');
-  c.npcs = [{ who: 'flower', x, y, a: 1, mark: true }]; Object.assign(c, { practice: true, done: true, torchOn: true, torchF: 1, lit: 1, chest: null, tier: 1, fight: false, exitOpen: true }); c.gate = gateBy(c.npcs[0]);
+  c.npcs = [{ who: 'flower', x, y, a: 1, mark: true }]; Object.assign(c, { practice: true, done: true, torchOn: true, torchF: 1, lit: 1, chest: null, tier: 1, fight: false, exitOpen: false }); c.gate = gateBy(c.npcs[0]);      // no circle home here: it comes only with her chapter-two line, once a run is won (MELO 2026-11-27)
 }
 function churchEnded() {      // the run is won and she has said so: she and the opened chest stay where they are (talk to her again and she says it again); the body lies there, the torch burns, the lights stay up. Come back in, and she is waiting before the cross
   Object.assign(church, { fly: null, ended: true, exitOpen: false });      /* at the ending the circle home waits until the flower girl has told you chapter two is still being made (MELO 2026-11-27) */ church.gate = gateBy(church.npcs.find(n => n.who === 'flower')); chime(86, 0, .12); chime(91, .12, .12); }
@@ -3268,10 +3274,18 @@ function alchTap(x, y) {
   if (document.getElementById('forge')) { closeForge(); chime(62, 0, .1, .8); return; }      // a tap past the list closes it
   const hit = k => { const h = AHIT[k]; return h && Math.hypot(x - h[0], y - h[1]) < h[2]; };
   if (hit('exit')) { alcGo([1, 3], 'exit'); return; }
-  if (hit('alch') || hit('table')) { alcGo([2, 3], 'talk'); return; }
+  if (hit('alch')) { alcGo([2, 3], 'talk'); return; }
+  { const w = alc.wob = alc.wob || {}, now = performance.now();      // the book, the flask, the rack: a tap rocks them (MELO 2026-11-27)
+    if (hit('flask')) { w.flask = now; sfx(1320, .08, .06, 'sine'); sfx(1760, .1, .05, 'sine', .07); sfx(1480, .07, .04, 'sine', .16); return; }
+    if (hit('book')) { w.book = now; noise(.12, .25, 500, 300); sfx(180, .1, .08, 'triangle'); return; } }
   if (hit('furnace')) { alc.fireAt = performance.now(); noise(.4, .2, 200, 900); alcGo([3, 1], 'furnace'); return; }      // the furnace roars up, and you go to it
+  { const r = AHIT.shelfR; if (r && x > r[0] && x < r[2] && y > r[1] && y < r[3]) { (alc.wob = alc.wob || {}).shelf = performance.now(); for (let i = 0; i < 6; i++) sfx(1100 + 500 * Math.random(), .06, .035, 'sine', .05 * i); noise(.25, .12, 2500, 1500); return; } }      // the whole rack rattles, its glass clinking
+  if (hit('table')) { alcGo([2, 3], 'talk'); return; }
   const [gx, gy] = av.inv(x, y), c = [Math.floor(gx), Math.floor(gy)]; if (!alcBlocked(c[0], c[1])) alcGo(c, null);
 }
+function alcWob(k, dl, b, f, amp = .12) {      // a tapped thing rocks on its base and settles (MELO 2026-11-27); dl: a little later for things further along the shelf
+  const e = (performance.now() - ((alc.wob || {})[k] ?? -1e9)) / 1000 - dl; if (e < 0 || e > .75) return f();
+  const a = Math.sin(e * 26) * (1 - e / .75) * amp; ctx.save(); ctx.translate(b[0], b[1]); ctx.rotate(a); ctx.translate(-b[0], -b[1]); try { f(); } finally { ctx.restore(); } }
 function drawAlch(t) {
   TK = tod4n(G.n, .45, .55, .7, .7); TINT = tod4(G.n, [56, 30, 54], [44, 14, 50], [26, 22, 62], [32, 22, 62]); SHADOW = [40, 30, 70]; skyNow(t, .2);
   const N = AN, Hh = 3.4, s = roomScale(N, Hh), v = av; v.s = s; v.cx = W / 2; v.cy = roomTop(N, Hh, s);
@@ -3281,7 +3295,7 @@ function drawAlch(t) {
   for (let k = 1; k < 10; k++) { const u = k * N / 10; line([P(u, 0, 0), P(u, 0, Hh)], tn([108, 72, 54]), Math.max(1, s * .02)); line([P(0, u, 0), P(0, u, Hh)], tn([96, 64, 48]), Math.max(1, s * .02)); }
   wallThick(v, N, N, Hh, -.34, tn([176, 128, 96]), tn([120, 82, 62]), tn([108, 74, 56]));
   { const ex = .9, ew = 1.0; poly([P(0, N, 0), P(N, N, 0), P(N, N, -.34), P(0, N, -.34)], tn([112, 92, 108])); poly([P(N, 0, 0), P(N, N, 0), P(N, N, -.34), P(N, 0, -.34)], tn([96, 78, 94]));      // the steps out, as at the library
-    for (let k = 0; k < 3; k++) v.box(ex, N + k * .32, -1.1, ew, .32, 1.1 - .26 * k, [150, 126, 142]); const ep = P(ex + ew / 2, N + .35, -.35); AHIT.exit = [ep[0], ep[1], s * .85]; }
+    for (let k = 0; k < 3; k++) v.box(ex, N + k * .32, -.5 - .26 * k, ew, .32, .5, [150, 126, 142]); const ep = P(ex + ew / 2, N + .4, -.3);      /* on the left again, made as the tower's: each step a slab a little lower than the last, hung off the floor (MELO 2026-11-27) */ AHIT.exit = [ep[0], ep[1], s * .85]; }      
   { const gp = P(2.95, 1.6, 0); glow(gp[0], gp[1], s * (2.2 + .3 * roar), [255, 150, 80], .32 + .2 * roar); }      // the furnace's light on the floor
   // the rug under the table
   v.quad(.75, 1.45, .004, 2.5, 1.95, tn([150, 48, 70])); v.quad(.85, 1.55, .006, 2.3, 1.75, tn([214, 160, 96])); v.quad(.93, 1.63, .008, 2.14, 1.59, tn([150, 48, 70]));
@@ -3292,15 +3306,19 @@ function drawAlch(t) {
     poly(rim, [150, 120, 100]); poly([P(0, yc - ww / 2 - .1, z0), P(0, yc + ww / 2 + .1, z0), P(-T, yc + ww / 2 + .1, z0), P(-T, yc - ww / 2 - .1, z0)], mix([200, 170, 140], lightC, .35));
     v.arch('R', [-T, yc, z0], ww, hh, mix(lightC, [255, 255, 255], .25)); ctx.restore(); };
   { const g = P(0, 2.2, 1.75); glow(g[0], g[1], s * 1.6, lightC, .45); win(); }
-  { const X0 = .35, X1 = 2.05, D = .5, Z = [0, .7, 1.4, 2.1];      // beside the furnace: a tall open rack of potions, flasks and beakers
+  { const X0 = .35, X1 = 2.05, D = .5, Z = [0, .7, 1.4, 2.1]; let n = 0;      // beside the furnace: a tall open rack of potions, flasks and beakers; a tap and the whole rack rocks, each thing on it a beat after the one before
+    { const a = P(X0, .55, 2.3), b = P(X1, .05, 2.3), c = P(X0, .55, 0), d = P(X1, .55, 0); AHIT.shelfR = [Math.min(a[0], c[0]), Math.min(a[1], b[1]), Math.max(b[0], d[0]), Math.max(c[1], d[1])]; }
+    const rackB = P((X0 + X1) / 2, .3, 0); ctx.save(); { const e = (performance.now() - ((alc.wob || {}).shelf ?? -1e9)) / 1000; if (e < .75) { const a = Math.sin(e * 22) * (1 - e / .75) * .02; ctx.translate(rackB[0], rackB[1]); ctx.rotate(a); ctx.translate(-rackB[0], -rackB[1]); } }
     v.box(X0, .05, 0, .07, D, 2.3, [120, 82, 60]); v.box(X1 - .07, .05, 0, .07, D, 2.3, [120, 82, 60]);
     const cols = [[120, 230, 170], [220, 120, 230], [120, 170, 250], [250, 200, 110], [240, 110, 120], [170, 240, 240], [200, 250, 140]];
     Z.forEach((z, r) => { v.box(X0, .05, z + (r ? 0 : .05), X1 - X0, D, .05, [140, 98, 72]); if (r === 3) return;
       let x = X0 + .16, k = r * 3; while (x < X1 - .16) { const c = cols[k++ % cols.length], kind = (k * 7 + r) % 3, yy = .3, zz = z + .05 + (r ? .05 : .05);
-        if (kind === 0) { const q = P(x, yy, zz + .11), rr = s * .1; circ(q[0], q[1], rr * 1.05, tn([236, 240, 250]), .5); circ(q[0], q[1] + rr * .2, rr * .85, tn(c)); v.box(x - .025, yy - .025, zz + .18, .05, .05, .13, tn([226, 236, 246])); x += .26; }      // a round-bottomed flask
-        else if (kind === 1) { v.box(x - .07, yy - .07, zz, .14, .14, .2, tn(mix(c, [236, 240, 250], .35))); v.box(x - .07, yy - .07, zz, .14, .14, .12, tn(c)); x += .22; }      // a beaker, half full
-        else { v.box(x - .05, yy - .05, zz, .1, .1, .26, tn(c)); v.box(x - .025, yy - .025, zz + .26, .05, .05, .07, tn([170, 120, 90])); x += .18; } } });      // a tall bottle, corked
-  }
+        const x1 = x; alcWob('shelf', .03 * n++ + .02 * r, P(x1, yy, zz), () => {
+        if (kind === 0) { const q = P(x1, yy, zz + .11), rr = s * .1; circ(q[0], q[1], rr * 1.05, tn([236, 240, 250]), .5); circ(q[0], q[1] + rr * .2, rr * .85, tn(c)); v.box(x1 - .025, yy - .025, zz + .18, .05, .05, .13, tn([226, 236, 246])); }      // a round-bottomed flask
+        else if (kind === 1) { v.box(x1 - .07, yy - .07, zz, .14, .14, .2, tn(mix(c, [236, 240, 250], .35))); v.box(x1 - .07, yy - .07, zz, .14, .14, .12, tn(c)); }      // a beaker, half full
+        else { v.box(x1 - .05, yy - .05, zz, .1, .1, .26, tn(c)); v.box(x1 - .025, yy - .025, zz + .26, .05, .05, .07, tn([170, 120, 90])); } });      // a tall bottle, corked
+        x += kind === 0 ? .26 : kind === 1 ? .22 : .18; } });
+    ctx.restore(); }
   // the furnace: stone, a glowing mouth, a pipe up through the ceiling
   v.box(2.2, .05, 0, 1.5, .95, 1.5, [128, 116, 132]); v.box(2.38, .17, 1.5, 1.14, .72, .3, [116, 104, 120]); v.box(2.82, .37, 1.8, .3, .3, Hh - 1.8, [92, 86, 100]);
   v.arch('L', [2.95, 1.0, .18], .72, .42, mix([120, 40, 30], FIRE, .55 + .45 * Math.min(1, roar + .4))); { const mp = P(2.95, 1.0, .5); glow(mp[0], mp[1], s * (1.0 + .4 * roar), FIRE, .75); }
@@ -3308,11 +3326,10 @@ function drawAlch(t) {
   const objs = [], K = s * 1.1;
   // the alchemist, behind the table
   objs.push({ k: 2.9, d: () => { const q = P(1.75, 1.15), bob = Math.sin(t * 2) * s * .015, ham = alc.ham > 0 ? Math.abs(Math.sin(alc.ham * 9)) * s * .05 : 0; fig(q[0], q[1] - bob - ham, K, { kind: 'alch', body: tn([128, 78, 186]), head: tn(SKIN) }); AHIT.alch = [q[0], q[1] - K * .9, K * .7]; alc.aAt = [q[0], q[1] - K * 1.7]; } });
-  // the table: a flask, a book and a crystal on it
+  // the table: a flask and a book on it, each rocking when tapped (MELO 2026-11-27: no crystal)
   objs.push({ k: 4.2, d: () => { v.box(1.25, 1.6, 0, 1.5, .7, .62, [132, 92, 74]); v.box(1.18, 1.54, .62, 1.64, .82, .08, [178, 128, 98]);
-    v.box(1.42, 1.8, .7, .17, .17, .2, [150, 226, 206]); v.box(1.47, 1.85, .9, .07, .07, .1, [236, 226, 206]);
-    v.box(1.95, 1.75, .7, .44, .32, .07, [176, 58, 64]); v.box(1.97, 1.77, .77, .4, .28, .02, [242, 232, 212]);
-    v.pyramid(2.52, 1.86, .7, .14, .26, [186, 146, 255]);
+    { const b = P(1.505, 1.885, .7), m = P(1.505, 1.885, .85); alcWob('flask', 0, b, () => { v.box(1.42, 1.8, .7, .17, .17, .2, [150, 226, 206]); v.box(1.47, 1.85, .9, .07, .07, .1, [236, 226, 206]); }, .2); AHIT.flask = [m[0], m[1], s * .32]; }
+    { const b = P(2.17, 1.91, .7), m = P(2.17, 1.91, .75); alcWob('book', 0, b, () => { v.box(1.95, 1.75, .7, .44, .32, .07, [176, 58, 64]); v.box(1.97, 1.77, .77, .4, .28, .02, [242, 232, 212]); }, .14); AHIT.book = [m[0], m[1], s * .36]; }
     const tc = P(2.0, 1.95, .66); AHIT.table = [tc[0], tc[1], s * .8]; } });
   if (alc.path.length) { const c = alc.path[alc.path.length - 1], p = P(c[0] + .5, c[1] + .5); ell(p[0], p[1], s * .3, s * .15, [255, 240, 200], .35); }
   objs.push({ k: alc.x + alc.y, d: () => { const op = P(alc.x, alc.y), hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * .08 : 0; fig(op[0], op[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: tn([220, 80, 80]), body: tn(WHITE), head: tn(SKIN) }); alc.at = [op[0], op[1] - K * .8]; alc.cAt = [op[0], op[1] - K * 1.5]; if (bag.open) drawWorn(op[0], op[1], K); } });
