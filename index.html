@@ -3313,7 +3313,7 @@ function drawAlch(t) {
     poly(rim, [150, 120, 100]); poly([P(0, yc - ww / 2 - .1, z0), P(0, yc + ww / 2 + .1, z0), P(-T, yc + ww / 2 + .1, z0), P(-T, yc - ww / 2 - .1, z0)], mix([200, 170, 140], lightC, .35));
     v.arch('R', [-T, yc, z0], ww, hh, mix(lightC, [255, 255, 255], .25)); ctx.restore(); };
   { const g = P(0, 2.2, 1.75); glow(g[0], g[1], s * 1.6, lightC, .45); win(); }
-  { const X0 = .02, X1 = 1.72, D = .5, Z = [0, .7, 1.4, 2.1]; let n = 0;      /* pushed into the corner (MELO 2026-11-27) */      // beside the furnace: a tall open rack of potions, flasks and beakers; a tap and the things on it rattle, each out of step with the next, as the coffee house bottles do
+  { const X0 = .02, X1 = 1.38, D = .5, Z = [0, .7, 1.4, 2.1]; let n = 0;      /* pushed into the corner (MELO 2026-11-27) */      // beside the furnace: a tall open rack of potions, flasks and beakers; a tap and the things on it rattle, each out of step with the next, as the coffee house bottles do
     { const a = P(X0, .55, 2.3), b = P(X1, .05, 2.3), c = P(X0, .55, 0), d = P(X1, .55, 0); AHIT.shelfR = [Math.min(a[0], c[0]), Math.min(a[1], b[1]), Math.max(b[0], d[0]), Math.max(c[1], d[1])]; }
     v.box(X0, .05, 0, .07, D, 2.3, [120, 82, 60]);
     const cols = [[120, 230, 170], [220, 120, 230], [120, 170, 250], [250, 200, 110], [240, 110, 120], [170, 240, 240], [200, 250, 140]];
