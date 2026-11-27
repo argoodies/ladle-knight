@@ -249,7 +249,7 @@ function wrapText(txt, maxw) {
   const out = [];
   for (const para of String(txt).split('\n')) {
     let cur = '';
-    for (const tok of para.match(/[A-Za-z0-9'’…~.,!?;:\-]+\s*|\s+|[\s\S]/g) || ['']) {
+    for (const tok of para.match(/[A-Za-z0-9'’…~.,!?;:%\-]+\s*|\s+|[\s\S]/g) || ['']) {
       if (cur && ctx.measureText((cur + tok).trimEnd()).width > maxw && !'，。！？：；、】—…～'.includes(tok)) { out.push(cur.trimEnd()); cur = ''; }
       cur += tok;
     }
@@ -263,8 +263,10 @@ function chefAvoid(cx, cy, K) {      // what the chef's bubble keeps clear of: a
   if (bag.open) { if (bag.box) r.push(bag.box); for (const [gx, gy, g] of Object.values(bag.gearAt || {})) r.push([gx - g, gy - g, gx + g, gy + g]); }
   if (r.length) r.push([cx - K * .4, cy - K * 1.5, cx + K * .4, cy]); return r;
 }
+const QHEAD = { '\u0001': [46, 108, 226], '\u0002': [206, 144, 16] };      // a blue or a gold piece: its name, at the head of what is said, in its colour (MELO 2026-11-27)
+const qHead = (id, name) => { const u = save.uq && save.uq[id]; return u && u.q ? (u.q > 1 ? '\u0002' : '\u0001') + name + '\u0003' : name; };
 function sayBubble(x, topY, txt, fs, al, maxw, avoid) {      // avoid: [[x0, y0, x1, y1], …] on screen the bubble must keep clear of (the coffee house's open box, the backpack: MELO 2026-11-22)
-  ctx.font = FONT(fs, true);
+  ctx.font = FONT(fs, true); let headN = 0, headC = null; txt = String(txt); if (QHEAD[txt[0]] && txt.includes('\u0003')) { headC = QHEAD[txt[0]]; const e = txt.indexOf('\u0003'); headN = e - 1; txt = txt.slice(1, e) + txt.slice(e + 1); }
   const lh = fs * 1.38, lay = mw => { const lines = wrapText(txt, mw); return { lines, cw: Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, bh: lines.length * lh + 12 }; };
   let L = lay(maxw), bx = clamp(x - L.cw / 2, 8, W - L.cw - 8), by = topY - L.bh - 8;
   if (avoid && avoid.length) { const m = 6, hits = (X, Y, cw, bh) => avoid.some(([x0, y0, x1, y1]) => X < x1 + m && X + cw > x0 - m && Y < y1 + m && Y + bh > y0 - m);
@@ -275,7 +277,9 @@ function sayBubble(x, topY, txt, fs, al, maxw, avoid) {      // avoid: [[x0, y0,
       if (best) { L = best.l; bx = best.X; by = best.Y; } } }
   const { lines, cw, bh } = L;
   const tx = clamp(x, bx + 17, bx + cw - 17); ctx.fillStyle = css([250, 246, 238], .97 * al); rrect(bx, by, cw, bh, 11); ctx.moveTo(tx + 6, by + bh - 3); ctx.lineTo(tx, by + bh + 8); ctx.lineTo(tx - 6, by + bh - 3); ctx.closePath(); ctx.fill('nonzero');      // the body and its little tail as one shape, filled once: no seam shows through as it fades. The body is kept on the screen, and the tail always stays on the body (as near the speaker as it can), even when the speaker has walked off the edge
-  lines.forEach((l, k) => text(l, bx + cw / 2, by + 6 + lh * (k + .5), fs, [50, 36, 70], al, 'center', true));
+  let pos = 0; lines.forEach((l, k) => { const yy = by + 6 + lh * (k + .5), off = txt.indexOf(l, pos), n = off < 0 ? 0 : clamp(headN - off, 0, l.length); if (off >= 0) pos = off + l.length;
+    if (!n) return text(l, bx + cw / 2, yy, fs, [50, 36, 70], al, 'center', true);
+    ctx.font = FONT(fs, true); const a = l.slice(0, n), w = ctx.measureText(l).width, wa = ctx.measureText(a).width, x0 = bx + cw / 2 - w / 2; text(a, x0, yy, fs, headC, al, 'left', true); if (n < l.length) text(l.slice(n), x0 + wa, yy, fs, [50, 36, 70], al, 'left', true); });
 }
 
 // ------------------------------------------------------------ iso view
@@ -2149,7 +2153,7 @@ for (const l in STR) { const T = STR[l].items, L = l;
     T[m + '1'] = [L === 'en' ? bare + ' Block' : bare + '块'.replace('块', L === 'hans' ? '块' : '塊'), STR[L].finer];      // a square-cut block (MELO 2026-11-27)
     T[m + '2'] = [L === 'en' ? 'Flawless ' + bare + (ore ? ' Block' : '') : (L === 'hans' ? '无瑕' : '無瑕') + bare + (ore ? (L === 'hans' ? '块' : '塊') : ''), STR[L].finer]; }      // an eight-sided flawless stone
   STR[l].items = new Proxy(T, { get: (o, k) => { if (k in o) return o[k]; const u = save.uq && save.uq[k]; if (!u || !o[u.b]) return undefined; const X = STR[L].afx, a0 = u.a[0] && X[u.a[0][0]];
-    return [(a0 ? a0[0] + (L === 'en' ? ' ' : '') : '') + o[u.b][0], STR[L].qual[u.q] + u.a.map(([k2, v]) => X[k2] ? X[k2][1](v) : '').join(L === 'en' ? '; ' : '；') + (L === 'en' ? '.' : '。')]; } }); }
+    return [(a0 ? a0[0] + (L === 'en' ? ' ' : '') : '') + o[u.b][0], u.a.map(([k2, v]) => X[k2] ? X[k2][1](v) : '').join(L === 'en' ? '; ' : '；') + (L === 'en' ? '.' : '。')]; } }); }
 const STACK = id => !!ITEMS[id], cardN = id => id === 'coin' ? (save.coins || 0) : save.cards[id] || 0,      // coins are a thing in the backpack too (MELO 2026-11-18): their count is save.coins
       GEAR = ['drink', 'weapon', 'acc', 'acc2'], slotKind = k => k === 'acc2' ? 'acc' : k, wornN = id => GEAR.filter(k => save.equip[k] === id).length,      /* four places to wear things: a drink, a weapon and two charms (MELO 2026-11-23) */
       rest = id => Math.max(0, cardN(id) - wornN(id));      // everything stacks now (MELO 2026-11-18; only drinks did): save.cards[id] is how many you hold, the one worn included; rest: how many of it lie loose in the backpack
@@ -2372,7 +2376,7 @@ function wornNow(k, id) {      // put on (MELO 2026-11-19): a moment later its t
 function bagUp() {      // finger up: without a drag it was only a look; with one, the thing goes where it was dropped if it belongs there
   const d = bag.drag; bag.drag = null; if (!d) return;
   if (!d.moved) { bag.sel = d.id; bag.selAt = d.from; chime(69, 0, .08, .7);      /* in the coffee house too, with the box open, a tap says what the thing is; the bubble keeps clear of the box (MELO 2026-11-22) */
-    const it = S().items[d.id]; if (it) { const txt = it[0] + (LANG === 'en' ? ': ' : '：') + it[1]; if (mode === 'church') churchBanner(txt, 3); else toastSay(txt); } return; }      // a tap: the chef says what it is (in the church, the banner does)
+    const it = S().items[d.id]; if (it) { const txt = qHead(d.id, it[0]) + (LANG === 'en' ? ': ' : '：') + it[1]; if (mode === 'church') churchBanner(txt, 3); else toastSay(txt); } return; }      // a tap: the chef says what it is (in the church, the banner does)
   const to = d.over, id = d.id, kind = ITEMS[id], P0 = save.bagPos, slabs = bagSlabs(); let ok = false;
   if (to === 'ship') { sellOne(id, [d.x, d.y - 20]); saveNow(); return; }      // anything can be sold
   { const isF = q => typeof q === 'string' && /^f\d$/.test(q), FS = save.fslots = (save.fslots || []).filter(Boolean);      // drawn into the furnace, or taken back out of its bubble
@@ -2972,7 +2976,7 @@ function churchTap(sx, sy) {
   let best = null, bd = K * 1.05;
   for (const e of c.foes) if (e.hp > 0 && !(e.app > 0)) { const q = v.P(e.x, e.y), d = Math.hypot(sx - q[0], sy - (q[1] - K * .6)); if (d < bd) { bd = d; best = e; } }
   if (best) { p.target = best; if (parryable(best)) p.cd = 0; return; }      // a tap on a foe that is just striking cuts at once, whatever the rhythm of your blows
-  { const q = v.P(.95, CW / 2, 2.2); if (Math.hypot(sx - q[0], sy - q[1]) < K * 1.5) { c.crossWob = performance.now(); sfx(330, .25, .06, 'triangle'); } }      // a tap on the cross rocks it a little
+  { const q = v.P(.95, CW / 2, 2.2); if (Math.hypot(sx - q[0], sy - q[1]) < K * 1.5) { c.crossWob = performance.now(); } }      // a tap on the cross rocks it a little
   if (!c.fight && (!c.done || c.practice || c.ended)) { const q = v.P(.95, CW / 2, 2.2), now = performance.now();      // the cross, tapped ten times running while the church is dark, turns on developer mode
     if (Math.hypot(sx - q[0], sy - q[1]) < K * 1.5) { c.crossN = now - (c.crossAt || 0) < 1500 ? (c.crossN || 0) + 1 : 1; c.crossAt = now; if (c.crossN >= 10) { c.crossN = 0; save.dev = !save.dev; saveNow(); churchBanner(save.dev ? S().devOn : S().devOff, 2.5); chime(81, 0, .1); chime(88, .1, .1); } return; } }      // ten taps: developer mode on (a gear button opens its menu), ten more: off again
   if (!c.fight && !c.done) { const q = v.P(TORCH[0], TORCH[1]);      // the unlit torch: walk up to it first, then light it
@@ -3276,10 +3280,10 @@ function alchTap(x, y) {
   if (hit('exit')) { alcGo([1, 3], 'exit'); return; }
   if (hit('alch')) { alcGo([2, 3], 'talk'); return; }
   { const w = alc.wob = alc.wob || {}, now = performance.now();      // the book, the flask, the rack: a tap rocks them (MELO 2026-11-27)
-    if (hit('flask')) { w.flask = now; sfx(1320, .08, .06, 'sine'); sfx(1760, .1, .05, 'sine', .07); sfx(1480, .07, .04, 'sine', .16); return; }
-    if (hit('book')) { w.book = now; noise(.12, .25, 500, 300); sfx(180, .1, .08, 'triangle'); return; } }
+    if (hit('flask')) { w.flask = now; return; }
+    if (hit('book')) { w.book = now; return; } }      // silent (MELO 2026-11-27)
   if (hit('furnace')) { alc.fireAt = performance.now(); noise(.4, .2, 200, 900); alcGo([3, 1], 'furnace'); return; }      // the furnace roars up, and you go to it
-  { const r = AHIT.shelfR; if (r && x > r[0] && x < r[2] && y > r[1] && y < r[3]) { (alc.wob = alc.wob || {}).shelf = performance.now(); for (let i = 0; i < 6; i++) sfx(1100 + 500 * Math.random(), .06, .035, 'sine', .05 * i); noise(.25, .12, 2500, 1500); return; } }      // the whole rack rattles, its glass clinking
+  { const r = AHIT.shelfR; if (r && x > r[0] && x < r[2] && y > r[1] && y < r[3]) { (alc.wob = alc.wob || {}).shelf = performance.now(); return; } }      // the whole rack rocks, silently
   if (hit('table')) { alcGo([2, 3], 'talk'); return; }
   const [gx, gy] = av.inv(x, y), c = [Math.floor(gx), Math.floor(gy)]; if (!alcBlocked(c[0], c[1])) alcGo(c, null);
 }
