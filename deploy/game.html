@@ -543,27 +543,27 @@ function musicTick() {
 // ------------------------------------------------------------ world
 let CLOTH = [214, 52, 60];      // the shop's door-cloths
 const PAL = { stone: [244, 226, 200], roof: [214, 104, 92], isl: [150, 178, 140], under: [118, 94, 112], house: [244, 190, 130], path: [214, 216, 190], walk: [222, 208, 188], step: [210, 196, 176], wall: [250, 234, 210] };      // one stone for the whole town (MELO 2026-11-17, after Stardew Valley): sage ground, cream stone and flagstones, red roofs
-const DOOR = [-5, 3], TDOOR = [3, 0], LDOOR = [2, -3];
+const DOOR = [-5, 3], TDOOR = [3, -1], LDOOR = [2, -3];
 const blocked = new Set();
 const key = (i, j) => i + ',' + j;
-for (let i = -2; i <= 1; i++) for (let j = -1; j <= 1; j++) blocked.add(key(i, j));
-[[2, 0], [2, -5], [3, -5], [2, -4], [3, -4], [-5, 1], [-4, 1], [-5, 2], [-4, 2]].forEach(c => blocked.add(key(c[0], c[1])));
+for (let i = -2; i <= 1; i++) for (let j = -2; j <= 0; j++) blocked.add(key(i, j));
+[[2, -1], [2, -5], [3, -5], [2, -4], [3, -4], [-5, 1], [-4, 1], [-5, 2], [-4, 2]].forEach(c => blocked.add(key(c[0], c[1])));
 const TREES = [[-5, -5], [-3, -4], [4, -4], [-1, 4], [-5, 4]], PLANTS = [];      // the bottom corner: a potted shrub, not a pine, now the coffee house is beside it (MELO 2026-11-27)      // the bottom corner's tree now in the very corner, the coffee house where it stood (MELO 2026-11-27)      // the one that stood by the coffee house now stands beside the library
-const ADOOR = [-4, 0], CDOOR = [7, 0], BDOOR = [0, 4], CDX = -2.5, CDY = -1, CDZ = -2.0;
+const ADOOR = [-4, -1], CDOOR = [7, 0], BDOOR = [0, 4], CDX = -2.5, CDY = -1, CDZ = -2.0;
 const wx = (x, y) => x <= 5 || y > 1.2 ? x : x < 7 ? 5 + (x - 5) * .75 : x - .5, wxi = (x, y) => x <= 5 || y > 1.2 ? x : x < 6.5 ? 5 + (x - 5) / .75 : x + .5;      // the church's two cells out from the island are drawn half a cell closer: the walk over the stones is squeezed to a cell and a half, and the church's ground is drawn half a cell back (wxi undoes it, for taps)      // CDZ: the church's ground lies a storey below the town, reached by steps
 const wz = (x, y) => x >= 7 && y < 1.2 && y > -2.2 ? CDZ : x > 5 && y > -.2 && y < 1.2 ? -.4 * (1 + Math.min(3, Math.floor((x - 5) * 2))) : 0;      // four stepping stones over two cells, each .4 below the last      // the height of the ground at a point: the steps down to the church, and the church's own ground      // CDY: the church and its rock sit one cell back from where they were drawn, so the bridge's path runs straight up to the door
       // BDOOR: the cell in front of the bar's door, on the islet where the dead-end path at the bottom corner now leads
       // the church stands on the little island; this is the cell in front of its door
-[[7, -2], [8, -2], [7, -1], [8, -1], [8, 0], [1, 4], [2, 4], [-5, -2], [-4, -2], [-5, -1], [-4, -1]].forEach(c => blocked.add(key(c[0], c[1])));      // ... and the alchemist's house beside the library      // the church, and the bar
+[[7, -2], [8, -2], [7, -1], [8, -1], [8, 0], [1, 4], [2, 4], [-5, -2], [-4, -2], [-5, -1]].forEach(c => blocked.add(key(c[0], c[1])));      // ... and the alchemist's house beside the library      // the church, and the bar
 TREES.concat(PLANTS).forEach(c => blocked.add(key(c[0], c[1])));
-const LAMPS = [[-4, 4], [4, -1]];
+const LAMPS = [[-4, 4], [4, -2]];      // the tower lamp kept where it stood beside the door, moved along with the tower (MELO 2026-11-28)
 LAMPS.forEach(c => blocked.add(key(c[0], c[1])));
 let pastTown = false;      // the church on its little island and the stones down to it are only there in the story's past (MELO 2026-11-27): today the way in is the magic circle in the ramen shop
 const onLand = (i, j) => (i >= -5 && i < 5 && j >= -5 && j < 5) || (pastTown && ((j === 0 && (i === 5 || i === 6)) || (i >= 7 && i < 9 && j >= -2 && j < 1)));      // the coffee house is on the island now (MELO 2026-11-27): no walkway out to it
 const walkable = (i, j) => onLand(i, j) && !blocked.has(key(i, j));
 const PATH = new Set();
-for (let j = 3; j <= 3; j++) for (let i = -4; i <= 3; i++) PATH.add(key(i, j));      // the paved row ends at the coffee house's door now: no stones on toward the edge where the walkway was (MELO 2026-11-27)
-for (let j = -1; j <= 3; j++) PATH.add(key(3, j)); PATH.add(key(BDOOR[0], BDOOR[1]));      // flagstones before the coffee house's door too (MELO 2026-11-28)
+for (let j = 3; j <= 3; j++) for (let i = DOOR[0]; i <= 3; i++) PATH.add(key(i, j));      // the paved row ends at the coffee house's door now: no stones on toward the edge where the walkway was (MELO 2026-11-27)
+for (let j = TDOOR[1]; j <= 3; j++) PATH.add(key(3, j)); PATH.add(key(BDOOR[0], BDOOR[1]));      // flagstones before the coffee house's door too (MELO 2026-11-28)
 function bfs(from, to, avoid) {
   const q = [from], prev = new Map([[key(from[0], from[1]), null]]);
   while (q.length) {
@@ -711,7 +711,7 @@ function lamp(v, i, j, t) {
   const p = v.P(x, y, 1.45), fl = .75 + .1 * Math.sin(t * 3 + i); glow(p[0], p[1], v.s * (1.5 + .5 * G.n), [255, 214, 140], G.n * fl);      // by night the halo grows (MELO 2026-11-16: it was faint)
   v.box(x - .14, y - .14, 1.3, .28, .28, .3, [255, 226, 160]); if (G.n > .01) { const P = v.P.bind(v), x0 = x - .14, x1 = x + .14, y0 = y - .14, y1 = y + .14, z0 = 1.3, z1 = 1.6; poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], [255, 232, 168], .5 * G.n); poly([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], [246, 206, 140], .5 * G.n); } v.pyramid(x - .2, y - .2, 1.6, .4, .22, [90, 80, 120]);      // the lantern's glass shines by night instead of taking the night's tint
 }
-const TY = .5;      // the clock tower stands half a cell along +y, so its door faces the middle of the cell in front of it (MELO 2026-11-28)
+const TY = -.5;      // the clock tower stands half a cell along -y (away to the right, leaving room on the left, MELO 2026-11-28), so its door faces the middle of the cell in front of it (MELO 2026-11-28)
 function drawTower(v, t) {
   { const v0 = v; v = Object.create(v0); v.P = (x, y, z = 0) => v0.P(x, y + TY, z); }
   const st = PAL.stone, [ah, am] = clockHands();
@@ -775,11 +775,11 @@ function drawShipBox(v, sx, sy, z0, opt = {}) {      // opt.k: its size; opt.rt:
 let shipHot = 0, SHIPHIT = null, SHIPSAY = null; const SHIP = { say: '', sayT: 0, wait: false }, SHIPXY = [.42, 3.5], SHIPK = 1.5;      // the selling box: on the ramen shop's floor in its far corner by the steps, its coin to the right (MELO 2026-11-28; was on the coffee house's little table)
 let shipLid = 0, shipRise = 0;
 function drawHouse(v, t) {      // the ramen shop from outside: cream walls, a red spire with a chimney, a lit doorway under three red door-cloths, an arched window in the gable end
-  const x0 = -4.92, y0 = 1.4, w = 1.5, x1 = x0 + w, y1 = y0 + w, ym = y0 + w / 2, h = 1.42, SP = 1.5, ov = .16, cx = x0 + 1.13, cy = ym - .4, P = v.P.bind(v);
+  const x0 = -5.12, y0 = 1.4, w = 1.5, x1 = x0 + w, y1 = y0 + w, ym = y0 + w / 2, h = 1.42, SP = 1.5, ov = .16, cx = x0 + 1.13, cy = ym - .4, P = v.P.bind(v);
   const [, wl, wr] = v.sh(PAL.wall), [rt, rl, rr] = v.sh(PAL.roof), lit = [255, 220, 150], wood = tint([176, 120, 84]);
   poly([P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, h), P(x0, y1, h)], wl); poly([P(x1, y0, 0), P(x1, y1, 0), P(x1, y1, h), P(x1, y0, h)], wr);
   // the doorway
-  const o = [x0 + .42, y1, 0], dp = v.F('L', o, 0, .4); glow(dp[0], dp[1], v.s * 1.3, [255, 200, 120], .8); if (G.late) glow(dp[0], dp[1], v.s * (2.4 + .5 * Math.sin(t * 4)), [255, 226, 160], .8);
+  const o = [x0 + .62, y1, 0], dp = v.F('L', o, 0, .4); glow(dp[0], dp[1], v.s * 1.3, [255, 200, 120], .8); if (G.late) glow(dp[0], dp[1], v.s * (2.4 + .5 * Math.sin(t * 4)), [255, 226, 160], .8);
   poly([v.F('L', o, -.31, 0), v.F('L', o, .31, 0), v.F('L', o, .31, .8), v.F('L', o, -.31, .8)], wood); poly([v.F('L', o, -.25, 0), v.F('L', o, .25, 0), v.F('L', o, .25, .76), v.F('L', o, -.25, .76)], lit);
   // three door-cloths on a rod, stirring a little
   line([v.F('L', o, -.42, .84), v.F('L', o, .42, .84)], tint([70, 52, 60]), Math.max(1.5, v.s * .035));
@@ -1062,12 +1062,12 @@ function drawRune(P, cx, cy, R, t, z = .01, a = 1) {      // a magic circle lyin
   ctx.restore();
 }
 function drawAlchHouse(v, t) {      // the alchemist's house (MELO 2026-11-27): a great tree stump, a door in its middle, no window, no chimney
-  const s = v.s, cx = -4.3, cy = -.6, R = .66, Hs = 1.5, bark = [146, 100, 70], dk = [104, 70, 50], E = (z, k, c, a = 1) => { const q = v.P(cx, cy, z); ell(q[0], q[1], R * k * s * 1.2247, R * k * s * .7071, c, a); };
+  const s = v.s, cx = -4.3, cy = -1.3, R = .66, Hs = 1.5, bark = [146, 100, 70], dk = [104, 70, 50], E = (z, k, c, a = 1) => { const q = v.P(cx, cy, z); ell(q[0], q[1], R * k * s * 1.2247, R * k * s * .7071, c, a); };
   v.disc(cx, cy, 0, R, Hs, bark);
   for (const a of [-30, 10, 80, 120]) { const q = a * Math.PI / 180, at = (rr, z, dq = 0) => v.P(cx + Math.cos(q + dq) * rr, cy + Math.sin(q + dq) * rr, z); poly([at(R, 0, -.28), at(R, .34), at(R, 0, .28), at(R + .28, 0)], mix(bark, dk, .35)); }      // roots spreading at its foot
   for (let a = -40; a <= 130; a += 17) { const q = a * Math.PI / 180, x = cx + Math.cos(q) * R, y = cy + Math.sin(q) * R; line([v.P(x, y, .06), v.P(x, y, Hs - .04)], mix(bark, dk, .7), Math.max(1, s * .03)); }      // the bark's furrows
   E(Hs, .92, [214, 174, 122]); E(Hs, .7, [194, 152, 104]); E(Hs, .48, [214, 174, 122]); E(Hs, .26, [194, 152, 104]);      // the cut top: its rings
-  { const da = Math.atan2(ADOOR[1] + .5 - cy, ADOOR[0] + .5 - cx), b = v.P(cx + R * Math.cos(da), cy + R * Math.sin(da), 0), arch = (w, h, c) => { const hw = w * s * 1.2247 / 2, pts = [[b[0] - hw, b[1]], [b[0] + hw, b[1]], [b[0] + hw, b[1] - h * s]]; for (let i = 0; i <= 12; i++) { const q = Math.PI * i / 12; pts.push([b[0] + hw * Math.cos(q), b[1] - h * s - hw * Math.sin(q)]); } poly(pts, c); };      // the door, right in the middle of the stump's face, in a wooden frame
+  { const k = Math.SQRT1_2, b = v.P(cx + R * k, cy + R * k, 0), arch = (w, h, c) => { const hw = w * s * 1.2247 / 2, pts = [[b[0] - hw, b[1]], [b[0] + hw, b[1]], [b[0] + hw, b[1] - h * s]]; for (let i = 0; i <= 12; i++) { const q = Math.PI * i / 12; pts.push([b[0] + hw * Math.cos(q), b[1] - h * s - hw * Math.sin(q)]); } poly(pts, c); };      // the door, right in the middle of the stump's face, in a wooden frame
     glow(b[0], b[1] - s * .4, s * (1 + .12 * Math.sin(t * 3)), [255, 200, 130], .7); arch(.5, .6, [92, 64, 58]); arch(.38, .56, [255, 214, 140]); }
 }
 function drawChapel(v, t) { const P0 = v.P; v.P = (x, y, z = 0) => P0.call(v, x + CDX, y + CDY, z + CDZ); try { drawChapel0(v, t); } finally { delete v.P; } }      // drawn one cell back, see CDY
@@ -1082,7 +1082,7 @@ function drawChapel0(v, t) {      // the church on the little island: a stone na
   const a = v.P(10, 0, 4.7), b = v.P(10, 0, 5.35), m = v.P(10, 0, 5.1), w = v.s * .05; line([a, b], tint([246, 200, 120]), w); line([[m[0] - v.s * .16, m[1]], [m[0] + v.s * .16, m[1]]], tint([246, 200, 120]), w);
 }
 const titleFrame = () => {      // the title and the island as one group, centred up and down, the title just above the spire (but clear of the moon); lw, lh: the logo's size
-  const s = Math.min(W / 19.5, (W / 2 - 10) / 9.3, H * .56 / 19.6), gap = Math.max(26, H * .035);
+  const s = Math.min(W / 19.5, (W / 2 - 10) / 9.5, H * .56 / 19.6), gap = Math.max(26, H * .035);
   // the room kept for the title is the tallest language's, whichever is shown: switching language on the title screen leaves the island where it is (English is flatter and would lift it ~6px)
   let lw = 0, lh = 0; for (const im of Object.values(LOGO)) { const ar = im.naturalWidth ? im.naturalHeight / im.naturalWidth : .17, w = Math.min(W * .7, 480, H * .075 / ar); if (w * ar > lh) { lh = w * ar; lw = w; } }
   const top = Math.max((H - (lh + gap + 19.6 * s)) / 2, H * .13 + 26 + 18), ty = top + lh / 2;      // the spire's tip is 12.8 s above the island's centre, its lowest corner about 6.8 s below
@@ -1095,7 +1095,7 @@ function drawWorld(t, dt) {
   if (hideChef && tw.view) drawTowerView(t, false);      // what happens in the sky, behind everything that stands on the ground
   zoomOut = lerp(zoomOut, zoomTarget, 1 - Math.pow(0.02, dt));
   let sNear = clamp(Math.min(W, H) / 10.5, 28, 60), sFar = Math.min(W / 21, H / 26), s = hideChef ? Math.min(W * .036, H * .03) : lerp(sNear, sFar, zoomOut);
-  const FARX = .25, FARY = -.25, fx = lerp(player.x, FARX, zoomOut), fy = lerp(player.y, FARY, zoomOut);      // zoomed out, the town sits in the middle of the screen (MELO 2026-11-17; was 1.5, -1.5, left of centre)
+  const FARX = .15, FARY = -.25, fx = lerp(player.x, FARX, zoomOut), fy = lerp(player.y, FARY, zoomOut);      // zoomed out, the town sits in the middle of the screen (MELO 2026-11-17; was 1.5, -1.5, left of centre)
   camX = lerp(camX, fx, 1 - Math.pow(0.01, dt)); camY = lerp(camY, fy, 1 - Math.pow(0.01, dt));
   const v = wv; v.s = s; v.cx = W / 2 - (camX - camY) * s * C30; v.cy = H * lerp(0.62, 0.66, zoomOut) - (camX + camY) * s * 0.5 - lerp(0, 3.2 * s, zoomOut) + storyPan;      // storyPan: the story's camera, looking up into the sky
   titleK = lerp(titleK, mode === 'title' ? 1 : 0, 1 - Math.pow(0.02, dt));
@@ -1106,7 +1106,7 @@ function drawWorld(t, dt) {
   if (hideChef) { const TF = titleFrame(); v.s = s = TF.s; v.cx = TF.oX - (camX - camY - (FARX - FARY)) * s * C30; v.cy = TF.oY - (camX + camY) * s * .5; }      // the view from the top of the tower: framed as the title screen, the island at the title's size and place
   // ground
   v.box(-1, -1, -4.6, 2, 2, 1.4, PAL.under); v.box(-2.5, -2.5, -3.2, 5, 5, 1.2, PAL.under); v.box(-3.8, -3.8, -2, 7.6, 7.6, 1, mix(PAL.under, PAL.isl, .3));
-  v.box(-5, -5, -1, 10, 10, 1, PAL.isl);
+  v.box(-5.2, -5, -1, 10.2, 10, 1, PAL.isl);      // a strip wider on the left, just enough that the ramen shop stands at its very edge as it first did (MELO 2026-11-28)
   { const hs = n => { const h = Math.sin(n * 12.9898) * 43758.5453 % 1; return h < 0 ? -h : h; };      // a flagstone path with the grass showing in the gaps between the stones (MELO 2026-11-18): two rows of slabs to a cell, their joints not in line, each a shade apart; the stone toned toward the grass so the path sits softly in it
     for (const k of PATH) { const [i, j] = k.split(',').map(Number); for (let r = 0; r < 2; r++) { const cut = .35 + .3 * hs(i * 31 + j * 17 + r * 5.1), xs = [0, cut, 1]; for (let q = 0; q < 2; q++) { const g = .05, f = hs(i * 13 + j * 7 + r * 3 + q * 1.9) * 2 - 1;
       v.quad(i + xs[q] + g, j + r * .5 + g, 0, xs[q + 1] - xs[q] - 2 * g, .5 - 2 * g, tint(mix(PAL.path, f > 0 ? [255, 250, 236] : PAL.isl, Math.abs(f) * .12))); } } } }
@@ -1115,13 +1115,13 @@ function drawWorld(t, dt) {
   if (player.path.length && !player.enter) { const c = player.path[player.path.length - 1], p = v.P(wx(c[0] + .5, c[1] + .5), c[1] + .5, wz(c[0] + .5, c[1] + .5)); ell(p[0], p[1], s * .3 * (1 + .1 * Math.sin(t * 6)), s * .15, [255, 240, 200], .5); }
   // objects
   const objs = [];
-  objs.push({ k: -0.9, d: () => { v.box(1.85, -4.4, 0, 1.3, 1.3, 2.4, PAL.stone); { const dp = v.F('L', [2.5, -3.1, 0], 0, .4); glow(dp[0], dp[1], v.s * (1 + .12 * Math.sin(t * 3)), [255, 214, 140], .7); } v.arch('L', [2.5, -3.1, 0], .4, .56, [255, 214, 140]); const c = v.P(2.85, -3.75, 2.4), R = .6 * s * 1.2247, [, cl, cr] = v.sh(PAL.roof); ell(c[0], c[1], R, R * .577, cr); ctx.beginPath(); ctx.arc(c[0], c[1], R, Math.PI, TAU); ctx.fillStyle = css(cr); ctx.fill(); ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.arc(c[0], c[1], R, Math.PI, Math.PI * 1.58); ctx.closePath(); ctx.fillStyle = css(cl); ctx.fill(); } });
-  objs.push({ k: -3.9, d: () => drawAlchHouse(v, t) });      // its door turned to look straight at the cell in front (MELO 2026-11-28)      // the alchemist's stump, behind the ramen shop with one cell between (MELO 2026-11-27)
+  objs.push({ k: -0.9, d: () => { v.box(1.85, -4.4, 0, 1.3, 1.3, 2.4, PAL.stone); { const dp = v.F('L', [2.5, -3.1, 0], 0, .4); glow(dp[0], dp[1], v.s * (1 + .12 * Math.sin(t * 3)), [255, 214, 140], .7); } v.arch('L', [2.5, -3.1, 0], .4, .56, [255, 214, 140]); const c = v.P(2.5, -3.75, 2.4), R = .6 * s * 1.2247, [, cl, cr] = v.sh(PAL.roof); ell(c[0], c[1], R, R * .577, cr); ctx.beginPath(); ctx.arc(c[0], c[1], R, Math.PI, TAU); ctx.fillStyle = css(cr); ctx.fill(); ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.arc(c[0], c[1], R, Math.PI, Math.PI * 1.58); ctx.closePath(); ctx.fillStyle = css(cl); ctx.fill(); } });
+  objs.push({ k: -4.6, d: () => drawAlchHouse(v, t) });      // placed so its door looks straight down the diagonal at the cell in front (MELO 2026-11-28)      // the alchemist's stump, behind the ramen shop with one cell between (MELO 2026-11-27)
   objs.push({ k: TY, d: () => drawTower(v, t) });
   if (pastTown) objs.push({ k: 9.6 + CDX + CDY, d: () => drawChapel(v, t) });      // sorted where the church now stands, so whoever is in front of it is drawn over it
   objs.push({ k: 6, d: () => drawBarHouse(v, t) });      // two cells nearer the pine (MELO 2026-11-28): one cell between them, the way to its door runs there
   objs.push({ k: 1.6 + TY, d: () => { for (let i = 0; i < 3; i++) v.box(1.5 + .4 * i, -.6 + TY, 0, .4, 1.2, 1.2 - .4 * i, mix(PAL.stone, PAL.under, .2)); } });
-  objs.push({ k: -2.0, d: () => drawHouse(v, t) });
+  objs.push({ k: -2.2, d: () => drawHouse(v, t) });
   for (const [i, j] of TREES) objs.push({ k: i + j + 1, d: () => tree(v, i, j) });
   objs.push({ k: 2.55 + 4.6 + .2, d: () => cypress(v, 2.55, 4.6) });      // at the coffee house's right hand (MELO 2026-11-27), moved along with it
   if (pastTown) objs.push({ k: 8.8 + .3 + .5, d: () => { const x = 8.28, y = .3, z = CDZ; footRound(v, x, y, z, .14); v.disc(x, y, z, .14, .1, [176, 110, 80]); v.box(x - .03, y - .03, z + .1, .06, .06, .12, [150, 110, 90]);      // a small clipped cypress in a pot, off to the side of the church door
@@ -1183,7 +1183,7 @@ function worldTap(sx, sy) {
   const v = wv, K = v.s * .72;
   for (const n of npcs) { const p = v.P(n.x, n.y); if (Math.abs(sx - p[0]) < K * .5 && sy > p[1] - K * 1.7 && sy < p[1] + K * .25) { n.say = pick(S().hello[n.look.kind] || S().hello.ida); n.sayT = 3.4; n.path = []; n.wait = 3.6; chime(pick([76, 79, 81, 83]), 0, .12, .9); chime(pick([83, 86, 88]), .1, .09, .9); return; } }
   // a building is entered only by tapping its door (or the cell in front of it); a tap anywhere else on it goes through to the ground behind
-  const doorAt = { stall: v.F('L', [-4.5, 2.9, 0], 0, .4), lib: v.F('L', [2.5, -3.1, 0], 0, .28), alch: (() => { const cx = -4.3, cy = -.6, da = Math.atan2(ADOOR[1] + .5 - cy, ADOOR[0] + .5 - cx); return v.P(cx + .66 * Math.cos(da), cy + .66 * Math.sin(da), .3); })() };
+  const doorAt = { stall: v.F('L', [-4.5, 2.9, 0], 0, .4), lib: v.F('L', [2.5, -3.1, 0], 0, .28), alch: v.P(-4.3 + .66 * Math.SQRT1_2, -1.3 + .66 * Math.SQRT1_2, .3) };
   { const Q = [.85, 2.15].flatMap(x => [3.7, 5].flatMap(y => [0, 1.75].map(z => v.P(x, y, z)))), xs = Q.map(q => q[0]), ys = Q.map(q => q[1]);      // the coffee house's door is round the back: a tap anywhere on the little house goes in (MELO 2026-11-28: as easy as the other doors)
     if (sx > Math.min(...xs) && sx < Math.max(...xs) && sy > Math.min(...ys) && sy < Math.max(...ys)) { goDoor('bar'); chime(62, 0, .12); return; } }
   for (const k in doorAt) { const d = doorAt[k]; if (Math.abs(sx - d[0]) < v.s * .42 && Math.abs(sy - d[1]) < v.s * .55) { goDoor(k); chime(k === 'stall' ? 74 : k === 'lib' ? 69 : 62, 0, .12); return; } }
@@ -1192,8 +1192,8 @@ function worldTap(sx, sy) {
   let to = [Math.floor(x), Math.floor(y)];
   for (const k of ['stall', 'lib', 'alch', 'bar', 'tower']) { const d = DOORS[k]; if (to[0] === d[0] && to[1] === d[1]) { goDoor(k); chime(67, 0, .12); return; } }      // the cell in front of a door: in you go (the coffee house's door is round the back, so this is the only way in there)
   { const [gx, gy] = v.inv(sx, sy), c = [Math.floor(gx), Math.floor(gy)], on = cells => cells.some(q => q[0] === c[0] && q[1] === c[1]);      // the ground a building stands on: tapping one of its own cells goes in too
-    const FOOT = { stall: [[-5, 1], [-4, 1], [-5, 2], [-4, 2]], lib: [[2, -5], [3, -5], [2, -4], [3, -4]], alch: [[-5, -2], [-4, -2], [-5, -1], [-4, -1]], bar: [[1, 4], [0, 4]], tower: [[2, 0]] };
-    for (let i = -2; i <= 1; i++) for (let j = -1; j <= 1; j++) FOOT.tower.push([i, j]);
+    const FOOT = { stall: [[-5, 1], [-4, 1], [-5, 2], [-4, 2]], lib: [[2, -5], [3, -5], [2, -4], [3, -4]], alch: [[-5, -2], [-4, -2], [-5, -1]], bar: [[1, 4], [0, 4]], tower: [[2, -1]] };
+    for (let i = -2; i <= 1; i++) for (let j = -2; j <= 0; j++) FOOT.tower.push([i, j]);
     for (const k in FOOT) if (on(FOOT[k])) { goDoor(k); chime(67, 0, .12); return; } }
   if (!walkable(to[0], to[1])) to = nearestWalkable(x, y);
   const p = bfs(cellOf(player), to); if (p) { player.path = p.slice(1); player.enter = false; chime(69, 0, .08, .8); }
@@ -3414,7 +3414,7 @@ function drawIcon(t) {
   let sd = 23; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 15; i++) circ((i % 5 + .15 + .7 * rr()) / 5 * W, (Math.floor(i / 5) + .15 + .7 * rr()) / 3 * H * .62, W * (.0022 + .0034 * rr()), [255, 250, 230], .35 + .5 * rr());
   G.n = 1; TINT = [34, 26, 80]; TK = .42; SHADOW = [58, 40, 96];
-  const s = W / 5.9, hx = -4.17, hy = 2.15, hz = 1.38, v = new View(0, 0, s); v.cx = W / 2 - (hx - hy) * s * C30; v.cy = H * (.5 + .008 * Math.sin(1)) - ((hx + hy) * .5 - hz) * s;
+  const s = W / 5.9, hx = -4.37, hy = 2.15, hz = 1.38, v = new View(0, 0, s); v.cx = W / 2 - (hx - hy) * s * C30; v.cy = H * (.5 + .008 * Math.sin(1)) - ((hx + hy) * .5 - hz) * s;
   { const q = v.P(hx, hy, .6); glow(q[0], q[1], s * 2.6, [255, 190, 120], .3); }
   TINT = [40, 30, 96]; TK = .2; const roof0 = PAL.roof; PAL.roof = [233, 92, 85]; CLOTH = [238, 34, 50]; drawHouse(v, 1.3); PAL.roof = roof0; CLOTH = [214, 52, 60];      // on the small icon the roof and the cloths need a stronger red to read as red as they do in the game      // under the same night tint as in the town
   { const p = v.P(-3.5, 4.5, 1.45); glow(p[0], p[1], v.s * 1.5, [255, 214, 140], .8); }      // and the light of the street lamp that stands by its door there, as lamp() casts it
@@ -3678,7 +3678,7 @@ if (location.hash) {
       c.foes = [foe('whirl', 8.6, my - 1.5, { spin: 2, turn: 1, hp: 64, ax: .8, ay: .6, hit: .1 })]; }
     else { c.foes = []; c.done = true; c.lit = 1; c.torchOn = true; c.torchF = 1; c.bannerT = 0; p.x = p.tx = 5.1; p.y = p.ty = my + 1; c.chest = { id: 'twin', x: 3.3, y: my, a: 1, open: true, at: null }; c.fly = { id: 'twin', n: c.chest, t: .5 }; c.npcs = []; }      // the chest just opened, a weapon flying out of it to the chef
     c.cam = null; updateChurch = () => {}; }, 200);
-  if (location.hash === '#walk') setTimeout(() => { const hp = wv.P(-4.17, 2.15, 1.1); worldTap(hp[0], hp[1]); const n0 = player.path.length; for (let k = 0; k < 200 && mode === 'world'; k++) updateWorld(0.05); document.title = 'pathLen=' + n0 + ' mode=' + mode + ' pos=' + cellOf(player); }, 600);
+  if (location.hash === '#walk') setTimeout(() => { const hp = wv.P(-4.37, 2.15, 1.1); worldTap(hp[0], hp[1]); const n0 = player.path.length; for (let k = 0; k < 200 && mode === 'world'; k++) updateWorld(0.05); document.title = 'pathLen=' + n0 + ' mode=' + mode + ' pos=' + cellOf(player); }, 600);
   if (location.hash === '#stall' || location.hash === '#test' || location.hash === '#tap') {
     enterStall(); fade = 0; for (let i = 0; i < (location.hash === '#stall' ? 1 : 3); i++) { spawnCustomer(); } stall.seats.forEach(c => { if (c) { c.state = 'wait'; } });
     if (location.hash === '#test') {
