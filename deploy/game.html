@@ -1168,13 +1168,15 @@ function worldTap(sx, sy) {
   for (const n of npcs) { const p = v.P(n.x, n.y); if (Math.abs(sx - p[0]) < K * .5 && sy > p[1] - K * 1.7 && sy < p[1] + K * .25) { n.say = pick(S().hello[n.look.kind] || S().hello.ida); n.sayT = 3.4; n.path = []; n.wait = 3.6; chime(pick([76, 79, 81, 83]), 0, .12, .9); chime(pick([83, 86, 88]), .1, .09, .9); return; } }
   // a building is entered only by tapping its door (or the cell in front of it); a tap anywhere else on it goes through to the ground behind
   const doorAt = { stall: v.F('L', [-4.3, 2.9, 0], 0, .4), lib: v.F('L', [2.85, -3.1, 0], 0, .28), alch: v.P(-4.1 + .66 * Math.SQRT1_2, -.95 + .66 * Math.SQRT1_2, .3) };
+  { const Q = [.85, 2.15].flatMap(x => [3.7, 5].flatMap(y => [0, 1.75].map(z => v.P(x, y, z)))), xs = Q.map(q => q[0]), ys = Q.map(q => q[1]);      // the coffee house's door is round the back: a tap anywhere on the little house goes in (MELO 2026-11-28: as easy as the other doors)
+    if (sx > Math.min(...xs) && sx < Math.max(...xs) && sy > Math.min(...ys) && sy < Math.max(...ys)) { goDoor('bar'); chime(62, 0, .12); return; } }
   for (const k in doorAt) { const d = doorAt[k]; if (Math.abs(sx - d[0]) < v.s * .42 && Math.abs(sy - d[1]) < v.s * .55) { goDoor(k); chime(k === 'stall' ? 74 : k === 'lib' ? 69 : 62, 0, .12); return; } }
   { const sp = v.P(2.1, 0, .6), dp = v.F('R', [1, 0, 1.2], 0, .65); if (Math.hypot(sx - sp[0], sy - sp[1]) < v.s * 1.15 || (Math.abs(sx - dp[0]) < v.s * .6 && Math.abs(sy - dp[1]) < v.s * .95)) { goDoor('tower'); chime(62, 0, .12); return; } }
   let [x, y] = v.inv(sx, sy); x = wxi(x, y); for (const z of [CDZ, -1.6, -1.2, -.8, -.4]) { let [lx, ly] = v.inv(sx, sy + z * v.s); lx = wxi(lx, ly); if (Math.abs(wz(lx, ly) - z) < .01 && walkable(Math.floor(lx), Math.floor(ly))) { x = lx; y = ly; break; } }      // a tap on the lower ground by the church is read at that ground's height
   let to = [Math.floor(x), Math.floor(y)];
   for (const k of ['stall', 'lib', 'alch', 'bar', 'tower']) { const d = DOORS[k]; if (to[0] === d[0] && to[1] === d[1]) { goDoor(k); chime(67, 0, .12); return; } }      // the cell in front of a door: in you go (the coffee house's door is round the back, so this is the only way in there)
   { const [gx, gy] = v.inv(sx, sy), c = [Math.floor(gx), Math.floor(gy)], on = cells => cells.some(q => q[0] === c[0] && q[1] === c[1]);      // the ground a building stands on: tapping one of its own cells goes in too
-    const FOOT = { stall: [[-5, 1], [-4, 1], [-5, 2], [-4, 2]], lib: [[2, -5], [3, -5], [2, -4], [3, -4]], alch: [[-5, -2], [-4, -2], [-5, -1], [-4, -1]], bar: [[3, 4]], tower: [[2, -1], [2, 0]] };
+    const FOOT = { stall: [[-5, 1], [-4, 1], [-5, 2], [-4, 2]], lib: [[2, -5], [3, -5], [2, -4], [3, -4]], alch: [[-5, -2], [-4, -2], [-5, -1], [-4, -1]], bar: [[1, 4], [0, 4]], tower: [[2, -1], [2, 0]] };
     for (let i = -2; i <= 1; i++) for (let j = -2; j <= 1; j++) FOOT.tower.push([i, j]);
     for (const k in FOOT) if (on(FOOT[k])) { goDoor(k); chime(67, 0, .12); return; } }
   if (!walkable(to[0], to[1])) to = nearestWalkable(x, y);
@@ -1836,7 +1838,7 @@ function drawTowerRoom(t) {
     glow(top[0], top[1], s * 4.4 * fl, [255, 170, 90], .8); glow(top[0], top[1] - s * .2, s * 1.3, [255, 220, 150], .9);
     poly([[top[0] - s * .16, top[1] + s * .1], [top[0] + s * .16, top[1] + s * .1], [top[0] + s * .05 * Math.sin(t * 9), top[1] - s * .62 * fl]], [255, 150, 70]); poly([[top[0] - s * .09, top[1] + s * .1], [top[0] + s * .09, top[1] + s * .1], [top[0] - s * .03 * Math.sin(t * 11), top[1] - s * .36 * fl]], [255, 230, 150]); } });
   objs.push({ k: TMAN[0] + TMAN[1], d: () => { const q = P(TMAN[0], TMAN[1]); fig(q[0], q[1], K, { kind: 'teller', body: mix([132, 100, 172], [255, 190, 120], .16), hat: [70, 52, 100] }); tw.HIT.man = [q[0], q[1] - K * .7]; tw.manAt = q;
-    if (!tw.msay && !tw.seen && !tw.pend) { const y = q[1] - K * 1.95 - Math.abs(Math.sin(t * 3)) * s * .1, r = s * .09; glow(q[0], y, r * 4, [255, 236, 170], .7); poly([[q[0], y - r * 1.3], [q[0] + r, y], [q[0], y + r * 1.3], [q[0] - r, y]], [255, 236, 170]); } } });
+    } });      // no sparkle over his head any more (MELO 2026-11-28)
   objs.push({ k: tw.x + tw.y + .01, d: () => { const q = P(tw.x, tw.y), hop = tw.moving ? Math.abs(Math.sin(tw.hopT * 11)) * s * .08 : 0, lit = clamp(1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1]) / 4.2), c = col => mix(tn(col), col, .35 + .5 * lit);
     fig(q[0], q[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: c([220, 80, 80]), body: c(WHITE), head: c(SKIN), lean: tw.moving ? clamp(tw.face || 0, -1, 1) * .05 : 0 }); tw.at = q; } });
   groundObjs('tower', objs, (x, y) => P(x, y), K, [tw.x, tw.y]);
