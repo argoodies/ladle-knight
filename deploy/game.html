@@ -3244,6 +3244,7 @@ function drawChurch(t, dt) {
   for (const f of c.fx) if (f.k === 'splash') { const q = P(f.x, f.y), u = f.t / f.T, r = s * .62 * 1.22 * (.6 + .5 * u); ell(q[0], q[1], r, r * .577, [232, 44, 60], .5 * (1 - u)); }
 
   if (p.moving && !p.target && !past) { const q = P(p.tx, p.ty); ell(q[0], q[1], s * .26, s * .13, [255, 240, 200], .4); }      // where the chef is walking to (not in the story's church of years ago)
+  { const e = p.target; if (e && e.hp > 0 && !(e.app > 0) && !past) { const q = P(e.x, e.y), k = e.boss ? 1.6 : 1.25; ell(q[0], q[1], s * .26 * k, s * .13 * k, [255, 240, 200], .4); } }      // the foe the chef is locked onto: the same ring at its feet, a little wider to show round it (MELO 2026-11-28)
   // everything that stands on the floor, back to front
   const objs = [], flash = (col, e) => e.hit > 0 ? mix(col, [255, 255, 255], .7) : col;
   objs.push({ k: 1 + my + .2, d: () => {      // the Holy Cross on its steps, under the rose window
