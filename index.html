@@ -1152,7 +1152,7 @@ function drawWorld(t, dt) {
   for (const n of npcs) objs.push({ k: n.x + n.y, d: () => { const p = v.P(wx(n.x, n.y), n.y, wz(n.x, n.y)); fig(p[0], p[1] - Math.abs(Math.sin(n.hop || 0)) * s * .08, K, n.look); } });
   if (storyHook) storyHook(v, objs, K, t, 'town');      // the story's people, when the town is the stage
   if (!storyHook) groundObjs('world', objs, (x, y) => v.P(wx(x, y), y, wz(x, y)), K, [player.x, player.y]);
-  if (!hideChef && !storyHook) objs.push({ k: player.x + player.y + 0.01, d: () => { const p = v.P(wx(player.x, player.y), player.y, wz(player.x, player.y)), hop = player.path.length ? Math.abs(Math.sin(t * 11)) * s * .1 : 0; glow(p[0], p[1] - K * .6, K * 1.3, [255, 240, 200], .35); fig(p[0], p[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[-5, -5, 10, 10, 0], [5, 3, 1, 1, 0], [6.5, -2, 2, 2.75, CDZ], ...[0, 1, 2, 3].map(i => [5.09 + i * .352, .02, .26, .96, -.4 * i - .4])]), apron: [220, 80, 80] }); } });
+  if (!hideChef && !storyHook) objs.push({ k: player.x + player.y + 0.01, d: () => { const p = v.P(wx(player.x, player.y), player.y, wz(player.x, player.y)), hop = player.path.length ? Math.abs(Math.sin(t * 11)) * s * .1 : 0; glow(p[0], p[1] - K * .6, K * 1.3, [255, 240, 200], .35); fig(p[0], p[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[-5, -5, 10, 10, 0], [5, 3, 1, 1, 0], [6.5, -2, 2, 2.75, CDZ], ...[0, 1, 2, 3].map(i => [5.09 + i * .352, .02, .26, .96, -.4 * i - .4])]), apron: [220, 80, 80] }); if (bag.open) { drawKit(p[0], p[1] - hop, K); drawWorn(p[0], p[1] - hop, K); } } });      /* the backpack open: the weapon in his hand and what he wears beside him, as in the coffee house (MELO 2026-11-28) */
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   if (storyAfter) storyAfter(v, K, t, 'town');
   for (const n of npcs) if (n.sayT > 0) { const p = v.P(wx(n.x, n.y), n.y, wz(n.x, n.y)); sayBubble(p[0], p[1] - K * 1.75, n.say, clamp(W * .036, 12, 15), clamp(n.sayT * 2), Math.min(W * .62, 250)); }
@@ -1877,7 +1877,7 @@ function drawTowerRoom(t) {
   objs.push({ k: TMAN[0] + TMAN[1], d: () => { const q = P(TMAN[0], TMAN[1]); fig(q[0], q[1], K, { kind: 'teller', body: mix([132, 100, 172], [255, 190, 120], .16), hat: [70, 52, 100] }); tw.HIT.man = [q[0], q[1] - K * .7]; tw.manAt = q;
     } });      // no sparkle over his head any more (MELO 2026-11-28)
   objs.push({ k: tw.x + tw.y + .01, d: () => { const q = P(tw.x, tw.y), hop = tw.moving ? Math.abs(Math.sin(tw.hopT * 11)) * s * .08 : 0, lit = clamp(1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1]) / 4.2), c = col => mix(tn(col), col, .35 + .5 * lit);
-    fig(q[0], q[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: c([220, 80, 80]), body: c(WHITE), head: c(SKIN), lean: tw.moving ? clamp(tw.face || 0, -1, 1) * .05 : 0 }); tw.at = q; } });
+    fig(q[0], q[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: c([220, 80, 80]), body: c(WHITE), head: c(SKIN), lean: tw.moving ? clamp(tw.face || 0, -1, 1) * .05 : 0 }); tw.at = q; if (bag.open) { drawKit(q[0], q[1] - hop, K); drawWorn(q[0], q[1] - hop, K); } } });      /* as in the coffee house (MELO 2026-11-28) */
   groundObjs('tower', objs, (x, y) => P(x, y), K, [tw.x, tw.y]);
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   const fs = clamp(s * .3, 12.5, 15), mw = Math.min(W * .7, 260);
@@ -1990,7 +1990,7 @@ function drawLib(t) {
   groundObjs('lib', null, (x, y) => P(x, y), K, [lib.x, lib.y]);
   const lit = c => mix(tn(c), mix(c, lightC, .14), lib.lit);
   if (lib.lit > .02) glow(op[0], op[1] - K * .6, K * 1.1, lightC, .3 * lib.lit);
-  fig(op[0], op[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: lit([220, 80, 80]), body: lit(WHITE), head: lit(SKIN) });
+  fig(op[0], op[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: lit([220, 80, 80]), body: lit(WHITE), head: lit(SKIN) }); if (bag.open) { drawKit(op[0], op[1] - hop, K); drawWorn(op[0], op[1] - hop, K); }      /* as in the coffee house (MELO 2026-11-28) */
   if (lib.sayT > 0) sayBubble(op[0], op[1] - K * 1.5, lib.say, clamp(s * .3, 12.5, 15), clamp(lib.sayT * 2), Math.min(W * .62, 250));
   TK = 0;
 }
@@ -2199,7 +2199,10 @@ function drawHud(hp, max = 6, live = true) {      // live: in a fight (the drink
     if (!id || gearDrag(k)) continue;
     glow(dx, HCk, 16, [255, 230, 170], pulse);
     if (hp === 1 && c.fight) { const t = performance.now() / 1000, beat = .5 + .5 * Math.sin(t * 7), ring = (t * 1.4) % 1; glow(dx, HCk, 30 + 8 * beat, [255, 214, 120], .55 + .35 * beat); ctx.beginPath(); ctx.arc(dx, HCk, 13 + 12 * ring, 0, TAU); ctx.strokeStyle = css([255, 226, 150], .85 * (1 - ring)); ctx.lineWidth = 2; ctx.stroke(); }      // one heart left: the drinks call out
-    drawItem(id, dx, HCk, 9); if (!bag.open) hudDrink.push([dx, HCk, k]); }
+    drawItem(id, dx, HCk, 9); if (!bag.open) hudDrink.push([dx, HCk, k]);
+    if (bag.open) { const wa = bag.wornAt && bag.wornAt.k === k ? clamp((last - bag.wornAt.t - 260) / 320) : 1, sc2 = wa * (1 + .45 * Math.sin(wa * Math.PI)), qx = dx + 10, qy = HCk + 10;      /* worn: the same tick as the gear tiles, on the well's bottom-right rim (MELO 2026-11-28) */
+      if (sc2 > .01) { ctx.save(); ctx.translate(qx, qy); ctx.scale(sc2, sc2); ctx.translate(-qx, -qy); if (wa < 1) glow(qx, qy, 16, [255, 236, 190], 1 - wa); ctx.fillStyle = css(bagLook().badge); ctx.beginPath(); ctx.arc(qx, qy, 7, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(qx - 3.2, qy + .2); ctx.lineTo(qx - .9, qy + 2.5); ctx.lineTo(qx + 3.4, qy - 2.4); ctx.strokeStyle = css(bagLook().badgeInk); ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); } } }
   if (c.heal != null && c.healAt && c.heal < RING_T) { const u = c.heal / RING_T, v = 1 - (1 - u) * (1 - u); ctx.beginPath(); ctx.arc(c.healAt[0], c.healAt[1], 10 + 26 * v, 0, TAU); ctx.strokeStyle = css([255, 210, 100], 1 - u); ctx.lineWidth = 3 * (1 - u) + 1; ctx.stroke(); }      // the tapped cup sends out one yellow ring
   if (c.inv > 0) { ctx.beginPath(); ctx.arc(x, 73, 11, -Math.PI / 2, -Math.PI / 2 + TAU * c.inv / 5); ctx.strokeStyle = css([255, 214, 120], .95); ctx.lineWidth = 2.5; ctx.stroke(); }      // the drink's five seconds, running down
 }
@@ -2398,7 +2401,7 @@ function drawItem0(id, x, y, r) {
     if (cof) { const [lm, rm] = edge(lv + .2); poly([ll, rl, rm, lm], [246, 238, 222], .95); }      // a coconut latte: a band of creamy coconut milk over the coffee
     for (const [dx, dy] of [[-.2, .22], [.14, .12], [-.02, .42], [.2, .5]]) { ctx.save(); ctx.translate(x + dx * k, y + dy * k - k * .25); ctx.rotate(dx * 2); ctx.fillStyle = css([236, 246, 255], .6); rrect(-k * .11, -k * .11, k * .22, k * .22, k * .05); ctx.fill(); ctx.restore(); }      // ice
     ctx.beginPath(); ctx.moveTo(l0[0], l0[1]); ctx.lineTo(l1[0], l1[1]); ctx.lineTo(r1[0], r1[1]); ctx.lineTo(r0[0], r0[1]); ctx.strokeStyle = css([255, 255, 255], .85); ctx.lineWidth = Math.max(1, k * .07); ctx.lineJoin = 'round'; ctx.stroke();
-    if (cof) { line([[x + k * .1, top - k * .05], [x + k * .26, top - k * .55]], [96, 170, 120], Math.max(1, k * .09)); line([[l0[0] - k * .04, top], [r0[0] + k * .04, top]], [255, 255, 255], Math.max(1.2, k * .1), .95); }      // a flat lid, just a line, and a straw through it
+    if (cof) { line([[x + k * .1, top - k * .05], [x + k * .21, top - k * .4]], [96, 170, 120], Math.max(1, k * .09)); line([[l0[0] - k * .04, top], [r0[0] + k * .04, top]], [255, 255, 255], Math.max(1.2, k * .1), .95); }      // a flat lid, just a line, and a straw through it
     return; }
 
   if (id === 'guard') drawGuard(x, y, r);
@@ -3564,7 +3567,7 @@ function drawAlch(t) {
     const tc = P(2.0, 1.95, .66); AHIT.table = [tc[0], tc[1], s * .8]; } });
   if (alc.path.length) { const c = alc.path[alc.path.length - 1], p = P(c[0] + .5, c[1] + .5); ell(p[0], p[1], s * .3, s * .15, [255, 240, 200], .35); }
   groundObjs('alch', objs, (x, y) => P(x, y), K, [alc.x, alc.y]);
-  objs.push({ k: alc.x + alc.y, d: () => { const op = P(alc.x, alc.y), hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * .08 : 0; fig(op[0], op[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: tn([220, 80, 80]), body: tn(WHITE), head: tn(SKIN) }); alc.at = [op[0], op[1] - K * .8]; alc.foot = [op[0], op[1], K]; alc.cAt = [op[0], op[1] - K * 1.5]; if (bag.open) drawWorn(op[0], op[1], K); } });
+  objs.push({ k: alc.x + alc.y, d: () => { const op = P(alc.x, alc.y), hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * .08 : 0; fig(op[0], op[1] - hop, K, { kind: 'chef', floor: floorOf(v, [[0, 0, N, N, 0]]), apron: tn([220, 80, 80]), body: tn(WHITE), head: tn(SKIN) }); alc.at = [op[0], op[1] - K * .8]; alc.foot = [op[0], op[1], K]; alc.cAt = [op[0], op[1] - K * 1.5]; if (bag.open) { drawKit(op[0], op[1] - hop, K); drawWorn(op[0], op[1], K); } } });      /* the weapon in his hand too, as in the coffee house (MELO 2026-11-28) */
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   { const mp = P(2.95, 1.05, .4), g = ctx.createRadialGradient(mp[0], mp[1], s * .35, mp[0], mp[1], s * (2.6 + .3 * roar)); g.addColorStop(0, 'rgba(16,10,24,0)'); g.addColorStop(1, 'rgba(16,10,24,.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);      // the room is dim; only round the furnace is it bright
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(mp[0], mp[1], s * (1.2 + .4 * roar), FIRE, .3 + .15 * fl); ctx.restore(); }
