@@ -730,34 +730,34 @@ function freeSpot(w, h, px, py, keep, x0, y0, x1, y1, down = 1) {      /* down: 
   let got = null, bd = 1e9; for (let y = y0; y <= y1; y += 6) for (let x = x0; x <= x1 + 5; x += 6) { const xx = Math.min(x, x1), d = Math.hypot(xx - px, (y - py) * (y > py ? down : 1)); if (d < bd && !keep.some(k => xx < k[2] && xx + w > k[0] && y < k[3] && y + h > k[1])) { bd = d; got = [xx, y]; } }
   return got; }
 const SHIPR = .15, SHIP_DROP = 1.4, SHIP_UP = 3, SHIP_LIFT = .16; let LIDA = 1.9;      // how far the lid opens, in radians      // how far round the box a thing let go of still goes into it, in box radii; above the box it reaches SHIP_UP times as far (MELO 2026-11-19: the old zone, drawn out upward), below it down to the near edge of the round table top (MELO 2026-11-19)
-function drawShipBox(v, sx, sy, z0) {
+function drawShipBox(v, sx, sy, z0, opt = {}) {      // opt.k: its size; opt.rt: turned to face right (its coin on its right side, its lid hinged at its left)
   let lift = 0; const v0 = v; v = Object.create(v0); v.P = (x, y, z = 0) => v0.P(x, y, z + z0 + lift);      // drawn as if on the ground, lifted onto the table top (and, open, up off it)
-  let P = null; const r = SHIPR, H0 = .24, carry = bag.open && bag.sell && bag.drag && bag.drag.moved, op = shipLid = lerp(shipLid, bag.open && bag.sell ? 1 : 0, .2), up = shipRise = lerp(shipRise, (bag.open && bag.sell) || (mode === 'bar' && bar.boxWait) ? 1 : 0, .2),      /* it rises as it first speaks, still shut, and opens up there on the next tap (MELO 2026-11-19) */      // open only while selling (MELO 2026-11-18)
+  let P = null; const K1 = opt.k || 1, r = SHIPR * K1, H0 = .24 * K1, carry = bag.open && bag.sell && bag.drag && bag.drag.moved, op = shipLid = lerp(shipLid, bag.open && bag.sell ? 1 : 0, .2), up = shipRise = lerp(shipRise, (bag.open && bag.sell) || (mode === 'stall' && SHIP.wait) ? 1 : 0, .2),      /* it rises as it first speaks, still shut, and opens up there on the next tap (MELO 2026-11-19) */      // open only while selling (MELO 2026-11-18)
     jt = clamp(1 - (performance.now() - (bag.shipT || -1e9)) / 350);
   { const e = ease(up); if (e > .01) { lift = e * (SHIP_LIFT + .025 * Math.sin(last / 1000 * 2.4));      // open: it rises off the table and hangs there, bobbing (MELO 2026-11-19)
-    const k = 1 - .35 * (lift / (SHIP_LIFT + .025)), pts = []; for (let i = 0; i < 20; i++) { const a = i * TAU / 20; pts.push(v0.P(sx + Math.cos(a) * SHIPR * 1.2 * k, sy + Math.sin(a) * SHIPR * 1.2 * k, z0 + .002)); }
+    const k = 1 - .35 * (lift / (SHIP_LIFT + .025)), pts = []; for (let i = 0; i < 20; i++) { const a = i * TAU / 20; pts.push(v0.P(sx + Math.cos(a) * r * 1.2 * k, sy + Math.sin(a) * r * 1.2 * k, z0 + .002)); }
     poly(pts, [40, 24, 30], .28 * e); } }      // its shadow left on the table, smaller the higher it is
   const hot = shipHot = lerp(shipHot, carry && sellable(bag.drag.id) ? (bag.drag.over === 'ship' ? 1 : .15) : 0, .3),      // something you can sell in your hand: the box already glows; held over it, it lights right up (MELO 2026-11-18)
     lg = (c, k = 1) => mix(c, [255, 226, 160], .5 * hot * k);      // a thing held over it: the box lights right up (MELO 2026-11-18)
   if (hot > .01) { const g = v.P(sx, sy, .2), gr = v.s * (.8 + .9 * hot);      /* the glow drawn out upward as the drop zone is: its top half stretched SHIP_UP times (MELO 2026-11-19) */
     for (const up of [1, 0]) { ctx.save(); ctx.beginPath(); ctx.rect(g[0] - gr - 1, up ? g[1] - gr * SHIP_UP - 1 : g[1], gr * 2 + 2, up ? gr * SHIP_UP + 1 : gr + 1); ctx.clip(); if (up) { ctx.translate(0, g[1]); ctx.scale(1, SHIP_UP); ctx.translate(0, -g[1]); } glow(g[0], g[1], gr, [255, 230, 160], hot); ctx.restore(); } }
   if (jt > 0) { v = Object.create(v); const P1 = v.P; v.P = (x, y, z = 0) => { const q = P1(x, y, z); return [q[0] + Math.sin(jt * 30) * jt * v0.s * .03, q[1]]; }; }
-  P = v.P.bind(v);
+  P = v.P.bind(v); if (opt.rt) { const P0 = P; P = (x, y, z) => P0(sx + y - sy, sy + x - sx, z); }      // turned: its sides swapped across the diagonal
   const BOX = [108, 66, 46];      // a dark walnut, to stand clear of the room behind (MELO 2026-11-18)
   v.box(sx - r, sy - r, 0, r * 2, r * 2, H0, lg(BOX));
-  for (const z of [.08, .16]) { poly([P(sx - r, sy + r, z), P(sx + r, sy + r, z), P(sx + r, sy + r, z + .012), P(sx - r, sy + r, z + .012)], tint([70, 42, 32])); poly([P(sx + r, sy - r, z), P(sx + r, sy + r, z), P(sx + r, sy + r, z + .012), P(sx + r, sy - r, z + .012)], tint([58, 36, 28])); }      // the gaps between its boards
-  { const q = P(sx, sy + r, .12); drawCoin(q[0], q[1], v.s * .045, .55); }      // a coin painted on its side, the one facing the room
+  for (const z of [.08 * K1, .16 * K1]) { poly([P(sx - r, sy + r, z), P(sx + r, sy + r, z), P(sx + r, sy + r, z + .012), P(sx - r, sy + r, z + .012)], tint([70, 42, 32])); poly([P(sx + r, sy - r, z), P(sx + r, sy + r, z), P(sx + r, sy + r, z + .012), P(sx + r, sy - r, z + .012)], tint([58, 36, 28])); }      // the gaps between its boards
+  { const q = P(sx, sy + r, .12 * K1); drawCoin(q[0], q[1], v.s * .045 * K1, .55); }      // a coin painted on its side, the one facing the room
   const a = op * LIDA, TH = .022, L = r * 2, lid = (u, w, h = 0) => P(sx - r + u * L, sy - r + w * L * Math.cos(a) - h * Math.sin(a), H0 + w * L * Math.sin(a) + h * Math.cos(a));      // the lid: a thin slab, flush with the box's walls (MELO 2026-11-18; thinner and no overhang, MELO 2026-11-19), hinged along its back side; the box turned a quarter clockwise (MELO 2026-11-18)
   if (op > .02) poly([P(sx - r + .02, sy - r + .02, H0), P(sx + r - .02, sy - r + .02, H0), P(sx + r - .02, sy + r - .02, H0), P(sx - r + .02, sy + r - .02, H0)], lg(tint([40, 26, 24]), 1.4));
-  const [lt, ll, lr] = v.sh(lg([116, 74, 52])), face = h => poly([lid(0, 0, h), lid(1, 0, h), lid(1, 1, h), lid(0, 1, h)], h ? lt : ll), back = (() => { const o = lid(0, 0), u = lid(1, 0), w = lid(0, 1); return (u[0] - o[0]) * (w[1] - o[1]) - (u[1] - o[1]) * (w[0] - o[0]) < 0; })();      // the top turned away from us: worked out on the screen, not by the angle, so the underside shows as soon as it faces us
+  const [lt, ll0, lr0] = v.sh(lg([116, 74, 52])), ll = opt.rt ? lr0 : ll0, lr = opt.rt ? ll0 : lr0, face = h => poly([lid(0, 0, h), lid(1, 0, h), lid(1, 1, h), lid(0, 1, h)], h ? lt : ll), back = (() => { const o = lid(0, 0), u = lid(1, 0), w = lid(0, 1); return ((u[0] - o[0]) * (w[1] - o[1]) - (u[1] - o[1]) * (w[0] - o[0]) < 0) !== !!opt.rt; })();      // the top turned away from us: worked out on the screen, not by the angle, so the underside shows as soon as it faces us
   face(back ? TH : 0);      // the face turned away, first
   poly([lid(1, 0, 0), lid(1, 1, 0), lid(1, 1, TH), lid(1, 0, TH)], lr);      // its near edge
   poly([lid(0, 1, 0), lid(1, 1, 0), lid(1, 1, TH), lid(0, 1, TH)], back ? lr : ll);      // its free edge
   face(back ? 0 : TH);
-  const c = P(sx, sy, .15); let low = c[1]; for (let i = 0; i < 24; i++) low = Math.max(low, v0.P(.5 + .36 * Math.cos(i * TAU / 24), .5 + .36 * Math.sin(i * TAU / 24), z0)[1]); BARHIT.ship = [c[0], c[1], v.s * .4, low - c[1] + 6]; BARHIT.shipSay = v0.P(.5, .5, z0 + .15 + SHIP_LIFT);      /* where its words hang: over where it floats, not bobbing with it */      /* the 4th: how far down to the table top's near edge */
+  const c = P(sx, sy, .15 * K1); let low = c[1]; for (let i = 0; i < 24; i++) low = Math.max(low, v0.P(sx + r * 1.15 * Math.cos(i * TAU / 24), sy + r * 1.15 * Math.sin(i * TAU / 24), z0)[1]); SHIPHIT = [c[0], c[1], v.s * .4 * K1, low - c[1] + 6]; SHIPSAY = v0.P(sx, sy, z0 + .15 * K1 + SHIP_LIFT);      /* where its words hang: over where it floats, not bobbing with it */      /* the 4th: how far down to the table top's near edge */
   if (hot > .01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(c[0], c[1] - v.s * .1, v.s * .9, [255, 214, 140], .9 * hot); ctx.restore(); }      // and a bright bloom over it
 }
-let shipHot = 0;
+let shipHot = 0, SHIPHIT = null, SHIPSAY = null; const SHIP = { say: '', sayT: 0, wait: false }, SHIPXY = [.42, 3.5], SHIPK = 1.5;      // the selling box: on the ramen shop's floor in its far corner by the steps, its coin to the right (MELO 2026-11-28; was on the coffee house's little table)
 let shipLid = 0, shipRise = 0;
 function drawHouse(v, t) {      // the ramen shop from outside: cream walls, a red spire with a chimney, a lit doorway under three red door-cloths, an arched window in the gable end
   const x0 = -4.92, y0 = 1.4, w = 1.5, x1 = x0 + w, y1 = y0 + w, ym = y0 + w / 2, h = 1.42, SP = 1.5, ov = .16, cx = x0 + 1.13, cy = ym - .4, P = v.P.bind(v);
@@ -805,7 +805,7 @@ function barGo(cell, pending) { const p = (function () { const from = cellOf(bar
 function barArrive() { const p = bar.pending; bar.pending = null;
   if (p === 'exit') return leaveBar();
   if (p === 'slot') return slotPull();
-  if (p && p.cup) { p.cup.full = false; chime(72, 0, .08); chime(67, .15, .06); } }      // drunk up: an empty cup is left on the counter
+  if (p && p.cup) { p.cup.full = false; chime(72, 0, .08); chime(67, .15, .06); barSip(); } }      // drunk up: an empty cup is left on the counter
 function barCat(dt) {      // the cat: now padding about the floor, now sitting down for a while
   const c = bar.cat; if (!c) return; c.t += dt; if (c.meowT > 0) c.meowT -= dt;
   if (c.sit > 0) { c.sit -= dt; return; }
@@ -813,7 +813,7 @@ function barCat(dt) {      // the cat: now padding about the floor, now sitting 
   if (d < .05) { if (Math.random() < .5) c.sit = rnd(3, 7); c.tx = rnd(.3, 2.6); c.ty = rnd(.4, 3.6); if (Math.abs(c.tx - 2.5) < .5 && Math.abs(c.ty - bar.whoAt - .5) < .6) c.tx = 1; if (c.tx < 1.2 && c.ty < 1.2) c.ty = rnd(1.5, 3.6); return; }      // clear of the table by the door; the far-left corner, where the claw machine stood, is the cat's own now (MELO 2026-11-27)
   const st = Math.min(d, .55 * dt); c.x += dx / d * st; c.y += dy / d * st; c.face = Math.sign(dx - dy) || c.face; c.depth = Math.sign(dx + dy); }      // face: which way it heads across the screen
 function barBump() { const c = bar.cat; if (!c) return; const dx = c.x - bar.x, dy = c.y - bar.y, d = Math.hypot(dx, dy), R = .45; if (d < R) { const k = d > .001 ? (R - d) / d : 1; c.x += dx * k * .6; c.y += dy * k * .6; bar.x -= dx * k * .4; bar.y -= dy * k * .4; c.x = clamp(c.x, .2, 2.8); c.y = clamp(c.y, .2, 3.8); if (c.x < 1.1 && c.y < 1.1) c.y = 1.1; if (c.x < 1.1 && c.y > 2.9) c.y = 2.9; if (c.sit <= 0) { c.tx = c.x; c.ty = c.y; } } }      // the cat and the chef bump rather than pass through each other
-function updateBar(dt) {   const had = bar.path.length; if (walk(bar, dt, 3)) chime(pick([62, 65, 69]) + 12, 0, .03, .5); if (had && !bar.path.length && bar.pending != null) barArrive(); for (const k of ['whoSayT', 'keepSayT', 'boxSayT', 'mySayT']) if (bar[k] > 0) bar[k] -= dt; barCat(dt); barBump(); slotTick(dt);
+function updateBar(dt) {   const had = bar.path.length; if (walk(bar, dt, 3)) chime(pick([62, 65, 69]) + 12, 0, .03, .5); if (had && !bar.path.length && bar.pending != null) barArrive(); for (const k of ['whoSayT', 'keepSayT', 'mySayT']) if (bar[k] > 0) bar[k] -= dt; barCat(dt); barBump(); slotTick(dt);
   { const c = bar.cat; if (c && c.eat >= 0) { const e0 = c.eat; c.eat += dt; if (e0 < .7 && c.eat >= .7) { sfx(300, .1, .1, 'sine'); sfx(240, .16, .08, 'sine', .08); } if (c.eat > 1.05) c.eat = undefined; c.sit = Math.max(c.sit, .5); } } }      /* eating: held in the mouth, then a gulp */
 function enterBar() { mode = 'bar'; $('zoom').style.display = 'none'; fade = 1; if (save.coffeeTaken != null) bar.taken = save.coffeeTaken;      // the day the iced coffee was taken is kept in the save: gone for the rest of that day, even after the game is closed and opened again (MELO 2026-11-15)
   Object.assign(bar, { x: .5, y: 1.5, path: [], pending: null, cups: [], who: pick(['sailor', 'drunk']), whoAt: 0,      // the other customer always stands at the right end of the counter, by the machine and the bottles
@@ -918,16 +918,14 @@ function drawSlot(v, s, t) {      // the gift machine: a small red cabinet again
 }
 function cafeTap(x, y) {
   const hit = k => { const h = BARHIT[k]; return h && Math.hypot(x - h[0], y - h[1]) < h[2]; };
-  if (bar.boxWait && bar.boxSayT > 0) { bar.boxWait = false; if (!bag.open) { bag.open = bag.sell = true; bag.sel = bag.selAt = null; bag.drag = null; bagStop(); } bar.boxSayT = Math.min(bar.boxSayT, .25); chime(71, 0, .1); return; }      // the box has spoken: the next tap, anywhere, opens it and the backpack, as a line of dialogue is moved on (MELO 2026-11-19), and its words fade
   if (hit('exit')) return barGo([0, 1], 'exit');
   if (hit('take')) { const per = Math.floor(G.t / HALF), id = 'coffee';      // the iced coffee on the little table: yours to take, once each day
-    scAch('iced_coffee'); bar.taken = save.coffeeTaken = per; save.cards[id] = cardN(id) + 1; save[id] = true; if (!save.equip.drink || !have(save.equip.drink)) save.equip.drink = id; saveNow(); { const h = BARHIT.take;      /* no glow on the backpack button: a drink is nothing rare (MELO 2026-11-18) */ if (h) flyers.push({ id, a: [h[0], h[1]], to: () => chefPt || [h[0], h[1]], t: 0, d: .6, delay: 0, r: 14, arc: 40 }); }      // the cup flies over to the chef (MELO 2026-11-18)
+    scAch('iced_coffee'); bar.taken = save.coffeeTaken = per; save.cards[id] = cardN(id) + 1; save[id] = true; autoEquip(id); saveNow(); { const h = BARHIT.take;      /* no glow on the backpack button: a drink is nothing rare (MELO 2026-11-18) */ if (h) flyers.push({ id, a: [h[0], h[1]], to: () => chefPt || [h[0], h[1]], t: 0, d: .6, delay: 0, r: 14, arc: 40 }); }      // the cup flies over to the chef (MELO 2026-11-18)
     bar.mySay = S().takeCoffee; bar.mySayT = 3; chime(84, 0, .1); chime(91, .1, .1); return; }
       // the slot machine: walk up to it, then a coin goes in
-  if (hit('ship')) { if (!bag.open) { bar.boxSay = S().boxHi; bar.boxSayT = 999; bar.boxWait = true; }      /* a tap: the box says what it is for and waits; the next tap opens it (MELO 2026-11-19) */ chime(64, 0, .1); chime(71, .1, .1); return; }      // the box opens the backpack, as its button does: in the coffee house the backpack is always the selling one (MELO 2026-11-18)      // the shipping box on the little table: things you can spare are sold here, dragged out of the backpack onto it (MELO 2026-11-18)
   if (hit('table')) { bar.wobTable = performance.now(); return; }      // the bare table rocks, silently
   if (hit('cat')) { const c = bar.cat; c.meowT = 1.6; c.sit = Math.max(c.sit, 2.5); sfx(760, .12, .12, 'triangle'); sfx(980, .2, .1, 'triangle', .08); sfx(700, .22, .07, 'triangle', .22); return; }      // stroking the cat: a meow
-  for (const cp of bar.cups) if (hit('cup' + bar.cups.indexOf(cp))) { if (cp.full) { cp.full = false; chime(72, 0, .08); chime(67, .15, .06); } else cp.wob = performance.now(); return; }      // a full cup is drunk; an empty one just rattles, silently      // drunk up from wherever you stand: an empty cup is left on the counter
+  for (const cp of bar.cups) if (hit('cup' + bar.cups.indexOf(cp))) { if (cp.full) { cp.full = false; chime(72, 0, .08); chime(67, .15, .06); barSip(); } else cp.wob = performance.now(); return; }      // a full cup is drunk; an empty one just rattles, silently      // drunk up from wherever you stand: an empty cup is left on the counter
   if (hit('top')) { bar.wobTop = performance.now(); return; }
   if ((BARHIT.shelf || []).some(h => Math.hypot(x - h[0], y - h[1]) < h[2])) { bar.wobShelf = performance.now(); return; }
   if (hit('keeper')) { const night = G.n > .5;      // the server says nothing: a tap brings a drink, unless you have one in front of you already
@@ -1013,7 +1011,7 @@ function drawBar(t) {
       c.mouth = [hx + f * k * .06, hy + k * .13]; c.hold = [c.mouth[0] + f * k * .1, c.mouth[1]]; c.fishR = k * .26; if (E >= 0 && E < .7) drawFish(c.hold[0], c.hold[1], c.fishR);      /* held in its mouth, then gone in one gulp */
       BARHIT.cat = [q[0], q[1] - k * .4, s * .45]; c.at = [hx, hy]; } }); }
   { const per = Math.floor(G.t / HALF), up = per % 2 === 0 && bar.taken !== per, jt = jig('wobTable', 0); { const tq = P(.5, .5, .5); BARHIT.table = [tq[0], tq[1], s * .5]; }      // a little round table by the door, bare: a tap just rocks it (the iced coffee to take away stands at the left end of the counter, below)
-    objs.push({ k: 1.05, d: () => { footRound(v, .5, .5, 0, .16); v.disc(.5, .5, 0, .16, .04, [96, 66, 54]); v.box(.46 + jt, .46, .04, .08, .08, .62, [110, 76, 60]); v.disc(.5 + jt, .5, .66, .36, .06, [176, 124, 90]); drawShipBox(v, .5 + jt, .5, .72);
+    objs.push({ k: 1.05, d: () => { footRound(v, .5, .5, 0, .16); v.disc(.5, .5, 0, .16, .04, [96, 66, 54]); v.box(.46 + jt, .46, .04, .08, .08, .62, [110, 76, 60]); v.disc(.5 + jt, .5, .66, .36, .06, [176, 124, 90]);
     } }); }
   // you
   if (storyHook) storyHook(v, objs, K, t, 'bar');      // the story's people, when the coffee house is the stage
@@ -1027,8 +1025,7 @@ function drawBar(t) {
   roomLift(v, N, N, Hh, -.34, LIFT.bar * (1 - nn));
   const fs = clamp(s * .3, 12.5, 15), mw = Math.min(W * .62, 250);
   if (bar.keepSayT > 0 && bar.keeperAt) sayBubble(bar.keeperAt[0], bar.keeperAt[1] - K * 1.75, bar.keepSay, fs, clamp(bar.keepSayT * 2), mw);
-  if (bar.boxSayT > 0 && BARHIT.ship) { const sb = BARHIT.ship, q = BARHIT.shipSay || sb; sayBubble(q[0], q[1] - sb[2] * 2.2, bar.boxSay, fs, clamp(bar.boxSayT * 2), mw); }      // the shipping box speaks for itself while you sell (MELO 2026-11-18)
-  if (bar.mySayT > 0 && bar.at) { const sh = BARHIT.ship, av = (bag.open && sh ? [[sh[0] - sh[2] * 1.1, sh[1] - sh[2] * 1.6, sh[0] + sh[2] * 1.1, sh[1] + sh[3] - 6]] : []).concat(chefAvoid(bar.at[0], bar.at[1], K)); sayBubble(bar.at[0], bar.at[1] - K * 1.75, bar.mySay, fs, clamp(bar.mySayT * 2), mw, av); }      // with the backpack open, whatever the chef says keeps clear of the box, the backpack and its gear; with the skill tree open, of the tree (MELO 2026-11-22)
+  if (bar.mySayT > 0 && bar.at) { const sh = null, av = (bag.open && sh ? [[sh[0] - sh[2] * 1.1, sh[1] - sh[2] * 1.6, sh[0] + sh[2] * 1.1, sh[1] + sh[3] - 6]] : []).concat(chefAvoid(bar.at[0], bar.at[1], K)); sayBubble(bar.at[0], bar.at[1] - K * 1.75, bar.mySay, fs, clamp(bar.mySayT * 2), mw, av); }      // with the backpack open, whatever the chef says keeps clear of the box, the backpack and its gear; with the skill tree open, of the tree (MELO 2026-11-22)
   if (bar.whoSayT > 0 && bar.whoAtP) sayBubble(bar.whoAtP[0], bar.whoAtP[1] - K * 1.75, bar.whoSay, fs, clamp(bar.whoSayT * 2), mw);
   if (bar.cat && bar.cat.meowT > 0 && bar.cat.at) sayBubble(bar.cat.at[0], bar.cat.at[1] - s * .3, S().meow, fs, clamp(bar.cat.meowT * 2), mw);
   TK = 0;
@@ -1332,6 +1329,7 @@ function shopBlocked(x, y) {
   if (x > PREP0 - SM / 2 + 1e-9 && y > PREP_Y0 - SM && y < PREP_Y1 + SM) return true;                // prep table
   if (x > LEGX0 - SM && y > LEG_Y0 - SM && y < PREP_Y1 + SM) return true;      // its short arm
   if (Math.hypot(x - BIN[0], y - BIN[1]) < .26 + SM) return true;               // bin
+  if (Math.abs(x - SHIPXY[0]) < SHIPR * SHIPK + SM && Math.abs(y - SHIPXY[1]) < SHIPR * SHIPK + SM) return true;      // the selling box
   return false;
 }
 const sgFree = (i, j) => i >= 0 && j >= 0 && i < SGX && j < SGY && !shopBlocked(i * SG, j * SG);
@@ -1365,6 +1363,8 @@ function stallPick(x, y) {
   return best;
 }
 function stallTap(x, y) {
+  if (SHIP.wait && SHIP.sayT > 0) { SHIP.wait = false; if (!bag.open) { bag.open = bag.sell = true; bag.sel = bag.selAt = null; bag.drag = null; bagStop(); } SHIP.sayT = Math.min(SHIP.sayT, .25); chime(71, 0, .1); return; }      // the box has spoken: the next tap, anywhere, opens it and the backpack, and its words fade (MELO 2026-11-19)
+  { const h = SHIPHIT; if (h && Math.abs(x - h[0]) < h[2] * 1.1 && y > h[1] - h[2] * 1.4 && y < h[1] + h[3]) { if (!bag.open) { SHIP.say = S().boxHi; SHIP.sayT = 999; SHIP.wait = true; } chime(64, 0, .1); chime(71, .1, .1); return; } }      // a tap on the box: it says what it is for and waits; the next tap opens it
   for (let i = 0; i < 3; i++) { const c = stall.coins[i]; if (c && c.at && Math.hypot(x - c.at[0], y - c.at[1]) < c.at[2]) { stall.coins[i] = null; addCoins(c.n || 1, [c.at[0], c.at[1]]); chime(84, 0, .1); chime(91, .07, .08); return; } }      // a coin over the board: a tap takes it, wherever you stand
   const best = stallPick(x, y);
   if (!best) {      // nothing there to use: a tap on the floor just walks the owner over, as outdoors
@@ -1401,12 +1401,12 @@ function dump() {
 }
 function enterStall() {
   mode = 'stall'; $('leave').style.display = 'block'; $('zoom').style.display = 'none'; $('enter').style.display = 'none';
-  setHold(null); stall.pend = null; stall.leaving = false; Object.assign(stall.owner, { x: SHOP_DOOR[0], y: SHOP_DOOR[1], tx: 2.4, ty: 1.2, ptx: null, path: null }); stall.spawn = 3; stall.toldWalk = false; stall.done = false; stall.sinceSelf = 0; stall.myBowl = null; stall.eatT = 0; fade = 1; chime(67, 0, .16); chime(74, .1, .16); chime(79, .2, .16); refreshUI();
+  setHold(null); stall.pend = null; stall.leaving = false; Object.assign(stall.owner, { x: SHOP_DOOR[0], y: SHOP_DOOR[1], tx: 2.4, ty: 1.2, ptx: null, path: null }); stall.spawn = 3; stall.toldWalk = false; stall.done = false; stall.sinceSelf = 0; stall.myBowl = null; stall.eatT = 0; SHIP.wait = false; SHIP.sayT = 0; fade = 1; chime(67, 0, .16); chime(74, .1, .16); chime(79, .2, .16); refreshUI();
 }
 function leaveStall() {
   $('leave').classList.remove('hint');
   mode = 'world'; $('leave').style.display = 'none'; $('zoom').style.display = 'none';
-  stall.seats = [null, null, null]; stall.pot = 'empty'; setHold(null); stall.bowl = emptyBowl(); stall.bowlAnim = {}; stall.ownSayT = 0;
+  stall.seats = [null, null, null]; stall.pot = 'empty'; setHold(null); stall.bowl = emptyBowl(); stall.bowlAnim = {}; stall.ownSayT = 0; SHIP.wait = false; SHIP.sayT = 0; SHIPHIT = null;
   player.x = DOOR[0] + .5; player.y = DOOR[1] + .5; player.path = []; fade = 1; worldHint = 0; chime(74, 0, .14); chime(67, .12, .14);
 }
 function updateStall(dt) {
@@ -1422,7 +1422,7 @@ function updateStall(dt) {
     if (s.pend && !(o.path && o.path.length)) { const p = s.pend; s.pend = null; if (p === 'dump') dump(); else if (p === 'bar') barTap(); else if (p.startsWith('serve')) serve(+p[5]); else if (p === 'board' && !s.hold) { s.board = true; s.needSettle = true; s.tip = null; s.drag = null; chime(62, 0, .14, 1); chime(69, .08, .1, 1); } } }
   if (s.sinceSelf < 3 && !s.myBowl && !s.done && s.seats.every(c => !c) && (s.spawn -= dt) < 0) { spawnCustomer(); s.spawn = 1.4; refreshUI(); }      // one customer at a time: the next comes in only after the last has gone
   if (s.hungryDue && s.seats.every(c => !c)) { s.hungryDue = false; if (!s.myBowl && !s.done) { s.ownSay = S().hungry; s.ownSayT = 4; } }      // "time to make one for myself" only once the third customer has eaten and gone (MELO 2026-11-16; was said the moment the third bowl was served)
-  if (s.ownSayT > 0) s.ownSayT -= dt;
+  if (s.ownSayT > 0) s.ownSayT -= dt; if (SHIP.sayT > 0) SHIP.sayT -= dt;
   if (s.eatT > 0) { s.eatT -= dt; if (s.eatT <= 0) { s.myBowl = null; s.done = true; if (!sayWalk()) { s.ownSay = pick(S().yum); s.ownSayT = 3; } } }      // your own bowl finished: three times in ten, nothing is said and a prophecy mark appears where the bowl stood
   s.seats.forEach((c, i) => {
     if (!c) return; c.t += dt;
@@ -1596,7 +1596,8 @@ function drawStall(t) {
     else if (hd === 'bowl') { const bx = hp[0] - s * .12, by = hp[1] + s * .08; bowlTopMini(bx, by, s * .3 * 1.2247, st.bowl);
       if (st.bowl.soup) for (let i = 0; i < 3; i++) { const ph = (t * .45 + i / 3) % 1; circ(bx + Math.sin(t * 1.3 + i * 2) * s * .1, by - s * (.12 + .75 * ph), s * (.06 + .1 * ph), [255, 252, 248], .55 * (1 - ph)); } }      // a bowl with soup in it steams in his hands too, as it does on the counter
   };
-  const ow = st.owner, inFront = ow.y > PREP_Y1, binFirst = inFront && ow.x + ow.y > BIN[0] + BIN[1]; if (!inFront) drawOwner();      // in front of the prep table whenever past the plane of its front face (y PREP_Y1), beside its left end too; in front of the bin when deeper into the room than it
+  const ow = st.owner, inFront = ow.y > PREP_Y1, binFirst = inFront && ow.x + ow.y > BIN[0] + BIN[1], boxBack = ow.x + ow.y > SHIPXY[0] + SHIPXY[1], box = () => { footRound(v, SHIPXY[0], SHIPXY[1], 0, SHIPR * SHIPK * 1.2); drawShipBox(v, SHIPXY[0], SHIPXY[1], 0, { k: SHIPK, rt: true }); };      // the selling box, on the floor: before the chef when he stands nearer the camera than it
+  if (boxBack) box(); if (!inFront) drawOwner();      // in front of the prep table whenever past the plane of its front face (y PREP_Y1), beside its left end too; in front of the bin when deeper into the room than it
   // prep table: the bowl and the three toppings in a row, the gaps between them even and the beef clear of the table's end (MELO 2026-11-14); no hint ring reaches the next thing along
   woodBox(LEGX0, LEG_Y0, 0, X - LEGX0, PREP_Y0 - LEG_Y0, PREP_H);      // the L's short arm, back toward the serving board: behind the long arm, after the chef when the chef is in the lane beside it
   woodBox(PREP0, PREP_Y0, 0, X - PREP0, PREP_Y1 - PREP_Y0, PREP_H);      // solid (MELO 2026-11-14: an open stand was tried)
@@ -1615,6 +1616,7 @@ function drawStall(t) {
   hit('bin', BIN[0], BIN[1], .35, .42); footRound(v, BIN[0], BIN[1], 0, .26); ctx.save(); ctx.translate(wob('bin'), 0); v.disc(BIN[0], BIN[1], 0, .26, .55, [120, 132, 150]); v.disc(BIN[0], BIN[1], .55, .21, 0, [50, 44, 70]); ctx.restore();
   ring('bin');
   if (binFirst) drawOwner();
+  if (!boxBack) box();
   ctx = raw;      // the hint layer stops following the drawing here
   { const cv = shopLM.c, g = cv.getContext('2d'), m0 = ctx.getTransform(); for (const k of ['m0', 'm1', 'b']) if (!shopLM[k]) shopLM[k] = document.createElement('canvas');
     for (const c of [cv, shopLM.m0, shopLM.m1, shopLM.b]) if (c.width !== ctx.canvas.width || c.height !== ctx.canvas.height) { c.width = ctx.canvas.width; c.height = ctx.canvas.height; shopLM.key = null; }
@@ -1685,7 +1687,8 @@ function drawStall(t) {
     ctx.fillStyle = css([250, 246, 238], .96 * fadeA); rrect(bx, by, cw, bh, 10); ctx.fill();
     lines.forEach((l, k) => text(l, bx + cw / 2, by + 6 + lh * (k + .5), fs, [50, 36, 70], 1, 'center', true));
   }
-  if (st.ownSayT > 0) sayBubble(op[0], op[1] - s * 2.02, st.ownSay, clamp(W * .036, 12, 15), clamp(st.ownSayT * 2), Math.min(W * .62, 250));
+  if (SHIP.sayT > 0 && SHIPHIT) { const sb = SHIPHIT, q = SHIPSAY || sb; sayBubble(q[0], q[1] - sb[2] * 2.2, SHIP.say, clamp(W * .036, 12, 15), clamp(SHIP.sayT * 2), Math.min(W * .62, 250)); }      // the box speaks for itself
+  if (st.ownSayT > 0) { const sh = SHIPHIT, av = bag.open ? (sh ? [[sh[0] - sh[2] * 1.1, sh[1] - sh[2] * 1.6, sh[0] + sh[2] * 1.1, sh[1] + sh[3] - 6]] : []).concat(chefAvoid(op[0], op[1], K)) : undefined; sayBubble(op[0], op[1] - s * 2.02, st.ownSay, clamp(W * .036, 12, 15), clamp(st.ownSayT * 2), Math.min(W * .62, 250), av); }      // with the backpack open, clear of the box and the backpack
 }
 // "time for a walk": said once, as soon as your own bowl is eaten
 function sayWalk() { const s = stall; if (!s.done || s.toldWalk) return false; s.toldWalk = true; s.ownSay = S().full; s.ownSayT = 7; return true; }
@@ -1767,7 +1770,7 @@ function leaveTower() {
   hideChef = false; tw.view = null; mode = 'world'; $('leave').style.display = 'none'; $('zoom').style.display = 'none'; zoomTarget = 0; zoomOut = 0;
   player.x = TDOOR[0] + .5; player.y = TDOOR[1] + .5; player.path = []; player.enter = false; fade = 1; worldHint = 0; chime(74, 0, .14); chime(67, .12, .14);
 }
-function hushAll() { for (const n of npcs) n.sayT = 0; bar.keepSayT = bar.boxSayT = bar.mySayT = bar.whoSayT = 0; if (bar.cat) bar.cat.meowT = 0; lib.sayT = 0; tw.say = tw.msay = null; church.say = null; church.bannerT = 0; }      // a cutscene starts: whatever anyone was saying before it is cut off, so no old bubble hangs over it
+function hushAll() { for (const n of npcs) n.sayT = 0; bar.keepSayT = SHIP.sayT = bar.mySayT = bar.whoSayT = 0; if (bar.cat) bar.cat.meowT = 0; lib.sayT = 0; tw.say = tw.msay = null; church.say = null; church.bannerT = 0; }      // a cutscene starts: whatever anyone was saying before it is cut off, so no old bubble hangs over it
 function towerShow() {      // up to the top: by night one shooting star crosses the sky; by day there is simply the view
   const night = G.n > .5, R = []; for (let i = 0; i < 60; i++) R.push(Math.random());
   hushAll(); tw.view = { kind: night ? 'meteor' : 'day', night, t: 0, R, bt: night ? TVIEW : 1.2 };      /* bt: when the bell strikes; with no shooting star to wait for, almost at once (MELO 2026-11-21) */ hideChef = true; zoomTarget = 1; zoomOut = 1; fade = .55;      // a quick cut, not a slow fade
@@ -2022,7 +2025,7 @@ function drawGear(t) {      // what you wear (MELO 2026-11-19): four little squa
     capsule(ix - S2, iy - S2, 2 * S2, 2 * S2, cs * WELLR + pd * .7);      // a little square capsule of its own, its corners the tile's plus the gap between, so the gap is even all round (MELO 2026-11-19)
     const fits = dg && ITEMS[dg.id] === slotKind(k) && dg.from !== k; if (fits && !over) glow(ix, iy, cs * .9, [255, 236, 170], .45 + .15 * Math.sin(t * 6));      // a thing of its kind in your hand: its tile glows, to show where it goes
     glassWell(ix, iy, cs, cs, (over && ITEMS[dg.id] === slotKind(k)) || fits || (!!id && bag.selAt === k));
-    if (!id) { ctx.save(); ctx.globalAlpha *= .16; drawItem({ acc: 'ring', acc2: 'ring', weapon: 'knife', drink: 'coffee' }[k] || k, ix, iy, cs * .28); ctx.restore(); }      // empty: a faint picture of what goes there
+    if (!id) { ctx.save(); ctx.globalAlpha *= .16; drawItem({ acc: 'ring', acc2: 'ring', acc3: 'ring', weapon: 'knife' }[k] || k, ix, iy, cs * .28); ctx.restore(); }      // empty: a faint picture of what goes there
     if (id && !gearDrag(k)) { drawItem(id, ix, iy - Math.sin(t * 2 + n) * 1.2, cs * .3); qualRing(id, ix, iy, cs);
       const wa = bag.wornAt && bag.wornAt.k === k ? clamp((last - bag.wornAt.t - 260) / 320) : 1, sc2 = wa * (1 + .45 * Math.sin(wa * Math.PI));      // just put on: the tick waits a beat, then pops up, swelling past its size and settling (MELO 2026-11-19)
       const qx = ix + cs / 2 - 10, qy = iy + cs / 2 - 10;      /* wholly inside its tile, 3px in from its edges, so the capsule's padding stays even all round (MELO 2026-11-19) */ if (sc2 > .01) { ctx.save(); ctx.translate(qx, qy); ctx.scale(sc2, sc2); ctx.translate(-qx, -qy); if (wa < 1) glow(qx, qy, 16, [255, 236, 190], 1 - wa);
@@ -2033,19 +2036,71 @@ function drawGear(t) {      // what you wear (MELO 2026-11-19): four little squa
 }
 function drawHeld(x, y, K, hide1, hide2) {      // what the chef carries, drawn in his hands (x, y: his feet; K: his size). A blade in mid-stroke is not drawn: the arc of the cut stands for it.
   if (!armed()) return; const w = wpn(), sl = !!w.sleep, hx = x + K * .3, hy = y - K * .42, col = w.col || [226, 232, 244];
-  if (!hide1 && w.form) { const r = K * .33, rot = .12, hl = .42, gy = r * (.2 + hl), c = Math.cos(rot), sn = Math.sin(rot), X = hx + K * .04 + sn * gy, Y = hy - c * gy; if (w.form === 'sword') drawSword(X, Y, r, 1, rot, col, w.gem, hl); else (w.form === 'heavy' ? drawHeavy : drawFacet)(X, Y, r, 1, rot, hl); return; }      /* held as the kitchen knife is held */
+  if (w.form) { const r = K * .33, rot = .12, hl = .42, gy = r * (.2 + hl), c = Math.cos(rot), sn = Math.sin(rot), X = hx + K * .04 + sn * gy, Y = hy - c * gy;      /* held as the kitchen knife is held */
+    if (!hide1) drawW(w, X, Y, r, 1, rot, hl); if (w.twin && !hide2) { ctx.save(); ctx.translate(x - (X - x), Y); ctx.scale(-1, 1); drawW(w, 0, 0, r, 1, rot, hl); ctx.restore(); } return; }      /* a pair: the other in the other hand, mirrored */
   if (!hide1) { if (sl) glow(hx + K * .1, hy - K * .3, K * .5, [150, 140, 255], .8);
   line([[hx, hy], [hx + K * .04, hy - K * .14]], [110, 80, 70], Math.max(2, K * .07)); poly([[hx, hy - K * .14], [hx + K * .17, hy - K * .16], [hx + K * .2, hy - K * .5], [hx + K * .06, hy - K * .52]], col); if (w.gem) circ(hx + K * .03, hy - K * .14, K * .035, w.gem); }
   if (w.twin && !hide2) { const gx = x - K * .3; line([[gx, hy], [gx - K * .04, hy - K * .14]], [110, 80, 70], Math.max(2, K * .07)); poly([[gx, hy - K * .14], [gx - K * .17, hy - K * .16], [gx - K * .2, hy - K * .5], [gx - K * .06, hy - K * .52]], w.col ? mix(w.col, [90, 90, 140], .12) : [206, 212, 230]); }
 }
-function drawSword(x, y, r, a = 1, rot = -.6, blade = [226, 232, 244], gem = null, hl = .7) {      // a straight two-edged sword (MELO 2026-11-27): a long pointed blade, a gold crossguard (a gem in it, when forged with one), a grip and a pommel
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
-  ctx.fillStyle = css([128, 90, 70]); rrect(-r * .07, r * .08, r * .14, r * hl, r * .05); ctx.fill(); circ(0, r * (.12 + hl), r * .09, [226, 190, 110]);
-  ctx.beginPath(); ctx.moveTo(-r * .12, 0); ctx.lineTo(-r * .12, -r * 1.05); ctx.lineTo(0, -r * 1.32); ctx.lineTo(r * .12, -r * 1.05); ctx.lineTo(r * .12, 0); ctx.closePath(); ctx.fillStyle = css(blade); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-r * .12, 0); ctx.lineTo(-r * .12, -r * 1.05); ctx.lineTo(0, -r * 1.32); ctx.lineTo(0, 0); ctx.closePath(); ctx.fillStyle = css(mix(blade, [90, 90, 140], .3)); ctx.fill();
-  ctx.fillStyle = css([226, 190, 110]); rrect(-r * .34, -r * .02, r * .68, r * .13, r * .05); ctx.fill(); if (gem) circ(0, r * .045, r * .085, gem);
+function drawSword(x, y, r, a = 1, rot = -.6, blade = [226, 232, 244], gem = null, hl = .7, len = 1, wid = 1, gc = [226, 190, 110]) {      // a straight two-edged sword (MELO 2026-11-27): a long pointed blade, a crossguard, a grip and a pommel; len/wid make it short, long, great or slim (MELO 2026-11-28)
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; const bw = r * .12 * wid, L1 = r * 1.05 * len, L2 = r * 1.32 * len;
+  ctx.fillStyle = css([128, 90, 70]); rrect(-r * .07, r * .08, r * .14, r * hl, r * .05); ctx.fill(); circ(0, r * (.12 + hl), r * .09, gc);
+  ctx.beginPath(); ctx.moveTo(-bw, 0); ctx.lineTo(-bw, -L1); ctx.lineTo(0, -L2); ctx.lineTo(bw, -L1); ctx.lineTo(bw, 0); ctx.closePath(); ctx.fillStyle = css(blade); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-bw, 0); ctx.lineTo(-bw, -L1); ctx.lineTo(0, -L2); ctx.lineTo(0, 0); ctx.closePath(); ctx.fillStyle = css(mix(blade, [90, 90, 140], .3)); ctx.fill();
+  const gw = r * .34 * Math.sqrt(wid); ctx.fillStyle = css(gc); rrect(-gw, -r * .02, gw * 2, r * .13, r * .05); ctx.fill(); if (gem) circ(0, r * .045, r * .085, gem);
   ctx.restore();
 }
+function drawAxe(x, y, r, a = 1, rot = -.6, col = [200, 206, 220], hl = .7, big = 1, dbl = 0) {      // an axe (MELO 2026-11-28): a long haft, a bearded head bellying out to its edge; the great axe has two heads
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; const B = r * big;
+  ctx.fillStyle = css([128, 90, 70]); rrect(-r * .065, -B * 1.18, r * .13, B * 1.18 + r * hl, r * .05); ctx.fill();
+  const head = () => { ctx.beginPath(); ctx.moveTo(B * .05, -B * 1.08); ctx.lineTo(B * .3, -B * 1.08); ctx.lineTo(B * .58, -B * 1.34); ctx.quadraticCurveTo(B * .76, -B * .92, B * .58, -B * .5); ctx.lineTo(B * .3, -B * .76); ctx.lineTo(B * .05, -B * .76); ctx.closePath(); ctx.fillStyle = css(col); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(B * .05, -B * 1.08); ctx.lineTo(B * .26, -B * 1.08); ctx.lineTo(B * .26, -B * .76); ctx.lineTo(B * .05, -B * .76); ctx.closePath(); ctx.fillStyle = css(mix(col, [90, 90, 140], .35)); ctx.fill(); };
+  ctx.translate(0, -B * .92); ctx.scale(1.35, 1.35); ctx.translate(0, B * .92); head(); if (dbl) { ctx.scale(-1, 1); head(); }      /* a broad head */
+  ctx.restore();
+}
+function drawHammer(x, y, r, a = 1, rot = -.6, col = [150, 152, 170], hl = .7, big = 1) {      // a hammer (MELO 2026-11-28): a haft and a square iron head, its striking faces lighter
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; const B = r * big;
+  ctx.fillStyle = css([128, 90, 70]); rrect(-r * .065, -B * .98, r * .13, B * .98 + r * hl, r * .05); ctx.fill();
+  ctx.fillStyle = css(col); rrect(-B * .4, -B * 1.26, B * .8, B * .4, B * .06); ctx.fill();
+  ctx.fillStyle = css(mix(col, [255, 255, 255], .3)); rrect(-B * .4, -B * 1.26, B * .12, B * .4, B * .05); ctx.fill(); ctx.fillStyle = css(mix(col, [40, 36, 70], .3)); rrect(B * .28, -B * 1.26, B * .12, B * .4, B * .05); ctx.fill();
+  ctx.fillStyle = css(mix(col, [40, 36, 70], .2)); ctx.fillRect(-r * .1, -B * .9, r * .2, r * .07);
+  ctx.restore();
+}
+function drawClaw(x, y, r, a = 1, rot = -.6, col = [226, 232, 244], hl = .7) {      // a claw (MELO 2026-11-28): a grip under a knuckle bar, three curved blades rising from it
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
+  ctx.fillStyle = css([128, 90, 70]); rrect(-r * .13, -r * .02, r * .26, r * (hl * .8 + .04), r * .08); ctx.fill();
+  for (const u of [-.22, 0, .22]) { ctx.beginPath(); ctx.moveTo(r * (u - .06), -r * .16); ctx.quadraticCurveTo(r * (u - .05), -r * .7, r * (u + .12), -r * 1.06); ctx.quadraticCurveTo(r * (u + .07), -r * .6, r * (u + .06), -r * .16); ctx.closePath(); ctx.fillStyle = css(col); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(r * (u - .06), -r * .16); ctx.quadraticCurveTo(r * (u - .05), -r * .7, r * (u + .12), -r * 1.06); ctx.lineTo(r * u, -r * .16); ctx.closePath(); ctx.fillStyle = css(mix(col, [90, 90, 140], .3)); ctx.fill(); }
+  ctx.fillStyle = css([150, 118, 88]); rrect(-r * .34, -r * .2, r * .68, r * .18, r * .07); ctx.fill();
+  ctx.restore();
+}
+function drawSpear(x, y, r, a = 1, rot = -.6, col = [226, 232, 244], hl = .7, big = 1) {      // a spear (MELO 2026-11-28): a long shaft, a leaf-shaped head on a collar
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
+  ctx.fillStyle = css([140, 100, 74]); rrect(-r * .07, -r * 1.5, r * .14, r * 1.5 + r * hl, r * .05); ctx.fill();
+  ctx.translate(0, -r * 1.5); ctx.scale(big, big); ctx.translate(0, r * 1.5);      // the iron spear's head bigger
+  ctx.beginPath(); ctx.moveTo(0, -r * 2.05); ctx.quadraticCurveTo(r * .17, -r * 1.74, r * .07, -r * 1.5); ctx.lineTo(-r * .07, -r * 1.5); ctx.quadraticCurveTo(-r * .17, -r * 1.74, 0, -r * 2.05); ctx.fillStyle = css(col); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -r * 2.05); ctx.quadraticCurveTo(-r * .17, -r * 1.74, -r * .07, -r * 1.5); ctx.lineTo(0, -r * 1.5); ctx.closePath(); ctx.fillStyle = css(mix(col, [90, 90, 140], .3)); ctx.fill();
+  ctx.fillStyle = css(mix(col, [40, 36, 70], .25)); rrect(-r * .09, -r * 1.52, r * .18, r * .1, r * .03); ctx.fill();
+  ctx.restore();
+}
+function drawBow(x, y, r, a = 1, rot = -.6, col = [160, 112, 76], hl = .7, big = 1) {      // a bow (MELO 2026-11-28): a curved stave, its string straight across, a grip in the middle
+  ctx.save(); ctx.translate(x, y - r * .45); ctx.rotate(rot); ctx.globalAlpha = a; const B = r * big;
+  ctx.beginPath(); ctx.moveTo(0, -B * .95); ctx.lineTo(0, B * .95); ctx.strokeStyle = css([236, 230, 214], .9); ctx.lineWidth = Math.max(1, r * .03); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-B * .02, -B * 1.0); ctx.quadraticCurveTo(B * .62, 0, -B * .02, B * 1.0); ctx.strokeStyle = css(col); ctx.lineWidth = r * .13 * big; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.fillStyle = css([110, 76, 58]); rrect(B * .2, -r * .14, r * .13, r * .28, r * .05); ctx.fill();
+  ctx.restore();
+}
+function drawW(w, x, y, r, a = 1, rot = -.6, hl) {      // any formed weapon, by its kind
+  const col = w.col || [226, 232, 244];
+  if (w.form === 'spear') return drawSpear(x, y, r, a, rot, col, hl ?? .7, w.big || 1);
+  if (w.form === 'bow') return drawBow(x, y, r, a, rot, w.col || [160, 112, 76], hl ?? .7, w.big || 1);
+  if (w.form === 'sword') drawSword(x, y, r, a, rot, col, w.gem, hl ?? .7, w.len || 1, w.wid || 1);
+  else if (w.form === 'dagger') drawSword(x, y, r, a, rot, col, null, hl ?? .55, .56, .82, [176, 184, 204]);
+  else if (w.form === 'axe') drawAxe(x, y, r, a, rot, col, hl ?? .7, w.big || 1, w.dbl);
+  else if (w.form === 'hammer') drawHammer(x, y, r, a, rot, col, hl ?? .7, w.big || 1);
+  else if (w.form === 'claw') drawClaw(x, y, r, a, rot, col, hl ?? .7);
+  else if (w.form === 'heavy') drawHeavy(x, y, r, a, rot, hl ?? .8);
+  else if (w.form === 'facet') drawFacet(x, y, r, a, rot, hl ?? .85); }
 function drawMat(id0, x, y, r) {      // every ore and gem one way (MELO 2026-11-27): raw, a rough many-sided lump; a block, a square cut; flawless, a regular octagon. Its own colour, lit from the top left
   const [id, t] = matTier(id0), c = MATC[id], ore = ORES.includes(id), P = (u, v) => [x + u * r, y + v * r], LT = mix(c, [255, 255, 255], .5), L2 = mix(c, [255, 255, 255], .25), D1 = mix(c, [30, 24, 60], .22), D2 = mix(c, [30, 24, 60], .4);
   const lit = a => { const k = Math.cos(a + Math.PI * .75); return k > 0 ? mix(c, [255, 255, 255], .35 * k) : mix(c, [30, 24, 60], -.4 * k); };      // a facet facing angle a: lighter toward the top left
@@ -2080,15 +2135,24 @@ function drawHud(hp, max = 6, live = true) {      // live: in a fight (the drink
   const HY = $('top').getBoundingClientRect().top + 18;      // level with the first row of corner buttons, right at the top of the safe area (MELO 2026-11-16; was 73 on every screen)
   for (let i = 0; i < max; i++) { const gold = i === 6; const hc = gold ? [255, 204, 110] : [236, 96, 110], hw = church.heal != null && church.healFrom != null && i >= church.healFrom && i < hp ? 1 - clamp((church.heal - .15) / (HEAL_T - .15)) : 0; if (hw > 0) glow(W / 2 + (i - (max - 1) / 2) * 22, HY + 1, 13, [255, 236, 170], .6 * hw); drawHeart(W / 2 + (i - (max - 1) / 2) * 22, HY + 1, 7.5, i < hp ? mix(hc, [255, 244, 200], hw) : [70, 58, 100], i < hp ? 1 : .8); }      // hearts just won back start as light, then slowly redden
   let x = W / 2 + ((max - 1) / 2 + 1) * 22 + 4; const HC = HY + 1 + 7.5 * .1125;      // the hearts' own middle (each is drawn a little below its point): the charms and the drink sit on that line (MELO 2026-11-23)
-  for (const sl of ['acc', 'acc2']) { const id = save.equip[sl]; if (id && have(id)) { ctx.save(); drawItem(id, x, HC, 8); ctx.restore(); x += 26; } }      // both charms worn
-  const c = church; hudDrink = null; const pulse = live ? .5 + .2 * Math.sin(performance.now() / 300) : 0;
-  const did = save.equip.drink; if (did && have(did)) { const wt = (performance.now() - hudDrinkWob) / 1000, dx = W / 2 - ((max - 1) / 2 + 1) * 22 - 4 + (wt < .4 ? Math.sin(wt * 60) * 3 * (1 - wt / .4) : 0); glow(dx, HC, 16, [255, 230, 170], pulse);
-    if (hp === 1 && c.fight) { const t = performance.now() / 1000, beat = .5 + .5 * Math.sin(t * 7), ring = (t * 1.4) % 1; glow(dx, HC, 30 + 8 * beat, [255, 214, 120], .55 + .35 * beat); ctx.beginPath(); ctx.arc(dx, HC, 13 + 12 * ring, 0, TAU); ctx.strokeStyle = css([255, 226, 150], .85 * (1 - ring)); ctx.lineWidth = 2; ctx.stroke(); }      // one heart left: the drink calls out, a quick warm beat and a ring spreading from it
-    drawItem(did, dx, HC, 9); if (live) hudDrink = [dx, HC]; }      // a drink to take, to the left of the hearts: tap it
+  const c = church; hudDrink = []; hudDrinkT = last; bag.drinkAt = {}; const pulse = live ? .5 + .2 * Math.sin(performance.now() / 300) : 0, dg = bag.open && bag.drag && bag.drag.moved ? bag.drag : null;
+  for (const [k, sg] of [['drink', -1], ['drink2', 1]]) {      // a drink either side of the hearts (MELO 2026-11-28): with the backpack open, each sits in a little round well a drink can be dropped into; closed, a tap drinks it
+    const id = have(save.equip[k]) ? save.equip[k] : null, wt = hudDrinkWobK === k ? (performance.now() - hudDrinkWob) / 1000 : 9, dx = W / 2 + sg * (((max - 1) / 2 + 1) * 22 + 6) + (wt < .4 ? Math.sin(wt * 60) * 3 * (1 - wt / .4) : 0);
+    if (bag.open) { bag.drinkAt[k] = [dx, HC]; const fits = dg && ITEMS[dg.id] === 'drink' && dg.from !== k, over = dg && dg.over === k && ITEMS[dg.id] === 'drink';
+      if (fits || over) glow(dx, HC, 24, [255, 236, 170], over ? .95 : .45 + .15 * Math.sin(last / 160));
+      circ(dx, HC, 14, [34, 28, 64], .6); ctx.beginPath(); ctx.arc(dx, HC, 14, 0, TAU); ctx.strokeStyle = css([255, 255, 255], over ? .9 : .38); ctx.lineWidth = 1.5; ctx.stroke();
+      if (!id || gearDrag(k)) { ctx.save(); ctx.globalAlpha *= .2; drawItem('coffee', dx, HC, 8); ctx.restore(); } }
+    if (!id || gearDrag(k)) continue;
+    glow(dx, HC, 16, [255, 230, 170], pulse);
+    if (hp === 1 && c.fight) { const t = performance.now() / 1000, beat = .5 + .5 * Math.sin(t * 7), ring = (t * 1.4) % 1; glow(dx, HC, 30 + 8 * beat, [255, 214, 120], .55 + .35 * beat); ctx.beginPath(); ctx.arc(dx, HC, 13 + 12 * ring, 0, TAU); ctx.strokeStyle = css([255, 226, 150], .85 * (1 - ring)); ctx.lineWidth = 2; ctx.stroke(); }      // one heart left: the drinks call out
+    drawItem(id, dx, HC, 9); if (!bag.open) hudDrink.push([dx, HC, k]); }
   if (c.heal != null && c.healAt && c.heal < RING_T) { const u = c.heal / RING_T, v = 1 - (1 - u) * (1 - u); ctx.beginPath(); ctx.arc(c.healAt[0], c.healAt[1], 10 + 26 * v, 0, TAU); ctx.strokeStyle = css([255, 210, 100], 1 - u); ctx.lineWidth = 3 * (1 - u) + 1; ctx.stroke(); }      // the tapped cup sends out one yellow ring
   if (c.inv > 0) { ctx.beginPath(); ctx.arc(x, 73, 11, -Math.PI / 2, -Math.PI / 2 + TAU * c.inv / 5); ctx.strokeStyle = css([255, 214, 120], .95); ctx.lineWidth = 2.5; ctx.stroke(); }      // the drink's five seconds, running down
 }
-let hudDrink = null, hudDrinkWob = -1e9;      // where the card sits on the fight's top bar, so a tap can play it
+let hudDrink = [], hudDrinkWob = -1e9, hudDrinkWobK = null, hudDrinkT = -1;
+function hudTap(x, y) { if (last - hudDrinkT > 120) return false; const h = hudDrink.find(h => Math.hypot(x - h[0], y - h[1]) < 22); if (!h) return false; playDrink(h[2], h); return true; }      // a drink by the hearts tapped, anywhere the hearts show
+const hpNow = () => mode === 'church' ? church.hp : clamp(save.hp ?? 6, 1, 6);      // the hearts last from scene to scene (MELO 2026-11-28): a fall leaves one; a drink in the coffee house gives one back
+function barSip() { const h = clamp(save.hp ?? 6, 1, 6); if (h < 6) { save.hp = h + 1; saveNow(); chime(76, .2, .1); chime(83, .32, .1); } }      // where the card sits on the fight's top bar, so a tap can play it
 function gemPassive(e) {      // the forged blades, on a parry: the ruby may set the foe alight, the sapphire chill it slow (MELO 2026-11-27)
   const w = wpn(), c = church; if (e.hp <= 0 || e.inv) return;
   if (Math.random() < stat('freeze') / 100) { e.frz = 3; c.fx.push({ k: 'frost', x: e.x, y: e.y, t: 0, T: .6 }); sfx(1760, .4, .08, 'sine'); sfx(2640, .5, .05, 'sine', .05); }
@@ -2121,18 +2185,18 @@ function mvBack(glass) {      // the backpack's backdrop (glass): the night sky'
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 // ---- the backpack: opened from the button that shows while you are on the church's island
-const ITEMS0 = { knife: 'weapon', sword: 'weapon', sleep: 'weapon', twin: 'weapon', heavy: 'weapon', facet: 'weapon', rubyknife: 'weapon', sapphsword: 'weapon', topazknife: 'weapon', diamsword: 'weapon', agatesword: 'weapon', turqtwin: 'weapon', copper: 'mat', iron: 'mat', silver: 'mat', gold: 'mat', agate: 'mat', turq: 'mat', topaz: 'mat', sapph: 'mat', ruby: 'mat', diam: 'mat', guard: 'acc', doom: 'acc', ring: 'acc', icering: 'acc', swift: 'acc', flower: 'acc', heal: 'acc', coffee: 'drink' }, DRINKS = ['coffee'], LOOT = ['guard', 'knife', 'sleep', 'twin', 'heavy', 'facet', 'doom', 'ring', 'icering', 'swift', 'heal', 'flower'], bag = { open: false, sel: null, hits: [] };      // one weapon in the hand, two charms worn
+const ITEMS0 = { knife: 'weapon', twin: 'weapon', heavy: 'weapon', facet: 'weapon', shortsword: 'weapon', sword: 'weapon', greatsword: 'weapon', sleevesword: 'weapon', ironaxe: 'weapon', steelaxe: 'weapon', heavyaxe: 'weapon', greataxe: 'weapon', shorthammer: 'weapon', heavyhammer: 'weapon', claw: 'weapon', twinclaw: 'weapon', dagger: 'weapon', twindagger: 'weapon', longspear: 'weapon', ironspear: 'weapon', longbow: 'weapon', heavybow: 'weapon', copper: 'mat', iron: 'mat', silver: 'mat', gold: 'mat', agate: 'mat', turq: 'mat', topaz: 'mat', sapph: 'mat', ruby: 'mat', diam: 'mat', guard: 'acc', doom: 'acc', ring: 'acc', icering: 'acc', swift: 'acc', flower: 'acc', heal: 'acc', coffee: 'drink' }, DRINKS = ['coffee'], LOOT = ['guard', 'knife', 'twin', 'heavy', 'facet', 'doom', 'ring', 'icering', 'swift', 'heal', 'flower'], bag = { open: false, sel: null, hits: [] };      // one weapon in the hand, two charms worn
 // One-of-a-kind pieces (MELO 2026-11-27): save.uq[id] = { b: the plain thing it is made from, q: 1 blue (won in a fight, 1-2 affixes) or 2 gold (forged, 2-6), a: [[affix, value], ...] }. Plain things (white) stay plain ids.
 const baseOf = id => (save.uq && save.uq[id] ? save.uq[id].b : id);
 const ITEMS = new Proxy(ITEMS0, { get: (o, k) => (k in o ? o[k] : save.uq && save.uq[k] ? o[save.uq[k].b] : undefined), has: (o, k) => k in o || !!(save.uq && save.uq[k]),
   ownKeys: o => Reflect.ownKeys(o).concat(Object.keys(save.uq || {}).filter(k => !(k in o))), getOwnPropertyDescriptor: (o, k) => (k in o ? Reflect.getOwnPropertyDescriptor(o, k) : save.uq && save.uq[k] ? { value: o[save.uq[k].b], enumerable: true, configurable: true, writable: true } : undefined) });
 const AFX = { spark: 8, frostring: 8, flame: 15, freeze: 15, thunder: 12, parry: 1, cut: 1, block: 8, heal: 6, speed: 10, sleep: 10, knock: 30 }, AFXK = Object.keys(AFX),      // what one affix is worth
   MATFX = { ruby: 'flame', topaz: 'thunder', sapph: 'freeze', turq: 'frostring', diam: 'parry', agate: 'block', copper: 'spark', iron: 'knock', silver: 'heal', gold: 'speed' }, TIERK = [1, 1.6, 2.4],      // what each ore or gem lends a forged piece; a flawless one more, a perfect one more again
-  BASEFX = { guard: { block: 30 }, doom: { thunder: 100 }, ring: { spark: 10 }, icering: { frostring: 10 }, swift: { speed: 40 }, heal: { heal: 20 }, sleep: { sleep: 30 }, rubyknife: { flame: 50 }, sapphsword: { freeze: 50 }, },
+  BASEFX = { guard: { block: 30 }, doom: { thunder: 100 }, ring: { spark: 10 }, icering: { frostring: 10 }, swift: { speed: 40 }, heal: { heal: 20 }, },
   ARMOR = [], ARMORX = [],      /* hats and clothes put away for now (MELO 2026-11-27) */ FORGE_FEE = 100;      // the chef's own hat, coat and boots he starts in; the rest are found
 const matTier = id => { const m = /^([a-z]+?)([12])?$/.exec(id); return [m[1], +(m[2] || 0)]; };
 function stat(k) {      // the sum of one effect over everything worn: each thing's own, and its affixes
-  let n = 0; for (const sl of GEAR) { const id = save.equip[sl]; if (!id || !have(id) || ITEMS[id] !== slotKind(sl) || (sl === 'acc2' && save.equip.acc === id)) continue; const f = BASEFX[baseOf(id)]; if (f && f[k]) n += f[k]; const u = save.uq && save.uq[id]; if (u) for (const [a, v] of u.a) if (a === k) n += v; }
+  let n = 0; for (const sl of GEAR) { const id = save.equip[sl]; if (!id || !have(id) || ITEMS[id] !== slotKind(sl) || (ACCS.includes(sl) && ACCS.slice(0, ACCS.indexOf(sl)).some(k => save.equip[k] === id))) continue; const f = BASEFX[baseOf(id)]; if (f && f[k]) n += f[k]; const u = save.uq && save.uq[id]; if (u) for (const [a, v] of u.a) if (a === k) n += v; }
   return n; }
 const rollV = k => AFX[k] <= 1 ? 1 : Math.round(AFX[k] * rnd(.8, 1.3));
 function newUq(b, q, a) { save.uq = save.uq || {}; const id = 'u' + (save.uqN = (save.uqN || 0) + 1); save.uq[id] = { b, q, a }; return id; }
@@ -2145,38 +2209,56 @@ function forgeResult(FS) {      // what the furnace would make of these: a weapo
   if (gear.length) { const base = gear.find(id => !['acc', 'ring'].includes(ITEMS[id])) || gear.find(id => baseOf(id) !== 'flower') || gear[0], A = {}, add = (k, v) => { A[k] = (A[k] || 0) + v; };
     for (const id of gear) { const u = save.uq && save.uq[id]; if (u) u.a.forEach(([k, v]) => add(k, v)); if (id !== base) { const f = BASEFX[baseOf(id)]; if (f) for (const k in f) add(k, Math.max(1, Math.round(f[k] / 2))); } }
     for (const m of mats) { const [mb, t] = matTier(m), k = MATFX[mb]; add(k, AFX[k] * TIERK[t]); }
-    return { b: baseOf(base), A }; }
+    const score = mats.reduce((n, m) => { const [mb, t] = matTier(m); return n + (t + 1) * (ORES.includes(mb) ? 1 : 1.5); }, 0);      // the finer and the more ores and gems, the likelier gold (MELO 2026-11-28)
+    return { b: baseOf(base), A, score }; }
   const cnt = {}; mats.forEach(m => { cnt[m] = (cnt[m] || 0) + 1; }); let best = null; for (const m in cnt) if (cnt[m] >= 2 && matTier(m)[1] < 2 && (!best || cnt[m] > cnt[best])) best = m;
   if (!best) return null; const n = Math.floor(cnt[best] / 2), [mb, t] = matTier(best); return { mat: mb + (t + 1), n, from: best, use: n * 2 }; }
-function goldAffixes(A) {      // two to six: what went in, then a few more by chance, the strongest kept
-  const ks = Object.keys(A), want = clamp(ks.length + Math.floor(Math.random() * 3), 2, 6); while (ks.length < want) { const k = pick(AFXK.filter(x => !ks.includes(x))); ks.push(k); A[k] = rollV(k); }
-  return ks.sort((a, b) => A[b] / AFX[b] - A[a] / AFX[a]).slice(0, 6).map(k => [k, AFX[k] <= 1 ? Math.min(3, Math.round(A[k])) : Math.round(A[k])]); }
+function forgeAffixes(A, score) {      // blue: one or two affixes; gold: three to six (MELO 2026-11-28). Few or plain ores, or none: likelier blue; many fine ones: likelier gold
+  const gold = Math.random() < clamp(.06 + score * .1, .06, .92), n = gold ? clamp(3 + Math.floor(score / 5 + Math.random() * 1.6), 3, 6) : (Object.keys(A).length >= 2 || Math.random() < .35 ? 2 : 1);
+  const ks = Object.keys(A).sort((a, b) => A[b] / AFX[b] - A[a] / AFX[a]).slice(0, n); while (ks.length < n) { const k = pick(AFXK.filter(x => !ks.includes(x))); ks.push(k); A[k] = rollV(k); }
+  return { q: gold ? 2 : 1, a: ks.map(k => [k, AFX[k] <= 1 ? Math.min(3, Math.max(1, Math.round(A[k]))) : Math.max(1, Math.round(A[k]))]) }; }
 save.cards = save.cards || {};      // save.cards[id] is how many you hold, the one worn included. No save is ever upgraded or converted (MELO 2026-11-20)
 for (const l in STR) { const T = STR[l].items, L = l;
   for (const m in MATFX) { const n = T[m][0], ore = ['copper', 'iron', 'silver', 'gold'].includes(m), bare = n.replace(/矿石|礦石| Ore/, '');
     T[m + '1'] = [L === 'en' ? bare + ' Block' : bare + '块'.replace('块', L === 'hans' ? '块' : '塊'), STR[L].finer];      // a square-cut block (MELO 2026-11-27)
     T[m + '2'] = [L === 'en' ? 'Flawless ' + bare + (ore ? ' Block' : '') : (L === 'hans' ? '无瑕' : '無瑕') + bare + (ore ? (L === 'hans' ? '块' : '塊') : ''), STR[L].finer]; }      // an eight-sided flawless stone
-  STR[l].items = new Proxy(T, { get: (o, k) => { if (k in o) return o[k]; const u = save.uq && save.uq[k]; if (!u || !o[u.b]) return undefined; const X = STR[L].afx, a0 = u.a[0] && X[u.a[0][0]];
-    return [(a0 ? a0[0] + (L === 'en' ? ' ' : '') : '') + o[u.b][0], u.a.map(([k2, v]) => X[k2] ? X[k2][1](v) : '').join(L === 'en' ? '; ' : '；') + (L === 'en' ? '.' : '。')]; } }); }
+  STR[l].items = new Proxy(T, { get: (o, k) => { if (k in o) return o[k]; const u = save.uq && save.uq[k]; if (!u || !o[u.b]) return undefined; const X = STR[L].afx, adj = u.a.map(([k2]) => X[k2] && X[k2][0]).filter(Boolean);      // every affix lends the name a word (MELO 2026-11-28)
+    return [adj.map(w => w + (L === 'en' ? ' ' : '')).join('') + o[u.b][0], u.a.map(([k2, v]) => X[k2] ? X[k2][1](v) : '').join(L === 'en' ? '; ' : '；') + (L === 'en' ? '.' : '。')]; } }); }
 const STACK = id => !!ITEMS[id], cardN = id => id === 'coin' ? (save.coins || 0) : save.cards[id] || 0,      // coins are a thing in the backpack too (MELO 2026-11-18): their count is save.coins
-      GEAR = ['drink', 'weapon', 'acc', 'acc2'], slotKind = k => k === 'acc2' ? 'acc' : k, wornN = id => GEAR.filter(k => save.equip[k] === id).length,      /* four places to wear things: a drink, a weapon and two charms (MELO 2026-11-23) */
+      GEAR = ['weapon', 'acc', 'acc2', 'acc3'], ACCS = ['acc', 'acc2', 'acc3'], DRINKSL = ['drink', 'drink2'], WEAR = GEAR.concat(DRINKSL), slotKind = k => ACCS.includes(k) ? 'acc' : k === 'drink2' ? 'drink' : k, wornN = id => WEAR.filter(k => save.equip[k] === id).length,      /* a weapon and three charms on the chef; two drinks either side of the hearts (MELO 2026-11-28) */
+      otherWorn = (to, id, but) => ACCS.includes(to) && ACCS.some(k => k !== to && k !== but && save.equip[k] === id),      // the same charm worn in another charm place      /* four places to wear things: a drink, a weapon and two charms (MELO 2026-11-23) */
       rest = id => Math.max(0, cardN(id) - wornN(id));      // everything stacks now (MELO 2026-11-18; only drinks did): save.cards[id] is how many you hold, the one worn included; rest: how many of it lie loose in the backpack
 const have = id => cardN(id) > 0, owned = () => Object.keys(ITEMS).concat('coin').filter(have),      // coins in the backpack: never worn (no ITEMS kind) and never sold
       wearing = id => have(id) && wornN(id) > 0,
-      autoEquip = id => { const k = ITEMS[id]; if (!k || k === 'mat' || (k === 'acc' && wornN(id))) return; for (const sl of k === 'acc' ? ['acc', 'acc2'] : [k]) if ((!save.equip[sl] || !have(save.equip[sl])) && rest(id) > 0) { save.equip[sl] = id; return; } };      // a new thing goes straight on only if a place of its kind is empty, and a charm only if the same one is not worn already (MELO 2026-11-23)
+      autoEquip = id => { const k = ITEMS[id]; if (!k || k === 'mat' || (k === 'acc' && wornN(id))) return; for (const sl of k === 'acc' ? ACCS : k === 'drink' ? DRINKSL : [k]) if ((!save.equip[sl] || !have(save.equip[sl])) && rest(id) > 0) { save.equip[sl] = id; return; } };      // a new thing goes straight on only if a place of its kind is empty, and a charm only if the same one is not worn already (MELO 2026-11-23)
 // what each blade does (MELO 2026-11-27): the church gives only the plain ones (kitchen knife, sword, twin blades); the rest the alchemist forges from coins, ores and gems
-const WPN = { knife: {}, sword: { form: 'sword' }, twin: { twin: 1 }, sleep: { sleep: 1, col: [176, 170, 255] }, heavy: { kb: 2, form: 'heavy' }, facet: { parry: 2, form: 'facet' },
-  rubyknife: { fire: .5, col: [246, 150, 160], gem: [222, 36, 70] }, sapphsword: { form: 'sword', frost: .5, col: [176, 204, 255], gem: [44, 92, 226] }, topazknife: { parry: 4, col: [255, 226, 150], gem: [246, 176, 40] },
-  diamsword: { form: 'sword', parry: 5, col: [236, 250, 255], gem: [190, 236, 255] }, agatesword: { form: 'sword', cut: 2, col: [236, 196, 170], gem: [200, 96, 64] }, turqtwin: { twin: 1, parry: 4, col: [170, 236, 226], gem: [56, 192, 180] } };
+// The weapons (MELO 2026-11-28): all plain (white) in themselves. cd: seconds between attacks; cut: a plain hit's damage; parry: a parry's; kb: knockback times; twin: every attack strikes twice.
+// Knives all round; swords quick; axes hit hard; hammers slow and throw foes back; claws quicker; daggers quickest of all, but light.
+const WPN = { knife: { cut: 2 }, twin: { twin: 1 }, heavy: { cut: 2, kb: 2, form: 'heavy', cd: .5 }, facet: { cut: 2, parry: 2, form: 'facet' },      // a knife's hit a little harder than a sword's, softer than an axe's (MELO 2026-11-28); the twin blades strike twice, 1 each
+  shortsword: { form: 'sword', cd: .3, len: .78 }, sword: { form: 'sword', cd: .36 }, greatsword: { form: 'sword', cd: .46, cut: 2, len: 1.3, wid: 1.5 }, sleevesword: { form: 'sword', cd: .28, parry: 2, len: .62, wid: .72, col: [210, 220, 238] },
+  ironaxe: { form: 'axe', cd: .62, cut: 3, col: [168, 174, 190] }, steelaxe: { form: 'axe', cd: .62, cut: 4, col: [222, 230, 244] }, heavyaxe: { form: 'axe', cd: .72, cut: 4, kb: 1.5, big: 1.15, col: [140, 146, 164] }, greataxe: { form: 'axe', cd: .82, cut: 5, big: 1.25, dbl: 1, col: [200, 208, 224] },
+  shorthammer: { form: 'hammer', cd: .78, cut: 2, kb: 2.5, col: [150, 152, 170] }, heavyhammer: { form: 'hammer', cd: .95, cut: 3, kb: 3.5, big: 1.3, col: [120, 122, 142] },
+  claw: { form: 'claw', cd: .26, col: [226, 232, 244] }, twinclaw: { form: 'claw', cd: .26, twin: 1, col: [226, 232, 244] },
+  dagger: { form: 'dagger', cd: .2, parry: 2 }, twindagger: { form: 'dagger', cd: .2, parry: 2, twin: 1 },
+  longspear: { form: 'spear', cd: .5, cut: 1, reach: 2 }, ironspear: { form: 'spear', cd: .56, cut: 1.5, reach: 2, big: 1.3, col: [168, 174, 190] },      // spears (MELO 2026-11-28): a little softer than a knife, but they reach two cells
+  longbow: { form: 'bow', cd: .5, cut: .5, parry: 2, reach: 4 }, heavybow: { form: 'bow', cd: .72, cut: 1, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] } };      // bows: softer still, but they reach four
+const WNAME = { hans: { knife: '菜刀', twin: '双刀', heavy: '重刀', facet: '切面刀', shortsword: '短剑', sword: '长剑', greatsword: '巨剑', sleevesword: '袖剑', ironaxe: '铁斧', steelaxe: '钢斧', heavyaxe: '重斧', greataxe: '巨斧', shorthammer: '短锤', heavyhammer: '重锤', claw: '利爪', twinclaw: '双爪', dagger: '短匕首', twindagger: '双匕首', longspear: '长矛', ironspear: '铁矛', longbow: '长弓', heavybow: '重弓' },
+  hant: { knife: '菜刀', twin: '雙刀', heavy: '重刀', facet: '切面刀', shortsword: '短劍', sword: '長劍', greatsword: '巨劍', sleevesword: '袖劍', ironaxe: '鐵斧', steelaxe: '鋼斧', heavyaxe: '重斧', greataxe: '巨斧', shorthammer: '短錘', heavyhammer: '重錘', claw: '利爪', twinclaw: '雙爪', dagger: '短匕首', twindagger: '雙匕首', longspear: '長矛', ironspear: '鐵矛', longbow: '長弓', heavybow: '重弓' },
+  en: { knife: 'Kitchen Knife', twin: 'Twin Blades', heavy: 'Heavy Blade', facet: 'Facet Knife', shortsword: 'Short Sword', sword: 'Long Sword', greatsword: 'Greatsword', sleevesword: 'Sleeve Sword', ironaxe: 'Iron Axe', steelaxe: 'Steel Axe', heavyaxe: 'Heavy Axe', greataxe: 'Great Axe', shorthammer: 'Short Hammer', heavyhammer: 'Heavy Hammer', claw: 'Claw', twinclaw: 'Twin Claws', dagger: 'Short Dagger', twindagger: 'Twin Daggers', longspear: 'Long Spear', ironspear: 'Iron Spear', longbow: 'Longbow', heavybow: 'Heavy Bow' } };
+function wDesc(id, L) {      // what a weapon does, from its numbers: how quick, a hit, a parry, knockback, twice
+  const w = WPN[id], cd = w.cd || .42, cut = w.cut || 1, par = w.parry || 3, sp = cd <= .22 ? 0 : cd <= .3 ? 1 : cd <= .38 ? 2 : cd <= .5 ? 3 : cd <= .7 ? 4 : 5;
+  if (L === 'en') return `${['Fastest', 'Very fast', 'Fast', 'Steady', 'Slow', 'Very slow'][sp]} attacks; plain hits deal ${cut} damage, parries ${par}` + (w.reach ? `; reaches ${w.reach} cells` : '') + (w.kb ? `; knockback ×${w.kb}` : '') + (w.twin ? '; every attack strikes twice' : '') + '.';
+  const t = L === 'hans'; return `攻速${['最快', '很快', '快', '中等', '慢', '很慢'][sp]}，普通攻击造成${cut}点伤害，弹刀造成${par}点伤害`.replace(/击/g, t ? '击' : '擊').replace(/点/g, t ? '点' : '點').replace(/伤/g, t ? '伤' : '傷').replace(/弹/g, t ? '弹' : '彈').replace('攻速', '攻速').replace('中等', '中等') + (w.reach ? (t ? `，攻击距离${w.reach}格` : `，攻擊距離${w.reach}格`) : '') + (w.kb ? (t ? `，击退距离×${w.kb}` : `，擊退距離×${w.kb}`) : '') + (w.twin ? (t ? '，每次攻击连砍两下' : '，每次攻擊連砍兩下') : '') + '。'; }
+for (const l in STR) { const T = STR[l].items; for (const k of ['sleep', 'rubyknife', 'sapphsword', 'topazknife', 'diamsword', 'agatesword', 'turqtwin']) delete T[k]; for (const id in WPN) T[id] = [WNAME[l][id], wDesc(id, l)]; }
 const ORES = ['copper', 'iron', 'silver', 'gold'], MATW = { copper: 26, iron: 22, silver: 12, gold: 7, agate: 10, turq: 9, topaz: 6, sapph: 4, ruby: 4, diam: 2 },      // how often each turns up when a foe drops something
   MATC = { copper: [222, 134, 84], iron: [156, 166, 186], silver: [226, 232, 242], gold: [252, 208, 84], agate: [214, 120, 80], turq: [72, 204, 192], topaz: [252, 192, 56], sapph: [56, 108, 236], ruby: [230, 36, 70], diam: [226, 246, 255] },
   MATP = { copper: 1, iron: 1, silver: 2, gold: 3, agate: 2, turq: 2, topaz: 3, sapph: 4, ruby: 4, diam: 6 },      // what each sells for in the coffee house
-  BASIC = ['knife', 'sword', 'twin'], CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift', 'heal'],
+  BASIC = Object.keys(WPN), CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift', 'heal'],
   chestPick = () => { const r = Math.random(); return rollDrop(r < .3 ? pick(CHARMS) : r < .55 ? pick(BASIC) : r < .88 ? pick(BASIC) : 'flower'); },      // the chest after a round: a charm, a plain blade, or a flower
-  FORGE = [{ id: 'heavy', coins: 6, mats: { iron: 3 } }, { id: 'agatesword', coins: 8, mats: { iron: 2, agate: 2 } }, { id: 'sleep', coins: 8, mats: { silver: 2, turq: 1 } }, { id: 'turqtwin', coins: 10, mats: { silver: 2, turq: 2 } },
-    { id: 'rubyknife', coins: 12, mats: { gold: 1, ruby: 2 } }, { id: 'sapphsword', coins: 12, mats: { silver: 2, sapph: 2 } }, { id: 'topazknife', coins: 12, mats: { gold: 2, topaz: 2 } }, { id: 'diamsword', coins: 20, mats: { gold: 2, diam: 2 } }];
+  FORGE = [];      // no recipes: the furnace takes what you put in (MELO 2026-11-27)
 for (const m in MATC) ITEMS0[m + '1'] = ITEMS0[m + '2'] = 'mat';
 function matPick() { let r = Math.random() * Object.values(MATW).reduce((a, b) => a + b, 0); for (const k in MATW) { r -= MATW[k]; if (r < 0) return k; } return 'copper'; }
+const wReach = () => (armed() && wpn().reach) || .92;
 const armed = () => ITEMS[save.equip.weapon] === 'weapon' && have(save.equip.weapon), wpn = () => (armed() && WPN[baseOf(save.equip.weapon)]) || {}, sleepy = () => !!wpn().sleep, guardOn = () => wearing('guard');
 function drawHeal(x, y, r, a = 1) {      /* the Healing Earring (MELO 2026-11-23): a cross drawn the way the Earring of Speed's wing is, in white, its outline drawn thick, then its middle cut out of that, on a canvas of its own */
   const D = Math.ceil(r * 2.6 * (window.devicePixelRatio || 1)) + 4, k = D / (r * 2.6), oc = drawHeal.cv || (drawHeal.cv = document.createElement('canvas')); oc.width = oc.height = D; const g = oc.getContext('2d'); g.setTransform(k, 0, 0, k, D / 2, D / 2);
@@ -2229,8 +2311,9 @@ function drawItem0(id, x, y, r) {
   else if (id === 'flower') { line([[x, y + r * .9], [x + r * .05, y]], [96, 160, 120], Math.max(1.5, r * .1)); for (let i = 0; i < 5; i++) { const q = i * TAU / 5 - 1.57; circ(x + Math.cos(q) * r * .34, y - r * .15 + Math.sin(q) * r * .34, r * .26, [244, 150, 180]); } circ(x, y - r * .15, r * .2, [250, 210, 110]); }
   else if (ITEMS[id] === 'mat') drawMat(id, x, y, r);
   else if (ARMOR.includes(id)) drawArmor(id, x, y, r);
-  else if (WPN[id] && WPN[id].form === 'sword') drawSword(x + r * .1, y + r * .2, r * .85, 1, -.6, WPN[id].col || [226, 232, 244], WPN[id].gem);
-  else if (id === 'turqtwin') { const w = WPN[id]; drawKnife(x - r * .3, y, r * .85, 1, w.col); ctx.save(); ctx.translate(x + r * .3, y); ctx.scale(-1, 1); drawKnife(0, 0, r * .85, 1, mix(w.col, [90, 90, 140], .12)); ctx.restore(); }
+  else if (WPN[id] && WPN[id].form) { const w = WPN[id];      // a pair: two, crossed; one: tilted, as the kitchen knife lies
+    if (w.twin) { const k = w.form === 'dagger' ? 1.15 : .95; drawW(w, x - r * .3, y + r * .3, r * k, 1, -.3); ctx.save(); ctx.translate(x + r * .3, y + r * .3); ctx.scale(-1, 1); drawW(w, 0, 0, r * k, 1, -.3); ctx.restore(); }
+    else { const big = w.form === 'spear' ? .82 : w.form === 'bow' ? .95 : w.form === 'dagger' ? 1.4 : w.form === 'claw' ? 1.15 : w.len > 1.1 ? .95 : w.len < .9 ? 1.2 : 1.05; drawW(w, x + r * (w.form === 'spear' ? .34 : .12), y + r * (w.form === 'spear' ? .62 : .3), r * big, 1, w.form === 'spear' ? -.72 : -.6); } }
   else { const w = WPN[id] || {}; drawKnife(x, y, r, 1, w.col || [226, 232, 244]); if (w.gem) circ(x - r * .2, y + r * .1, r * .13, w.gem); }
 }
 // Where each thing you carry lies: save.bagPos[id] = slab 0..7, four across and two down (MELO 2026-11-18); a third row only if more than eight kinds lie loose at once, so nothing is ever hidden; taking a thing off when the eight places are full is simply refused (MELO 2026-11-18). Things you own but have never placed take the first free slab.
@@ -2303,13 +2386,13 @@ function capsule(x, y, w, h, rr, main) {      // the tray the backpack's things 
     ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, TAU); ctx.fillStyle = css([90, 60, 50]); ctx.fill(); ctx.restore(); }      // no mark on it, front or back; its back a shade darker so the turn shows
   ctx.restore();
 }
-function drawBag(t) { drawHud(mode === 'church' ? church.hp : 6, mode === 'church' && church.bonus ? 7 : 6, false);      // the backpack open: the fight's top bar shows too, hearts with the drink on the left and the charm on the right (MELO 2026-11-21)
+function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6, false);      // the backpack open: the fight's top bar shows too, hearts with the drink on the left and the charm on the right (MELO 2026-11-21)
       // the backpack (MELO 2026-11-18): no page of its own, a wide bubble dropping from its button; what you wear on the left (weapon, charm, drink, top to bottom), what you carry on the right. Things are moved by dragging, a tap only shows what a thing is; in the coffee house a thing dragged onto the shipping box is sold
-  if (mode === 'bar') bag.sell = true;      // in the coffee house there is only the one backpack: the selling one, its box open beside it (MELO 2026-11-18)
+  if (mode === 'stall') bag.sell = true;      // in the ramen shop (MELO 2026-11-28; was the coffee house) there is only the one backpack: the selling one, its box open beside it (MELO 2026-11-18)
   if (!bag.shown) { const c = BAGAT === 'chef' && bag.chefAt, w = bag.wait || (bag.wait = { t: last, ch: null }), still = !c || (w.ch && Math.hypot(c[0] - w.ch[0], c[1] - w.ch[1]) < .5); w.ch = c ? [c[0], c[1]] : null;
     if (!still && last - w.t < 800) { bag.hits = []; bag.spots = []; bag.box = null; bag.gearAt = {}; bag.tagAt = null; return; } }      /* opened as the chef walks: nothing comes up until he has quite stopped (the step he was on, finished), then the backpack and what he wears open once, where he stands (MELO 2026-11-23: it shook as he settled) */
   const opened = !bag.shown; bag.shown = true;      /* just opened: it was closed when last drawn. Not a gap in time: one slow frame on a phone (the first opening measures the icons) made it open twice (MELO 2026-11-23) */
-  if (opened) { if (mode === 'bar' && bar.boxWait) { bar.boxWait = false; bar.boxSayT = Math.min(bar.boxSayT, .25); }      /* opened by its button while the box waits: its words go too */ bag.tagFlip = last - 120; }      /* nobody says what the box is for: the coin on it says so (MELO 2026-11-19) */      // just opened: the tag is already turning on the first frame (MELO 2026-11-18); in the coffee house the box says what it is for
+  if (opened) { if (mode === 'stall' && SHIP.wait) { SHIP.wait = false; SHIP.sayT = Math.min(SHIP.sayT, .25); }      /* opened by its button while the box waits: its words go too */ bag.tagFlip = last - 120; }      /* nobody says what the box is for: the coin on it says so (MELO 2026-11-19) */      // just opened: the tag is already turning on the first frame (MELO 2026-11-18); in the coffee house the box says what it is for
   bag.drawnAt = last;      // the backpack just opened (not drawn the frame before): its tag gives its two turns (MELO 2026-11-18)
   const L = S(), hits = bag.hits = [], spots = bag.spots = [], has = owned(), dg = bag.drag && bag.drag.moved ? bag.drag : null;
   const top0 = (() => { const r = $('bag').getBoundingClientRect(); return r.height ? [r.right, r.top, r.bottom] : [56, 12, 56]; })();      // the backpack button's right edge, top and foot
@@ -2319,10 +2402,9 @@ function drawBag(t) { drawHud(mode === 'church' ? church.hp : 6, mode === 'churc
     ch = BAGAT === 'chef' && bag.chefAt, key = [W, H, mode, BW, BH, !!ch].join(), L0 = bag.lay;
   if (opened || !L0 || L0.key !== key || (ch && Math.hypot(ch[0] - L0.ch[0], ch[1] - L0.ch[1]) > 12)) {      // worked out when it opens, and again only if the screen changes or the chef walks off: not every frame, so nothing shakes as the box jolts on a sale (MELO 2026-11-19)
     let at = null, fan = null;
-    if (ch) { const [cx, cy, K] = ch, CG = K * CHEF_GAP, keep = [[cx - K * .3 - CG, cy - K * 1.3, cx + K * .3 + CG, cy + 4], [0, 0, top0[0] + 8, top0[2] + 8], chefSayRect(cx, cy, K)], sb = mode === 'bar' && BARHIT.ship;      // clear of the chef by a chef's width, and of the corner buttons
-      if (sb) { const q = BARHIT.shipSay || sb, ty = q[1] - sb[2] * 2.2, mw = Math.min(W * .62, 250), qx = clamp(q[0] - mw / 2, 8, W - mw - 8); keep.push([sb[0] - sb[2] * 2.6, q[1] - sb[2] * 2.8, sb[0] + sb[2] * 2.6, sb[1] + (sb[3] || sb[2]) + 14]); }      /* only the box and its table: the box says nothing while the backpack is open, so where its words would come up is free, and the backpack can stay by the chef (MELO 2026-11-19) */      /* the box with room round it, down to the foot of its table, so nothing of the backpack reads as part of it (MELO 2026-11-19) */      // and of the box, risen and its lid open, and of its words (MELO 2026-11-19: the box speaks again)
+    if (ch) { const [cx, cy, K] = ch, CG = K * CHEF_GAP, keep = [[cx - K * .3 - CG, cy - K * 1.3, cx + K * .3 + CG, cy + 4], [0, 0, top0[0] + 8, top0[2] + 8], chefSayRect(cx, cy, K)], sb = mode === 'stall' && SHIPHIT;      // clear of the chef by a chef's width, and of the corner buttons
+      if (sb) { const q = SHIPSAY || sb, ty = q[1] - sb[2] * 2.2, mw = Math.min(W * .62, 250), qx = clamp(q[0] - mw / 2, 8, W - mw - 8); keep.push([sb[0] - sb[2] * 2.6, q[1] - sb[2] * 2.8, sb[0] + sb[2] * 2.6, sb[1] + (sb[3] || sb[2]) + 14]); }      /* only the box and its table: the box says nothing while the backpack is open, so where its words would come up is free, and the backpack can stay by the chef (MELO 2026-11-19) */      /* the box with room round it, down to the foot of its table, so nothing of the backpack reads as part of it (MELO 2026-11-19) */      // and of the box, risen and its lid open, and of its words (MELO 2026-11-19: the box speaks again)
       if (bag.forge) keep.push(forgeKeep(BW, pad, c));
-      if (sb && bar.keeperAt) { const q = bar.keeperAt; keep.push([q[0] - K * .45, q[1] - K * 1.3, q[0] + K * .45, q[1] + 4]); }
       const bt = [top0[0] / 2, (top0[1] + top0[2]) / 2], hd = [cx, cy - K * 1.3], mx = (bt[0] + hd[0]) / 2, my = (bt[1] + hd[1]) / 2;      // the backpack halfway between its button and the chef (MELO 2026-11-19), the gear fanned out by the chef clear of it
       const c0 = keep[0], P0 = !opened && L0 && L0.key === key && L0.panel;
       if (P0 && !(P0[0] < c0[2] && P0[0] + BW > c0[0] && P0[1] < c0[3] && P0[1] + BH > c0[1])) at = P0;      /* worked out again only because the chef stepped on as it opened: the backpack stays where it is while it still clears him, it doesn't hop (MELO 2026-11-23: it shook once) */
@@ -2346,6 +2428,7 @@ function drawBag(t) { drawHud(mode === 'church' ? church.hp : 6, mode === 'churc
   if (bag.forge) drawForgeBubble(t, pad, c, p, dg); else bag.fbox = null;
   drawGear(t); const y0 = by + pad + c / 2, gx = bx + pad + c / 2;
   for (let n = 0; n < slabs.length; n++) well(gx + (n % 4) * p, y0 + Math.floor(n / 4) * p, slabs[n], n);      // what you carry
+  for (const k in bag.drinkAt || {}) { const [dx, dy] = bag.drinkAt[k], id = have(save.equip[k]) ? save.equip[k] : null; spots.push([dx, dy, k]); if (id) hits.push([dx - 17, dy - 17, id, k, 34]); }      // the two drink wells by the hearts (MELO 2026-11-28)
   for (const k in bag.gearAt || {}) { const [gx2, gy2, r] = bag.gearAt[k], id = have(save.equip[k]) ? save.equip[k] : null; spots.push([gx2, gy2, k]); if (id) hits.push([gx2 - c / 2, gy2 - c / 2, id, k]); }      // the places on the chef: drop a thing there to put it on, drag it off to take it off
   if (desc) { const yD = by + pad + 2 * p + 8; thinText(L.items[bag.sel][0], W / 2, yD, 16, [255, 236, 190]); desc.forEach((l, k) => { ctx.font = `300 13px ${THINF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = css([255, 255, 255], .85); ctx.fillText(l, W / 2, yD + 27 + k * 19); }); }
   if (dg) { drawItem(dg.id, dg.x, dg.y - c * .3, c * .36); }      // the thing in your hand follows the finger
@@ -2373,7 +2456,7 @@ function bagTap(x, y) {      // finger down: pick a thing up, or (off the bubble
   if (!B || x < B[0] || x > B[2] || y < B[1] || y > B[3]) { bag.open = bag.sell = false; bag.sel = bag.selAt = null; chime(62, 0, .1, .8); }
 }
 function bagOver(x, y) { let best = null, bd = 46; for (const [sx, sy, place] of bag.spots || []) { const d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = place; } } return best; }
-function bagMove(x, y) { const d = bag.drag; if (!d) return; d.x = x; d.y = y; if (!d.moved && Math.hypot(x - d.x0, y - d.y0) > 8) { d.moved = true; bag.sel = d.id; bag.selAt = null; chime(74, 0, .06, .5); } const sb = bag.sell && mode === 'bar' && sellable(d.id) && BARHIT.ship, o = d.moved ? bagOver(x, y) : null; const onGear = typeof o === 'string' && (bag.gearRects || []).some(g => x > g[0] && x < g[2] && y > g[1] && y < g[3]); d.over = !d.moved ? null : overForge(x, y) && !/^f\d$/.test(d.from) ? 'fz' : !onGear && sb && Math.hypot((x - sb[0]) / (sb[2] * SHIP_DROP), (y - sb[1]) / (y < sb[1] ? sb[2] * SHIP_DROP / 1.15 * SHIP_UP : Math.max(sb[2] * SHIP_DROP / 1.15, sb[3] || 0))) < 1 ? 'ship' : o; }      // a place on the chef wins over the box beside him only over the capsule itself: its tiles catch things from 46px off, which took the table top below the box (MELO 2026-11-19)      // over the shipping box on the little table: dropped, it is sold
+function bagMove(x, y) { const d = bag.drag; if (!d) return; d.x = x; d.y = y; if (!d.moved && Math.hypot(x - d.x0, y - d.y0) > 8) { d.moved = true; bag.sel = d.id; bag.selAt = null; chime(74, 0, .06, .5); } const sb = bag.sell && mode === 'stall' && sellable(d.id) && SHIPHIT, o = d.moved ? bagOver(x, y) : null; const onGear = typeof o === 'string' && (bag.gearRects || []).some(g => x > g[0] && x < g[2] && y > g[1] && y < g[3]); d.over = !d.moved ? null : overForge(x, y) && !/^f\d$/.test(d.from) ? 'fz' : !onGear && sb && Math.hypot((x - sb[0]) / (sb[2] * SHIP_DROP), (y - sb[1]) / (y < sb[1] ? sb[2] * SHIP_DROP / 1.15 * SHIP_UP : Math.max(sb[2] * SHIP_DROP / 1.15, sb[3] || 0))) < 1 ? 'ship' : o; }      // a place on the chef wins over the box beside him only over the capsule itself: its tiles catch things from 46px off, which took the table top below the box (MELO 2026-11-19)      // over the shipping box on the little table: dropped, it is sold
 const overForge = (x, y) => { if (!bag.forge) return false; const F = AHIT.furnace, R = alc.fbRect; if (!F) return false; const s = F[2] / .85;      // the furnace and the air above it, its bubble too (MELO 2026-11-27)
   return Math.hypot(x - F[0], y - F[1]) < F[2] * 1.25 || (!!R && x > R[0] - 10 && x < R[2] + 10 && y > R[1] - 10 && y < R[3] + 10) || (Math.abs(x - F[0]) < s * 1.05 && y > F[1] - s * 2.3 && y < F[1] + s * .7); };
 const fzOk = d => !!d && d.moved && typeof d.from === 'number' && ITEMS[d.id] !== 'drink' && rest(d.id) > 0;      // a thing from the backpack that could go in
@@ -2396,21 +2479,20 @@ function bagUp() {      // finger up: without a drag it was only a look; with on
       noise(.35, .2, 200, 900); sfx(300, .25, .1, 'sine'); sfx(160, .3, .08, 'sine', .12); return; }
     if (isF(d.from)) {      // out of the furnace, before it is lit (MELO 2026-11-27): back into the backpack, or straight onto the chef
       const k = +d.from.slice(1); if (save.forge || FS[k] !== id || to == null || isF(to)) { chime(57, 0, .08, .6); return; }
-      if (typeof to === 'string') { const twin = { acc: 'acc2', acc2: 'acc' }[to]; if (slotKind(to) !== kind || (twin && save.equip[twin] === id)) { if (twin && save.equip[twin] === id) { const tt = S().oneEach; toastSay(tt); } chime(57, 0, .08, .6); return; } }
+      if (typeof to === 'string') { const tw = otherWorn(to, id); if (slotKind(to) !== kind || tw) { if (tw) toastSay(S().oneEach); chime(57, 0, .08, .6); return; } }
       FS.splice(k, 1); save.cards[id] = cardN(id) + 1;
       if (typeof to === 'string') { save.equip[to] = id; wornNow(to, id); } else if (!slabs[to]) P0[id] = to;
       saveNow(); knock(); return; }
   }
   if (to === d.from || to == null) ok = false;
   else if (typeof to === 'string') {      // onto a plinth: only its own kind; whatever stood there goes to where this came from
-    const twin = { acc: 'acc2', acc2: 'acc' }[to];
-    if (twin && save.equip[twin] === id && d.from !== twin) { const t = S().oneEach; if (mode === 'church') churchBanner(t, 3); else toastSay(t); }      /* two of the same charm can't be worn (MELO 2026-11-23): the chef says so */
+    if (otherWorn(to, id, d.from)) { const t = S().oneEach; if (mode === 'church') churchBanner(t, 3); else toastSay(t); }      /* two of the same charm can't be worn (MELO 2026-11-23): the chef says so */
     else if (slotKind(to) === kind && save.equip[to] !== id) { const prev = have(save.equip[to]) ? save.equip[to] : null; save.equip[to] = id; if (typeof d.from === 'string') save.equip[d.from] = prev;      /* from the other charm place: the two change places */ if (rest(id) <= 0) delete P0[id]; if (prev && typeof d.from === 'number') P0[prev] = d.from; ok = true; wornNow(to, id); }
   } else if (typeof d.from === 'number') { const o = slabs[to]; P0[id] = to; if (o) P0[o] = d.from; ok = true; }      // slab to slab: move, or change places
   else { const o = slabs[to];      // off a plinth onto a slab: taken off; a thing of the same kind lying there goes on instead, anything else makes room
     if (!o) { save.equip[d.from] = null; P0[id] = to; ok = true; }
     else if (o === id) { save.equip[d.from] = null; ok = true; }      // a card dropped back onto its own stack
-    else if (ITEMS[o] === slotKind(d.from) && save.equip[{ acc: 'acc2', acc2: 'acc' }[d.from]] !== o) { save.equip[d.from] = o; delete P0[o]; P0[id] = to; ok = true; wornNow(d.from, o); }
+    else if (ITEMS[o] === slotKind(d.from) && !otherWorn(d.from, o)) { save.equip[d.from] = o; delete P0[o]; P0[id] = to; ok = true; wornNow(d.from, o); }
     else { const free = slabs.indexOf(null); if (free >= 0) { save.equip[d.from] = null; P0[o] = free; P0[id] = to; ok = true; } } }
   if (ok) { saveNow(); knock(); } else chime(57, 0, .08, .6);
 }
@@ -2455,7 +2537,7 @@ const sellable = id => !!id, sellPrice = id => ITEMS[id] === 'mat' ? MATP[matTie
 function sellOne(id, at) {      // the shipping box: one of a thing goes, its price in coins comes at once (sellPrice); the one worn may go too (MELO 2026-11-18), and another of it is put on if you have one
   if (id === 'coin') { if (save.coins < 1) return; save.coins--; addCoins(1, at); bag.shipT = performance.now(); chime(72, 0, .1); chime(79, .08, .1); return; }      // a coin sold: it comes straight back
   if (!have(id)) return; const k = ITEMS[id]; save.cards[id] = Math.max(0, cardN(id) - 1);
-  for (const sl of GEAR.slice().reverse()) if (wornN(id) > cardN(id) && save.equip[sl] === id) save.equip[sl] = null;      // worn in both charm places with one fewer now: the second comes off
+  for (const sl of WEAR.slice().reverse()) if (wornN(id) > cardN(id) && save.equip[sl] === id) save.equip[sl] = null;      // worn in both charm places with one fewer now: the second comes off
   if (!have(id)) { save[id] = false; if (save.equip[k] === id) save.equip[k] = null; if (bag.sel === id) bag.sel = bag.selAt = null; } else if (bag.selAt != null && !(typeof bag.selAt === 'number' ? bagSlabs()[bag.selAt] : have(save.equip[bag.selAt]))) bag.selAt = null;
   const pr = sellPrice(id); if (pr > 0) addCoins(pr, at); bag.shipT = performance.now(); chime(72, 0, .1); if (pr > 0) chime(79, .08, .1);      // worth nothing: it goes into the box all the same, and no coin comes back
 }
@@ -2531,7 +2613,7 @@ function churchBanner(txt, sec = 3) { church.banner = txt; church.bannerT = sec;
 function enterChurch() {
   mode = 'church'; $('zoom').style.display = 'none'; $('bag').style.display = 'none'; fade = 1; bag.open = false;      // no button leads out: you walk down the steps at the door, any time there is no fight on
   const c = church, p = c.p;
-  Object.assign(c, { freeze: 0, inv: 0, bonus: false, wave: 0, hp: 6, hurt: 0, down: 0, flash: 0, banner: '', bannerT: 0, foes: [], shots: [], waves: [], cones: [], fx: [], npcs: [], stains: [], chest: null, heal: null, tier: 1, cleared: 0, restT: 0, fight: false, done: false, torchOn: false, torchF: 0, lit: 0, say: null, fly: null, pass: null, cam: null });
+  Object.assign(c, { freeze: 0, inv: 0, bonus: false, wave: 0, hp: clamp(save.hp ?? 6, 1, 6), hurt: 0, down: 0, flash: 0, banner: '', bannerT: 0, foes: [], shots: [], waves: [], cones: [], fx: [], npcs: [], stains: [], chest: null, heal: null, tier: 1, cleared: 0, restT: 0, fight: false, done: false, torchOn: false, torchF: 0, lit: 0, say: null, fly: null, pass: null, cam: null });
   Object.assign(p, { x: CX1 - 1.2, y: CW / 2, exit: false, second: null, pend: null, target: null, cd: 0, sw: 0, moving: false }); p.tx = p.x; p.ty = p.y; c.exitOpen = false; c.gate = null;      // no way out until the run is won (MELO 2026-11-27): then a circle by the flower girl
   c.practice = false; c.ended = false; if (!save.ch1 && SCA.whirlwind_story) { save.ch1 = { x: 5.5, y: CW / 2 }; saveNow(); } if (save.ch1 && save.runs == null) { save.runs = SCA.whirlwind_story2 ? 2 : 1; saveNow(); }      // finished before the body was remembered: it lies in the middle of the floor
   if (save.ch1) churchPractice(); else churchBanner(S().lightTorch, 5); bell(196, .12);
@@ -2561,6 +2643,7 @@ function churchRest() {      // the gift is taken (MELO 2026-11-24; it was the v
   Object.assign(c, { freeze: 0, bonus: false, npcs: [], chest: null, fly: null, say: null, done: false, torchOn: false, hp: 6, stains: [], tier: Math.min(TIERS, c.tier + 1) }); churchBanner(S().lightTorch, 5); noise(.4, .25, 900, 200);
 }
 function leaveChurch() {      // back in the tower room (MELO 2026-11-27): by the circle beside the flower girl, or waking up there after a fall; the circle he opened fades
+  saveNow();
   player.x = TDOOR[0] + .5; player.y = TDOOR[1] + .5; player.path = []; player.enter = false; worldHint = 0; enterTower(); tw.seen = true;
   tw.x = tw.tx = TCIR[0]; tw.y = tw.ty = TCIR[1]; tw.warpT = 1; [79, 74, 67].forEach((m, i) => chime(m, .1 * i, .12));
 }
@@ -2584,7 +2667,7 @@ function churchHurt(src) {
 }
 function churchPoof(e, col) { church.fx.push({ k: 'poof', x: e.x, y: e.y, t: 0, T: .55, c: col || ({ imp: [240, 80, 90], pukka: [120, 200, 130], whirl: [200, 226, 236], witch: [170, 110, 220] }[e.kind] || [150, 120, 200]) }); }
 function churchClear() { const c = church; c.shots = []; c.waves = []; c.cones = []; c.p.target = null; }
-function refillDrink() { if (have(save.equip.drink)) return; const d = DRINKS.find(id => rest(id) > 0); if (d) { save.equip.drink = d; saveNow(); } }      /* in the church at ease (when the corner buttons show): if the drink place is empty and the backpack holds a drink, it moves up by itself, without a word from the chef (MELO 2026-11-22) */
+function refillDrink() { let ch = false; for (const k of DRINKSL) { if (have(save.equip[k])) continue; const d = DRINKS.find(id => rest(id) > 0); if (d) { save.equip[k] = d; ch = true; } } if (ch) saveNow(); }      /* in the church at ease (when the corner buttons show): if the drink place is empty and the backpack holds a drink, it moves up by itself, without a word from the chef (MELO 2026-11-22) */
 // ---- The drawing whirlwind's story. Round 7, the last, won, the church goes dark instead of lighting up, and this plays out in the town and the church themselves, years ago:
 // the people speak, and nothing is narrated. Tap to go on to the next scene. When it ends the lights come up as usual.
 function windRings(x, y, k, sp, front, al) {      // the three bands of wind turning about a whirlwind: only the half of each that is in front of it (front) or behind it — drawn before the body, so the body hides it
@@ -2811,7 +2894,8 @@ function churchStrike(e, parry) {      // one blade landing on a foe
 }
 function churchHit(e) {      // one attack: the knife you carry, or a bare fist. The Godfather's twin blades land twice, the second a moment after the first, and if the first is a parry so is the second
   const c = church, p = c.p, a = chv.P(p.x, p.y), b = chv.P(e.x, e.y), knife = armed(), parry = knife && parryable(e);
-  p.cd = knife ? .42 : .9; p.sw = .2; p.sa = Math.atan2(b[1] - a[1], b[0] - a[0]); noise(.13, knife ? .5 : .3, knife ? 3200 : 900, knife ? 800 : 300);      // the swing
+  p.cd = knife ? (wpn().cd || .42) : .9; p.sw = .2; p.sa = Math.atan2(b[1] - a[1], b[0] - a[0]); noise(.13, knife ? .5 : .3, knife ? 3200 : 900, knife ? 800 : 300);      // the swing
+  { const f = knife && wpn().form; if (f === 'spear' || f === 'bow') { p.sw = 0; c.fx.push({ k: f === 'bow' ? 'arrow' : 'thrust', x: e.x, y: e.y, x0: p.x, y0: p.y, t: 0, T: f === 'bow' ? .16 : .18 }); } }      // a spear thrusts, a bow looses an arrow: no arc
   if (e.inv || e.spin > 0) return;
   churchStrike(e, parry);
   if (wpn().twin && e.hp > 0) p.second = { e, t: .16, parry };
@@ -2833,24 +2917,24 @@ function churchGift(id) {      // out of the chest and into the backpack; it goe
   if (church.tier < TIERS) { church.restT = 2.4; return; }      /* between rounds nobody comes (MELO 2026-11-24): the chef says what he got, then the torch goes out and the church goes dark; no steps out until the run is over */
   if (!church.npcs.length) { const my = CW / 2, ch = church.chest, [x, y] = clearOfBody([[2.6, my - 1.9], [2.6, my + 1.9], [4.4, my - 2.3], [4.4, my + 2.3], [2.6, my], [5.4, my - 2.6], [5.4, my + 2.6]], 'girl', ch && [ch.x, ch.y]); church.npcs.push({ who: 'flower', x, y, a: 0, mark: true }); }      // she keeps clear of the fallen whirlwind and of the chest
 }
-function updateChurch(dt) {
+function updateChurch(dt) { if (church.hp > 0 && church.down <= 0) save.hp = Math.min(6, church.hp);
   const c = church, p = c.p; if (c.story) { if (c.story.i < 0 && c.story.t < 0) storyStep(dt); else { for (const f of c.foes) { if (f.corpse) f.deadT = (f.deadT || 0) + dt; else if (f.hp <= 0) f.dead -= dt; } c.foes = c.foes.filter(f => f.hp > 0 || f.dead > 0 || f.corpse); for (const f of c.fx) f.t += dt; c.fx = c.fx.filter(f => f.t < f.T); storyStep(dt); return; } }      // the five seconds after the last blow: the game goes on as usual (in the dark), then the story
   if (c.chapter) { for (const f of c.foes) if (f.corpse) f.deadT = (f.deadT || 0) + dt; if ((c.chapter.t += dt) >= CHAPTER_T) { const dev = c.chapter.dev; c.chapter = null; if (!dev) churchCleared(); } return; }      // the card shows, fades, and then the lights come up and the chest appears      // the great whirlwind finishes falling while the story waits
   if (c.restT > 0 && (c.restT -= dt) <= 0) churchRest();
   p.cd -= dt; p.sw -= dt; p.sw2 = (p.sw2 || 0) - dt; c.hurt -= dt; if (c.inv > 0) c.inv -= dt;
   if (p.second && (p.second.t -= dt) <= 0) { const q = p.second; p.second = null; if (c.fight && c.down <= 0 && q.e.hp > 0 && !q.e.inv && !(q.e.spin > 0)) { p.sw2 = .2; noise(.1, .4, 3000, 900); churchStrike(q.e, q.parry); } }      // the second of the twin blades
   c.flash -= dt; if (c.bannerT > 0) c.bannerT -= dt; if (c.heal != null && (c.heal += dt) >= HEAL_T) c.heal = null; if (c.freeze > 0) { c.freeze -= dt; if (c.freeze <= 0) sfx(330, .4, .08, 'sine'); }
-  if (c.down > 0) { c.down -= dt; if (c.down <= 0) return leaveChurch(); }      // you wake up back outside
+  if (c.down > 0) { c.down -= dt; if (c.down <= 0) { save.hp = 1; saveNow(); return leaveChurch(); } }      /* a fall: back in the tower with one heart (MELO 2026-11-28) */      // you wake up back outside
   else {
     if (p.target && p.target.hp <= 0) p.target = null;
     if (p.arrived && !p.target && !p.exit) { p.tx = p.x; p.ty = p.y; }      // once there, the chef stays wherever he is pushed or pulled: he never walks back to the spot
-    const e = p.target, gx = e ? e.x : p.tx, gy = e ? e.y : p.ty, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy), reach = e ? .78 : .02;
+    const e = p.target, gx = e ? e.x : p.tx, gy = e ? e.y : p.ty, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy), reach = e ? wReach() - .14 : .02;
     p.vx = p.vy = 0; p.moving = d > reach; if (!e && !p.exit && d < .2) p.arrived = true;      // close enough counts as there, even with a whirlwind tugging at you
     if (p.moving) { const sp = p.exit ? 7 : 3.9 * (1 + Math.min(100, stat('speed')) / 100),      /* the Earring of Speed (MELO 2026-11-22) */ st = Math.min(d - reach, sp * dt); p.vx = dx / d * sp; p.vy = dy / d * sp; p.x += dx / d * st; p.y += dy / d * st; p.face = dy - dx; p.hopT = (p.hopT || 0) + dt; }
     p.x = clamp(p.x, churchXmin(), churchXmax()); p.y = clamp(p.y, CY0, CY1); churchBump(p);
     for (const f of c.foes) { if (f.hp <= 0 || f.app > 0 || f.spin > 0 || f.inv) continue; const dx = p.x - f.x, dy = p.y - f.y, dd = Math.hypot(dx, dy), R = .62; if (dd < R) { const k = dd > .001 ? R / dd : 0; p.x = f.x + (k ? dx * k : R); p.y = f.y + (k ? dy * k : 0); } }      // the chef cannot walk through a foe: he is pushed back out round it
     p.x = clamp(p.x, churchXmin(), churchXmax()); p.y = clamp(p.y, CY0, CY1);
-    if (e && Math.hypot(e.x - p.x, e.y - p.y) <= (e.dash > 0 ? 1.5 : .92) && p.cd <= 0) churchHit(e);      // a charging foe can be met a little further out
+    if (e && Math.hypot(e.x - p.x, e.y - p.y) <= (e.dash > 0 ? Math.max(1.5, wReach()) : wReach()) && p.cd <= 0) churchHit(e);      // a spear or a bow strikes from further off (MELO 2026-11-28)      // a charging foe can be met a little further out
     if (p.pend === 'torch' && (!p.moving || Math.hypot(p.x - TORCH[0], p.y - TORCH[1]) < .7)) { p.pend = null; p.tx = p.x; p.ty = p.y; churchIgnite(); }      // arrived beside the torch
     if (!c.fight && c.exitOpen && p.exit && c.gate && Math.hypot(p.x - c.gate[0], p.y - c.gate[1]) < .25) return leaveChurch();      // heading for the steps when there is no fight on: he hurries, and is out as soon as he is near the door
   }
@@ -2927,11 +3011,13 @@ function updateChurch(dt) {
 }
 function useUp(k) { const id = save.equip[k]; save.cards[id] = Math.max(0, cardN(id) - 1); save[id] = cardN(id) > 0; save.equip[k] = null; saveNow(); }      // one used; any others wait in the backpack, for the next fight
 const HEAL_T = 1, RING_T = 1;      // the ring widens and fades in a second, and by then the new hearts are red again
-function playDrink() {      // iced coffee mends half your hearts
-  const c = church, id = save.equip.drink; if (!id || !have(id)) return;
-  if (id === 'coffee') { if (c.hp >= 6) { hudDrinkWob = performance.now(); return; } c.healFrom = c.hp; c.hp = Math.min(6, c.hp + 3); chime(76, 0, .12); chime(83, .12, .12); chime(88, .24, .12); }      // already whole: the cup just trembles
-  c.heal = 0; c.healAt = hudDrink && hudDrink.slice(); useUp('drink'); churchBanner(S().useSay[id], 2.4);
+function playDrink(k = 'drink', at = null) {      // a drink tapped: iced coffee mends half your hearts, in a fight or anywhere else (MELO 2026-11-28)
+  const c = church, id = save.equip[k]; if (!id || !have(id)) return; const inC = mode === 'church', hp = inC ? c.hp : clamp(save.hp ?? 6, 1, 6);
+  if (hp >= 6) { hudDrinkWob = performance.now(); hudDrinkWobK = k; return; }      // already whole: the cup just trembles
+  c.healFrom = hp; if (inC) c.hp = Math.min(6, c.hp + 3); else { save.hp = Math.min(6, hp + 3); } chime(76, 0, .12); chime(83, .12, .12); chime(88, .24, .12);
+  c.heal = 0; c.healAt = at ? [at[0], at[1]] : null; useUp(k); if (inC) churchBanner(S().useSay[id], 2.4); else toastSay(S().useSay[id]);
 }
+
 function devMenu() {      // developer mode: a short list of tools, each opening a page of its own — jump to a round, or be given any item (it flies in as from a chest)
   if (document.getElementById('dbg')) return;
   const L = S(), c = church, d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,8,30,.25);z-index:99';
@@ -2941,7 +3027,8 @@ function devMenu() {      // developer mode: a short list of tools, each opening
   const head = (title, back) => { const h = document.createElement('div'); h.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:12px'; if (back) h.appendChild(icon('M10 3 5 8l5 5', back)); const t = document.createElement('div'); t.textContent = title; t.style.cssText = 'flex:1;font-size:16px;letter-spacing:.08em'; h.appendChild(t); h.appendChild(icon('M4 4l8 8M12 4l-8 8', close)); box.appendChild(h); };
   const grid = (cols, size) => { const g = document.createElement('div'); g.style.cssText = `display:grid;grid-template-columns:repeat(${cols},${size});gap:8px;justify-content:center`; box.appendChild(g); return g; };
   const home = () => { box.innerHTML = ''; head(L.devTitle);
-    for (const [txt, page] of [[L.devJump, jump], [L.devItems, items], [L.devTime, clockPage],      /* one tap: just the experience still wanting for the next level (MELO 2026-11-21) */ [L.devCut, cutPage], [L.devRate, e => devRating(e.currentTarget)]]) box.appendChild(btn(txt, `display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:300 15px ${THINF};text-align:left`, page));
+    const jumpOk = mode === 'church' && !c.fight && !c.story && !c.chapter;      // jumping rounds: only in the church, out of a fight; elsewhere dimmed (MELO 2026-11-28)
+    for (const [txt, page] of [[L.devJump, jumpOk ? jump : null], [L.devItems, items], [L.devTime, clockPage],      /* one tap: just the experience still wanting for the next level (MELO 2026-11-21) */ [L.devCut, cutPage], [L.devRate, e => devRating(e.currentTarget)]]) box.appendChild(btn(txt, `display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:300 15px ${THINF};text-align:left${page ? '' : ';opacity:.35;pointer-events:none'}`, page || (() => {})));
     const w = btn(L.devWipe, `display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:300 15px ${THINF};text-align:left`, () => { if (!w.sure) { w.sure = true; w.textContent = L.devWipeSure; w.style.background = 'rgba(255,255,255,.2)'; return; } try { localStorage.clear(); } catch (e) {} location.reload(); }); box.appendChild(w); };      // the last button wipes everything this game keeps on the device (progress, achievements, language) and starts again; it asks for a second tap first
 
   const jump = () => { box.innerHTML = ''; head(L.devJump, home); const g = grid(5, '1fr');      /* five rounds, one row */      // the rounds, as Roman numerals: one tap jumps there
@@ -2960,7 +3047,7 @@ function devMenu() {      // developer mode: a short list of tools, each opening
     box.appendChild(btn(L.cutTower, `display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:300 15px ${THINF};text-align:left`, () => { close(); if (!c.fight && !c.story && !c.chapter) devTower(); }));
     box.appendChild(btn(L.cutStory, `display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:300 15px ${THINF};text-align:left`, () => { close(); if (!c.fight && !c.story) { hushAll(); c.story = { i: -1, t: 0, dev: true, lit: c.lit }; } })); };
   const items = () => { box.innerHTML = ''; head(L.devItems, home); const g = grid(4, '52px'); g.style.maxHeight = Math.round(innerHeight * .55) + 'px'; g.style.overflowY = 'auto'; g.style.overscrollBehavior = 'contain'; g.style.touchAction = 'pan-y'; g.style.webkitOverflowScrolling = 'touch';      /* scrolls inside: the list is long (MELO 2026-11-27) */      // every item, drawn as in the backpack: one tap and it is yours
-    for (const id of Object.keys(ITEMS)) { const cell = btn('', 'width:52px;height:52px;overflow:hidden;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,' + (have(id) ? '.05' : '.14') + ');padding:0', () => { close(); devGive(id); }); cell.title = L.items[id] ? L.items[id][0] : id;
+    for (const id of Object.keys(ITEMS0)) { const cell = btn('', 'width:52px;height:52px;overflow:hidden;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,' + (have(id) ? '.05' : '.14') + ');padding:0', () => { close(); devGive(id); }); cell.title = L.items[id] ? L.items[id][0] : id;
       const cvs = document.createElement('canvas'), R = 2; cvs.width = cvs.height = 52 * R; cvs.style.cssText = 'position:static;width:52px;height:52px;display:block'; const real = ctx; ctx = cvs.getContext('2d'); ctx.scale(R, R); try { drawItem(id, 26, 28, 14); } finally { ctx = real; } cell.appendChild(cvs); g.appendChild(cell); } };
   home(); d.addEventListener('pointerdown', e => { if (e.target === d) close(); }); document.body.appendChild(d);
 }
@@ -2978,7 +3065,6 @@ function debugAsk(msg, val, done) {      // a small input box over the game (win
 }
 function churchTap(sx, sy) {
   const c = church, p = c.p, v = chv, K = v.s * .8; if (c.story) { const cd = c.story.card; if (cd && cd.t > 1.6 && cd.out == null) { cd.out = 0; } return; } if (c.chapter) return; if (c.down > 0) return; p.arrived = false;      // during the story taps do nothing, except to take the closing card away
-  if (c.fight && hudDrink && Math.hypot(sx - hudDrink[0], sy - hudDrink[1]) < 22) { playDrink(); return; }
   p.pend = null;
   let best = null, bd = K * 1.05;
   for (const e of c.foes) if (e.hp > 0 && !(e.app > 0)) { const q = v.P(e.x, e.y), d = Math.hypot(sx - q[0], sy - (q[1] - K * .6)); if (d < bd) { bd = d; best = e; } }
@@ -3182,6 +3268,9 @@ function drawChurch(t, dt) {
     else if (f.k === 'card' || f.k === 'drink') { const y0 = q[1] - K * (1.4 + .6 * eout(u)); ctx.save(); ctx.globalAlpha = 1 - u * u; glow(q[0], y0, K * .7, f.k === 'drink' ? [255, 230, 170] : [255, 236, 190], .7); drawItem(f.id, q[0], y0, K * .32); ctx.restore(); }      // what was used rises over whoever it touched, and fades
     else if (f.k === 'drop') { const y0 = q[1] - K * (.7 - .5 * u); circ(q[0] + K * .12, y0, K * .07, [200, 30, 50], 1 - u); poly([[q[0] + K * .12, y0 - K * .16], [q[0] + K * .06, y0 - K * .02], [q[0] + K * .18, y0 - K * .02]], [200, 30, 50], 1 - u); }      // a drop of blood falls
     else if (f.k === 'ring') { const r = s * (.4 + 2.2 * eout(u)) * 1.22; ctx.beginPath(); ctx.ellipse(q[0], q[1], r, r * .577, 0, 0, TAU); ctx.strokeStyle = css([255, 232, 150], 1 - u); ctx.lineWidth = s * .12 * (1 - u) + 1; ctx.stroke(); glow(q[0], q[1] - K * .6, K * 2.2, [255, 236, 170], 1 - u); }
+    else if (f.k === 'arrow' || f.k === 'thrust') { const A = P(f.x0, f.y0, .55), B = P(f.x, f.y, .55), g = Math.atan2(B[1] - A[1], B[0] - A[0]), L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      if (f.k === 'arrow') { const e = eout(u), hx = lerp(A[0], B[0], e), hy = lerp(A[1], B[1], e), tl = Math.min(L * .5, K * .9); line([[hx - Math.cos(g) * tl, hy - Math.sin(g) * tl], [hx, hy]], [255, 255, 255], K * .07, 1 - u * .6); poly([[hx + Math.cos(g) * K * .14, hy + Math.sin(g) * K * .14], [hx - Math.sin(g) * K * .07, hy + Math.cos(g) * K * .07], [hx + Math.sin(g) * K * .07, hy - Math.cos(g) * K * .07]], [255, 255, 255], 1 - u * .6); }      // an arrow flying to its mark
+      else { const e = Math.sin(u * Math.PI), tx = lerp(A[0], B[0], .25 + .75 * e), ty = lerp(A[1], B[1], .25 + .75 * e); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(tx, ty); ctx.strokeStyle = css([255, 255, 255], .85 * (1 - u)); ctx.lineWidth = K * .12; ctx.lineCap = 'round'; ctx.stroke(); } }      // a spear's thrust: a straight streak out to the foe and back
     else if (f.k === 'spark') { const cy = q[1] - K * .6, e = eout(u); glow(q[0], cy, K * (1 + 1.2 * e), [255, 150, 60], .9 * (1 - u));      // the Ring of Fire's sparks: a burst of embers flying out from the foe and falling
       for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + (i % 2) * .3, d = K * (.25 + 1.1 * e) * (.7 + .3 * ((i * 7) % 5) / 4), sx = q[0] + Math.cos(a) * d, sy = cy + Math.sin(a) * d * .7 + K * .9 * u * u;
         circ(sx, sy, Math.max(1, K * .07 * (1 - u)), i % 3 ? [255, 190, 80] : [255, 240, 180], 1 - u); }
@@ -3254,11 +3343,11 @@ function forgeCommit() {      // spoken to with things in the furnace (MELO 2026
   save.coins -= FORGE_FEE; coinShown = Math.min(coinShown, save.coins);
   { const a = alc.at, b = AHIT.alch; if (a && b) for (let k = 0; k < 6; k++) flyers.push({ id: 'coin', a: [a[0] + (k - 2.5) * 5, a[1]], to: () => [b[0], b[1]], t: 0, d: .5, delay: k * .08, r: 8, arc: 30, done: () => chime(86 + (k % 3) * 2, 0, .05, .4) }); }      // the coins fly over to her
   const keep = FS.slice(); if (r.all) keep.fill(null); else if (r.mat) { let need = r.use; for (let i = 0; i < keep.length; i++) if (keep[i] === r.from && need > 0) { keep[i] = null; need--; } }
-  else { keep.fill(null); FS.forEach(u => { if (save.uq && save.uq[u] && !cardN(u)) delete save.uq[u]; }); r.a = goldAffixes(r.A); delete r.A; }
+  else { keep.fill(null); FS.forEach(u => { if (save.uq && save.uq[u] && !cardN(u)) delete save.uq[u]; }); { const f = forgeAffixes(r.A, r.score || 0); r.a = f.a; r.q = f.q; } delete r.A; }
   keep.filter(Boolean).forEach(id => { save.cards[id] = cardN(id) + 1; }); save.fslots = [];
   save.forge = { out: r, at: G.t }; saveNow(); alcSay(S().forgeStart); alc.ham = 2.2; noise(.6, .3, 300, 1400); [0, .45, .9].forEach(d => sfx(1400, .12, .1, 'triangle', d)); }
 function forgeTake() { const r = save.forge.out; save.forge = null; let id;
-  if (r.mat) { id = r.mat; save.cards[id] = cardN(id) + r.n; } else { id = newUq(r.b, 2, r.a); save.cards[id] = 1; autoEquip(id); } saveNow();
+  if (r.mat) { id = r.mat; save.cards[id] = cardN(id) + r.n; } else { id = newUq(r.b, r.q || 2, r.a); save.cards[id] = 1; autoEquip(id); } saveNow();
   alcSay(S().alchReady(S().items[id][0])); [74, 78, 81, 86].forEach((m, i) => chime(m, .12 * i, .14)); const a = AHIT.furnace; if (a && alc.at) flyers.push({ id, a: [a[0], a[1]], to: () => alc.at, t: 0, d: .7, delay: .1, r: 16, arc: 40 }); }
 function closeForge() { const d = document.getElementById('forge'); if (d) d.remove(); }
 function itemCanvas(id, size) { const c2 = document.createElement('canvas'), R = 2; c2.width = c2.height = size * R; c2.style.cssText = `position:static;width:${size}px;height:${size}px;display:block;flex:none;pointer-events:none`; const real = ctx; ctx = c2.getContext('2d'); ctx.scale(R, R); try { drawItem(id, size / 2, size / 2, size * .36); } finally { ctx = real; } return c2; }
@@ -3370,6 +3459,7 @@ function frame(now) {
   if (mode !== 'title') tick(dt);
   bag.chefAt = null;      // set again by drawWorn whenever the chef is drawn with the backpack open
   SAYR = [];
+  if (mode !== 'church' && church.heal != null && (church.heal += dt) >= HEAL_T) church.heal = null;      // a drink taken outside the church: its hearts redden all the same
   if (mode === 'stall') { updateStall(dt); drawStall(T); }
   else if (mode === 'tower') { updateTower(dt); if (tw.view) { drawWorld(T, dt); drawTowerView(T, true); if (tw.view.t >= tw.view.bt + 1.8) tapHint('tapGo', tw.view.t - tw.view.bt - 1.8); } else drawTowerRoom(T); }      // the view from the top: after the clock's second stroke, "tap anywhere to continue"
   else if (mode === 'lib') { updateLib(dt); drawLib(T, dt); }
@@ -3377,6 +3467,7 @@ function frame(now) {
   else if (mode === 'church') { updateChurch(dt); drawChurch(T, dt); }
   else if (mode === 'alch') { updateAlch(dt); drawAlch(T); }
   else { if (mode === 'world') updateWorld(dt); drawWorld(T, dt); }
+  if (!bag.open && mode !== 'title' && !(mode === 'world' && zoomTarget > .5) && !storyHook && !(mode === 'church' && (church.fight || church.story || church.chapter)) && !(mode === 'tower' && tw.view)) drawHud(hpNow(), 6, false);      // the hearts and the drink across the top, everywhere (MELO 2026-11-28)
   if (bag.open && ['stall', 'bar', 'lib', 'tower', 'alch'].includes(mode)) drawBag(T);
   if (bag.open && mode === 'alch' && alc.aSayT > 0 && alc.aAt && alc.sayFs) sayBubble(alc.aAt[0], alc.aAt[1], alc.aSay, alc.sayFs[0], clamp(alc.aSayT * 2), alc.sayFs[1], [alc.fbRect, bag.box, ...(bag.gearRects || []), ...SAYR].filter(Boolean));
   if (bag.open && mode === 'alch' && alc.sayT > 0 && alc.cAt && alc.sayFs && alc.foot) sayBubble(alc.cAt[0], alc.cAt[1], alc.say, alc.sayFs[0], clamp(alc.sayT * 2), alc.sayFs[1], chefAvoid(...alc.foot));      // the chef's, clear of the backpack, his gear, the furnace's bubble and hers (MELO 2026-11-27)
@@ -3385,12 +3476,12 @@ function frame(now) {
   drawFlyers(dt);      // coins and prizes in flight, over everything
   if (fade > 0) { ctx.fillStyle = css([14, 12, 36], clamp(fade)); ctx.fillRect(0, 0, W, H); fade -= dt * 1.6; }
   { const show = mode === 'title' || (mode === 'world' && zoomTarget > .5), lb = $('lang'); if ((lb.style.display !== 'none') !== show) lb.style.display = show ? 'block' : 'none'; if (!show) $('langMenu').classList.remove('open'); }
-  { const can = ['church', 'bar', 'alch'].includes(mode) && !(mode === 'church' && (church.fight || church.story || church.chapter || church.down > 0)),      /* not in the ramen shop any more (MELO 2026-11-22): only the coffee house, and the church out of a fight */
+  { const can = mode !== 'title' && !(mode === 'world' && zoomTarget > .5) && !storyHook && !(mode === 'tower' && tw.view) && !(mode === 'church' && (church.story || church.chapter || church.down > 0)),      /* everywhere, in a fight too (MELO 2026-11-28) */      /* not in the ramen shop any more (MELO 2026-11-22): only the coffee house, and the church out of a fight */
       set = (id, on, how) => { const el = $(id), d = on ? how : 'none'; if (el.style.display !== d) el.style.display = d; };      // the backpack and the prophecies are at hand only where things are found: in the church (not in a fight) and in the coffee house; never out in the town, the ramen shop, the library or the tower room (MELO 2026-11-14)
-    if (can && mode === 'church') refillDrink();      /* the one moment for it: the church out of a fight, as the corner buttons are there */
+    if (can && mode === 'church' && !church.fight) refillDrink();      /* the one moment for it: the church out of a fight, as the corner buttons are there */
     set('coin', false, 'flex');      // no counter: the coins are in the backpack (MELO 2026-11-18)      // the coins: in the ramen shop and the coffee house only, and over the shipping box (MELO 2026-11-18)
     if (!can) { bag.open = bag.sell = false; $('bag').classList.remove('gain'); } const skOpen = !!document.getElementById('skt'), dbgOpen = !!document.getElementById('dbg'); set('bag', can && !skOpen && !dbgOpen, 'block');      /* one panel open at a time, and with it only its own button: the skill tree or the developer panel open, no backpack button (MELO 2026-11-22) */      /* a glow not seen before the button went away is dropped, not saved for when it comes back (MELO 2026-11-20) */ { const on = !!(can && bag.open), bb = $('bag'); if (bb.classList.contains('on') !== on) bb.classList.toggle('on', on); }      // the button stays: a tap opens the bubble, another closes it
-    set('gear', mode === 'church' && !!save.dev && !church.fight && !church.story && !church.chapter && !bag.open && !skOpen && !dbgOpen && church.down <= 0, 'block');      // developer mode: a gear for choosing the round
+    set('gear', can && !!save.dev && !bag.open && !skOpen && !dbgOpen, 'block');      // developer mode: its gear wherever the backpack's button is (MELO 2026-11-28)
     set('bclose', false, 'block'); }      // with the backpack open the only button is a cross, and all it does is close the backpack
   pillSky();
   musicTick();
@@ -3404,9 +3495,9 @@ function start() {
   initAudio(); if (AC && AC.state === 'suspended') AC.resume();
   mode = 'world'; zoomTarget = 0; $('title').style.display = 'none'; $('zoom').style.display = 'none'; bell(146.8, .18);
 }
-$('gear').addEventListener('click', () => { if (!church.fight) devMenu(); });
+$('gear').addEventListener('click', () => devMenu());
 $('title').addEventListener('pointerdown', e => { e.preventDefault(); if ($('langMenu').classList.contains('open')) { $('langMenu').classList.remove('open'); return; } start(); });
-cv.addEventListener('pointerdown', e => { if ($('langMenu').classList.contains('open')) { $('langMenu').classList.remove('open'); return; } if (AC && AC.state === 'suspended') AC.resume(); if (bag.open && mode !== 'title') { bagTap(e.clientX, e.clientY); return; } if (mode === 'stall') { stallTap(e.clientX, e.clientY); return; } if (mode === 'tower') { towerTap(e.clientX, e.clientY); return; } if (mode === 'lib') { libTap(e.clientX, e.clientY); return; } if (mode === 'alch') { alchTap(e.clientX, e.clientY); return; } if (mode === 'bar') { cafeTap(e.clientX, e.clientY); return; } if (mode === 'church') { if (bag.open) bagTap(e.clientX, e.clientY); else churchTap(e.clientX, e.clientY); return; } if (mode === 'world') { if (bag.open) { bagTap(e.clientX, e.clientY); return; } worldTap(e.clientX, e.clientY); } });
+cv.addEventListener('pointerdown', e => { if ($('langMenu').classList.contains('open')) { $('langMenu').classList.remove('open'); return; } if (AC && AC.state === 'suspended') AC.resume(); if (bag.open && mode !== 'title') { bagTap(e.clientX, e.clientY); return; } if (mode !== 'title' && hudTap(e.clientX, e.clientY)) return; if (mode === 'stall') { stallTap(e.clientX, e.clientY); return; } if (mode === 'tower') { towerTap(e.clientX, e.clientY); return; } if (mode === 'lib') { libTap(e.clientX, e.clientY); return; } if (mode === 'alch') { alchTap(e.clientX, e.clientY); return; } if (mode === 'bar') { cafeTap(e.clientX, e.clientY); return; } if (mode === 'church') { if (bag.open) bagTap(e.clientX, e.clientY); else churchTap(e.clientX, e.clientY); return; } if (mode === 'world') { if (bag.open) { bagTap(e.clientX, e.clientY); return; } worldTap(e.clientX, e.clientY); } });
 $('leave').addEventListener('click', () => mode === 'stall' ? leaveStall() : leaveTower());
 $('enter').addEventListener('click', () => { if (nearDoor) goDoor(nearDoor); });
 $('bag').addEventListener('click', () => { $('bag').classList.remove('gain'); { const sk = document.getElementById('skt'); if (sk) sk.remove(); }      // one panel at a time      // the glow was there to be tapped: once it is, the button is as it always is (MELO 2026-11-17)
