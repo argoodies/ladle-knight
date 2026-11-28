@@ -2077,7 +2077,7 @@ function drawGear(t) {      // what you wear (MELO 2026-11-19): four little squa
     capsule(ix - S2, iy - S2, 2 * S2, 2 * S2, cs * WELLR + pd * .7);      // a little square capsule of its own, its corners the tile's plus the gap between, so the gap is even all round (MELO 2026-11-19)
     const fits = dg && ITEMS[dg.id] === slotKind(k) && dg.from !== k; if (fits && !over) glow(ix, iy, cs * .9, [255, 236, 170], .45 + .15 * Math.sin(t * 6));      // a thing of its kind in your hand: its tile glows, to show where it goes
     glassWell(ix, iy, cs, cs, (over && ITEMS[dg.id] === slotKind(k)) || fits || (!!id && bag.selAt === k));
-    if (!id) { if (slotKind(k) === 'acc') drawBanzhi(ix, iy, cs * .3, .3); else { ctx.save(); ctx.globalAlpha *= .16; drawItem(k === 'weapon' ? 'knife' : k, ix, iy, cs * .28); ctx.restore(); } }      // empty: a faint picture of what goes there; a charm place, a little white thumb ring (MELO 2026-11-28)
+    if (!id) { if (slotKind(k) === 'acc') drawGhost({ acc: 'ring', acc2: 'doom', acc3: 'cross' }[k] || 'ring', ix, iy, cs * .28);      /* the three charm places: a ring, a necklace, a cross (MELO 2026-11-28) */ else { drawGhost(k === 'weapon' ? 'knife' : k, ix, iy, cs * .28); } }      // empty: a faint picture of what goes there; a charm place, a little white thumb ring (MELO 2026-11-28)
     if (id && !gearDrag(k)) { drawItem(id, ix, iy - Math.sin(t * 2 + n) * 1.2, cs * .3); qualRing(id, ix, iy, cs);
       const wa = bag.wornAt && bag.wornAt.k === k ? clamp((last - bag.wornAt.t - 260) / 320) : 1, sc2 = wa * (1 + .45 * Math.sin(wa * Math.PI));      // just put on: the tick waits a beat, then pops up, swelling past its size and settling (MELO 2026-11-19)
       const qx = ix + cs / 2 - 10, qy = iy + cs / 2 - 10;      /* wholly inside its tile, 3px in from its edges, so the capsule's padding stays even all round (MELO 2026-11-19) */ if (sc2 > .01) { ctx.save(); ctx.translate(qx, qy); ctx.scale(sc2, sc2); ctx.translate(-qx, -qy); if (wa < 1) glow(qx, qy, 16, [255, 236, 190], 1 - wa);
@@ -2195,11 +2195,11 @@ function drawHud(hp, max = 6, live = true) {      // live: in a fight (the drink
     if (bag.open) { bag.drinkAt[k] = [dx, HCk]; const fits = dg && ITEMS[dg.id] === 'drink' && dg.from !== k, over = dg && dg.over === k && ITEMS[dg.id] === 'drink';
       if (fits || over) glow(dx, HCk, 24, [255, 236, 170], over ? .95 : .45 + .15 * Math.sin(last / 160));
       circ(dx, HCk, 14, [34, 28, 64], .6); ctx.beginPath(); ctx.arc(dx, HCk, 14, 0, TAU); ctx.strokeStyle = css([255, 255, 255], over ? .9 : .38); ctx.lineWidth = 1.5; ctx.stroke();
-      if (!id || gearDrag(k)) { ctx.save(); ctx.globalAlpha *= .2; drawItem('coffee', dx, HCk, 8); ctx.restore(); } }
+      if (!id || gearDrag(k)) drawGhost('coffee', dx, HCk, 8); }
     if (!id || gearDrag(k)) continue;
     glow(dx, HCk, 16, [255, 230, 170], pulse);
     if (hp === 1 && c.fight) { const t = performance.now() / 1000, beat = .5 + .5 * Math.sin(t * 7), ring = (t * 1.4) % 1; glow(dx, HCk, 30 + 8 * beat, [255, 214, 120], .55 + .35 * beat); ctx.beginPath(); ctx.arc(dx, HCk, 13 + 12 * ring, 0, TAU); ctx.strokeStyle = css([255, 226, 150], .85 * (1 - ring)); ctx.lineWidth = 2; ctx.stroke(); }      // one heart left: the drinks call out
-    drawItem(id, dx, HCk, 9); if (!bag.open) hudDrink.push([dx, HCk, k]);
+    drawItem(id, dx, HCk - (bag.open ? Math.sin(performance.now() / 500 + (sg > 0 ? 4 : 5)) * 1.2 : 0), 9); if (!bag.open) hudDrink.push([dx, HCk, k]);      /* backpack open: it bobs as the things in the backpack and the gear do (MELO 2026-11-28) */
     if (bag.open) { const wa = bag.wornAt && bag.wornAt.k === k ? clamp((last - bag.wornAt.t - 260) / 320) : 1, sc2 = wa * (1 + .45 * Math.sin(wa * Math.PI)), qx = dx + 10, qy = HCk + 10;      /* worn: the same tick as the gear tiles, on the well's bottom-right rim (MELO 2026-11-28) */
       if (sc2 > .01) { ctx.save(); ctx.translate(qx, qy); ctx.scale(sc2, sc2); ctx.translate(-qx, -qy); if (wa < 1) glow(qx, qy, 16, [255, 236, 190], 1 - wa); ctx.fillStyle = css(bagLook().badge); ctx.beginPath(); ctx.arc(qx, qy, 7, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.moveTo(qx - 3.2, qy + .2); ctx.lineTo(qx - .9, qy + 2.5); ctx.lineTo(qx + 3.4, qy - 2.4); ctx.strokeStyle = css(bagLook().badgeInk); ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); } } }
@@ -2390,6 +2390,17 @@ function itemOff(id) {      // how far a thing's drawing sits from its middle, a
   if (itemOffs[id]) return itemOffs[id]; const N = 160, R = 40, c = document.createElement('canvas'); c.width = c.height = N; const real = ctx; ctx = c.getContext('2d'); try { drawItem0(id, N / 2, N / 2, R); } catch (e) { ctx = real; return [0, 0]; } ctx = real;
   const d = c.getContext('2d').getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   return itemOffs[id] = x1 < 0 ? [0, 0] : [((x0 + x1 + 1) / 2 - N / 2) / R, ((y0 + y1 + 1) / 2 - N / 2) / R]; }
+const GHOST = {};
+function drawGhost(id, x, y, r, a = .38) {      // an empty place's faint picture of what goes there: only its outline, a thin light line round its shape (MELO 2026-11-28); made at three times the size and drawn down, so the line is smooth
+  const dpr = devicePixelRatio || 1, S = Math.ceil(r * 3.4), Q = dpr * 3, key = id + '|' + S + '|' + dpr; let c = GHOST[key];
+  if (!c) { const m = document.createElement('canvas'); m.width = m.height = S * Q; const mc = m.getContext('2d'); mc.scale(Q, Q); const real = ctx; ctx = mc;
+    try { if (id === 'cross') { const h = S / 2, k = r * 1.3, cy = h + k * .05; mc.fillStyle = '#fff'; mc.fillRect(h - k * .13, cy - k * .65, k * .26, k * 1.2); mc.fillRect(h - k * .45, cy - k * .32, k * .9, k * .26); } else if (id === 'frost') { const h = S / 2, rx = r * .52; mc.beginPath(); mc.arc(h, h, rx, 0, TAU); mc.strokeStyle = '#fff'; mc.lineWidth = r * .24; mc.stroke(); mc.fillStyle = '#fff';      /* 'frost': the Ring of Frost with its crystals small and low, so the outline is not toothy (MELO 2026-11-28) */
+      for (let i = 0; i < 8; i++) { const q = i * TAU / 8 - Math.PI / 2, s2 = r * .1; mc.beginPath(); mc.arc(h + Math.cos(q) * (rx + r * .1), h + Math.sin(q) * (rx + r * .1), s2, 0, TAU); mc.fill(); } } else drawItem(id, S / 2, S / 2, r); } finally { ctx = real; }      /* 'cross': the Guardian Cross's own cross, without its shield */
+    mc.setTransform(1, 0, 0, 1, 0, 0); mc.globalCompositeOperation = 'source-in'; mc.fillStyle = '#fff'; mc.fillRect(0, 0, m.width, m.height);      // its shape, all white
+    c = GHOST[key] = document.createElement('canvas'); c.width = c.height = S * Q; const oc = c.getContext('2d'), w = Q * 1.1;
+    for (let i = 0; i < 32; i++) { const q = i * TAU / 32; oc.drawImage(m, Math.cos(q) * w, Math.sin(q) * w); }      // the shape grown a little all round …
+    oc.globalCompositeOperation = 'destination-out'; oc.drawImage(m, 0, 0); }      // … less the shape itself: its outline
+  ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, x - S / 2, y - S / 2, S, S); ctx.restore(); }
 function drawItem(id, x, y, r) { id = baseOf(id); const o = id === 'coffee' ? [0, 0] : itemOff(id);      /* the iced coffee goes by its cup alone, not the box round it and its straw (MELO 2026-11-28) */ drawItem0(id, x - o[0] * r, y - o[1] * r, r); }
 function drawItem0(id, x, y, r) {
   if (id === 'coin') { drawCoin(x, y, r * .8); return; }      // a coin in its own gold
@@ -2559,7 +2570,7 @@ function drawForgeBubble(t, pad, c, p, dg) {      // over the furnace (MELO 2026
   if (busy) text(L.forging, bx + cw / 2, by + bh / 2, fs, [255, 236, 190], 1, 'center', true);
   alc.fslotR = []; if (!busy) for (let i = 0; i < 4; i++) alc.fslotR.push([bx + 8 + i * ic - GP / 2, by, bx + 8 + i * ic + SL + GP / 2, by + bh]);
   if (!busy) for (let i = 0; i < 4; i++) { const cx = bx + 8 + SL / 2 + i * ic, cy = by + bh / 2, id = FS[i], hot = dg && dg.over === 'fz' && dg.fi === i; if (live) { ctx.fillStyle = css([255, 255, 255], hot ? .2 : .07); rrect(cx - SL / 2, cy - SL / 2, SL, SL, 6); ctx.fill(); ctx.strokeStyle = css(hot ? [255, 236, 170] : [255, 255, 255], hot ? .95 : .3); ctx.lineWidth = 1.2; ctx.stroke(); }      // a square place: only while the backpack is open; closed, the things just sit in the bubble (MELO 2026-11-28). Nothing in it and the backpack shut: just a small empty bubble (MELO 2026-11-28)
-    if (!id) continue; if (live) bag.hits.push([cx - SL / 2, cy - SL / 2, id, 'f' + i, SL]); if (!(dg && dg.from === 'f' + i)) drawItem(id, cx, cy, SL * .3); }      // not yet in the fire: with the backpack open, each can be dragged back out (MELO 2026-11-27)
+    if (!id) { if (live) drawGhost(i ? 'stone' : 'knife', cx, cy, SL * .3); continue; }      /* empty: the outline of what goes there, a knife then three ore shards (MELO 2026-11-28) */ if (live) bag.hits.push([cx - SL / 2, cy - SL / 2, id, 'f' + i, SL]); if (!(dg && dg.from === 'f' + i)) drawItem(id, cx, cy, SL * .3); }      // not yet in the fire: with the backpack open, each can be dragged back out (MELO 2026-11-27)
 }
 function bagStop() {      // opening the backpack stops the chef where he is: no walking on, nothing he was on his way to do (MELO 2026-11-22)
   if (mode === 'bar') { bar.path = bar.path.slice(0, 1); bar.pending = null; }      /* the step he is on is finished, so he stands in the middle of a square, then the backpack opens (MELO 2026-11-23: open only once he has quite stopped) */
