@@ -2267,13 +2267,13 @@ function rollDrop(b) {      // from a fight: white (the plain thing) or, now and
 function forgeResult(FS) {      // what the furnace would make of these: a weapon or armour (or, with none, a charm) made gold with the ores' and gems' powers; ores and gems alone, a finer one
   const its = FS.filter(Boolean); if (!its.length || its.some(id => ITEMS[id] === 'drink')) return null;
   const mats = its.filter(id => ITEMS[id] === 'mat'), loose = its.filter(id => FREE.includes(baseOf(id))), gear = its.filter(id => ITEMS[id] !== 'mat' && !loose.includes(id));      /* the flower and the thumb ring count for nothing: the minerals are settled alone and they burn away (MELO 2026-11-28) */
-  if (gear.length) { const base = gear.find(id => !['acc', 'ring'].includes(ITEMS[id])) || gear.find(id => baseOf(id) !== 'flower') || gear[0], A = {}, add = (k, v) => { A[k] = (A[k] || 0) + v; };
+  if (gear.length) { const base = gear.find(id => !['acc', 'ring'].includes(ITEMS[id])) || gear.find(id => baseOf(id) !== 'flower') || gear[0], A = {}, G = {}, add = (k, v) => { A[k] = (A[k] || 0) + v; };
     if (!mats.length) return { noMat: true };      // the affixes come only from the minerals put in (MELO 2026-11-28): with none, nothing to forge
     const acc = ITEMS[base] === 'acc' && ACCMAT[baseOf(base)];      /* a charm takes only its own mineral, and that one's charm power (MELO 2026-11-28) */
     if (acc && !mats.some(m => matTier(m)[0] === acc)) return { mats: [baseOf(base)] };      // none of its mineral: the plain charm back
-    for (const m of mats) { const [mb, t] = matTier(m); if (acc && mb !== acc) continue; const k = acc ? AMATFX[mb] : MATFX[mb]; add(k, AFX[k] * (k === 'might' ? [1, 2, 4][t] : TIERK[t])); }      /* iron on a weapon: a shard doubles the damage, a block triples it, a large one five times (MELO 2026-11-28) */
+    for (const m of mats) { const [mb, t] = matTier(m); if (acc && mb !== acc) continue; const k = acc ? AMATFX[mb] : MATFX[mb]; add(k, AFX[k] * (k === 'might' ? [1, 2, 4][t] : TIERK[t])); G[k] = Math.min(G[k] ?? 9, t); }      /* G: the lowest grade of each colour put in */      /* iron on a weapon: a shard doubles the damage, a block triples it, a large one five times (MELO 2026-11-28) */
     const score = mats.reduce((n, m) => { const [mb, t] = matTier(m); return n + (t + 1) * (ORES.includes(mb) ? 1 : 1.5); }, 0);      // the finer and the more ores and gems, the likelier gold (MELO 2026-11-28)
-    return { b: baseOf(base), A, score }; }
+    return { b: baseOf(base), A, G, score }; }
   if (!mats.length) return { noMat: true };
   { const T = mats.map(m => matTier(m)), kinds = new Set(T.map(e => e[0])), lo = Math.min(...T.map(e => e[1])), hi = Math.max(...T.map(e => e[1])), g = (b, t) => b + (t ? t : '');
     if (kinds.size > 1) return { mats: [g(pick(Object.keys(MATFX)), lo)] };      /* minerals alone (MELO 2026-11-28): mixed colours make one of any colour, at the lowest grade put in */
@@ -2286,8 +2286,12 @@ function forgeResult(FS) {      // what the furnace would make of these: a weapo
 const ROLE3 = {'ruby,sapph,topaz': ['罂粟种植者', '罌粟種植者', 'Poppy Grower'], 'diam,ruby,topaz': ['哲学家', '哲學家', 'Philosopher'], 'ruby,stone,topaz': ['侍女', '侍女', 'Chambermaid'], 'diam,ruby,sapph': ['筑梦师', '築夢師', 'Dreamer'], 'ruby,sapph,stone': ['守鸦人', '守鴉人', 'Ravenkeeper'], 'diam,ruby,stone': ['城镇公告员', '城鎮公告員', 'Town Crier'], 'diam,sapph,topaz': ['神谕者', '神諭者', 'Oracle'], 'sapph,stone,topaz': ['僧侣', '僧侶', 'Monk'], 'diam,stone,topaz': ['送葬者', '送葬者', 'Undertaker'], 'diam,sapph,stone': ['占卜师', '占卜師', 'Fortune Teller'] };      // every three-mineral mix is a townsfolk of Blood on the Clocktower (5 minerals → 10 mixes)
 function roleOf(afx, L) { const inv = {}; for (const m in MATFX) inv[MATFX[m]] = m; const ms = afx.map(a => inv[a]); if (ms.some(x => !x) || new Set(ms).size < 3) return null; const r = ROLE3[ms.slice(0, 3).sort().join()]; return r ? r[L === 'hans' ? 0 : L === 'hant' ? 1 : 2] : null; }
 const CHANCE = ['spark', 'frostring', 'flame', 'freeze', 'thunder', 'block', 'heal', 'sleep', 'stun'];      // the affixes that are a chance of something
-function forgeAffixes(A, score) {      // how many affixes (MELO 2026-11-28): at least one always, two or more half the time, three a quarter of the time, but never more than the kinds of mineral put in. One blue, two gold, three green. Their kinds only those of the minerals put in; their strength from the minerals' grades, give or take
-  const kinds = Object.keys(A), r = Math.random(), n = Math.min(kinds.length, 3, r < .5 ? 1 : r < .75 ? 2 : 3);
+function forgeAffixes(A, score, G = {}) {      /* stricter (MELO 2026-11-28): gold only from two colours each a block or finer, else blue; green only, and always, from three colours each a large one, at full strength */
+  const big = Object.keys(A).filter(k => G[k] === 2); { if (big.length >= 3 && Math.random() < .5) { const ks = big.slice(0, 3); return { q: 3, a: ks.map(k => [k, AFX[k] <= 1 ? Math.min(3, Math.max(1, Math.round(A[k]))) : Math.min(CHANCE.includes(k) ? 100 : k === 'might' ? 9999 : 999, Math.max(1, Math.round(A[k])))]) }; } }
+  if (big.length >= 3 || Math.random() < .5) { const ok = Object.keys(A).filter(k => G[k] >= 1); if (ok.length >= 2) { const B = {}; for (const k of ok) B[k] = A[k]; return forgeAffixes0(B, score, 2); } }
+  return forgeAffixes0(A, score, 1); }
+function forgeAffixes0(A, score, n0) {      // how many affixes (MELO 2026-11-28): at least one always, two or more half the time, three a quarter of the time, but never more than the kinds of mineral put in. One blue, two gold, three green. Their kinds only those of the minerals put in; their strength from the minerals' grades, give or take
+  const kinds = Object.keys(A), n = Math.min(kinds.length, n0);
   const ks = kinds.map(k => [k, A[k] / AFX[k] * rnd(.6, 1.4)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(e => e[0]);
   return { q: n, a: ks.map(k => { const v = k === 'might' ? A[k] : A[k] * rnd(.5, 1);      /* iron's is not rolled */ /* the minerals put in set the ceiling, the more and finer the higher; the piece lands anywhere from half of it up to it (MELO 2026-11-28) */ return [k, AFX[k] <= 1 ? Math.min(3, Math.max(1, Math.round(v))) : Math.min(CHANCE.includes(k) ? 100 : k === 'might' ? 9999 : 999, Math.max(1, Math.round(v)))]; }) }; }      // a chance never passes 100% (three flawless sapphires reach it)
 save.cards = save.cards || {};      // save.cards[id] is how many you hold, the one worn included. No save is ever upgraded or converted (MELO 2026-11-20)
@@ -3442,7 +3446,7 @@ function forgeCommit() {      // spoken to with things in the furnace (MELO 2026
   save.coins -= FORGE_FEE; coinShown = Math.min(coinShown, save.coins);
   { const a = alc.at, b = AHIT.alch; if (a && b) for (let k = 0; k < 6; k++) flyers.push({ id: 'coin', a: [a[0] + (k - 2.5) * 5, a[1]], to: () => [b[0], b[1]], t: 0, d: .5, delay: k * .08, r: 8, arc: 30, done: () => chime(86 + (k % 3) * 2, 0, .05, .4) }); }      // the coins fly over to her
   const keep = FS.slice(); if (r.mats) keep.fill(null);
-  else { keep.fill(null); FS.forEach(u => { if (save.uq && save.uq[u] && !cardN(u)) delete save.uq[u]; }); { const f = forgeAffixes(r.A, r.score || 0); r.a = f.a; r.q = f.q; } delete r.A; }
+  else { keep.fill(null); FS.forEach(u => { if (save.uq && save.uq[u] && !cardN(u)) delete save.uq[u]; }); { const f = forgeAffixes(r.A, r.score || 0, r.G || {}); r.a = f.a; r.q = f.q; } delete r.A; delete r.G; }
   keep.filter(Boolean).forEach(id => { save.cards[id] = cardN(id) + 1; }); save.fslots = [];
   save.forge = { out: r, at: G.t }; saveNow(); alcSay(S().forgeStart); alc.ham = 2.2; noise(.6, .3, 300, 1400); [0, .45, .9].forEach(d => sfx(1400, .12, .1, 'triangle', d)); }
 function forgeTake() { const r = save.forge.out; if (r.mats ? !roomFor(r.mats) : BAGN - looseN() < 1 && !wouldWear(r.b)) { chime(57, 0, .08, .6); return alcSay(S().bagFull); }      // no room in the backpack: it waits in the furnace

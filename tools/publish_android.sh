@@ -11,7 +11,7 @@ python3 - "$VER" "$RUN" "$SIZE" <<'PY'
 import re, sys
 ver, run, size = sys.argv[1:]
 s = open('android.html').read()
-s = re.sub(r'<small>APK · .*?</small>', f'<small>APK · {size} · 版本 {ver} (build {run})</small>', s)
+s = re.sub(r'<small>APK · .*?</small>', f'<small>APK · {size} · v{ver} (build {run})</small>', s)      # one line for all three languages
 open('android.html', 'w').write(s)
 PY
 grep -o '<small>APK[^<]*' android.html
