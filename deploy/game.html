@@ -1222,11 +1222,11 @@ function worldTap(sx, sy) {
 
 // ------------------------------------------------------------ stall
 const stall = { coins: [null, null, null], sinceSelf: 0, myBowl: null, eatT: 0, ownSay: '', ownSayT: 0, pot: 'empty', potT: 0, strainer: false, bowl: null, seats: [null, null, null], spawn: 1.2, owner: { x: 2.4, y: 1.2, tx: 2.4, ty: 1.2 }, fx: [], fly: [], bowlAnim: {}, nope: null, nopeT: 0 };
-const SAVEKEY = 'ramen_v2'; try { localStorage.removeItem('ctramen'); localStorage.removeItem('ctramen_t'); } catch (e) {}      // a fresh key (MELO 2026-11-28, still 0.1): old saves are simply left behind and cleared away, never read
+const SAVEKEY = 'ramen_117'; try { ['ctramen', 'ctramen_t', 'ramen_v2', 'ramen_v2_t'].forEach(k => localStorage.removeItem(k)); } catch (e) {}      // a fresh key for 0.1.17 (MELO 2026-11-28, still 0.1): old saves are simply left behind and cleared away, never read
 const save = JSON.parse(localStorage.getItem(SAVEKEY) || '{"coins":100,"served":0,"cards":{"knife":1,"facet":1}}');      // a new game: the kitchen knife (worn), a facet knife in the backpack and 100 coins (MELO 2026-11-28)
 const has = () => false;
 const HALF = 180, G = { n: 1, w: 0, late: false, t: HALF };      // a first game opens at night; after that the game opens at the hour it was left at
-const TKEY = 'ramen_v2_t', HOUR = HALF / 12; let savedHour = -1;      // the game's time is kept once each game hour (15 s), at the start of that hour (MELO 2026-11-14)
+const TKEY = 'ramen_117_t', HOUR = HALF / 12; let savedHour = -1;      // the game's time is kept once each game hour (15 s), at the start of that hour (MELO 2026-11-14)
 { let st = NaN; try { st = parseFloat(localStorage.getItem(TKEY)); } catch (e) {} if (st >= 0 && isFinite(st)) { G.t = st; G.n = nWant(); G.w = wWant(); } savedHour = Math.floor(G.t / HOUR); }
 function nWant() { const h = gameHour(); return h >= 5 && h < 6 ? .85 : h >= 18 || h < 6 ? 1 : h >= 17 ? DUSK : 0; }      // dusk and dawn an hour each (MELO 2026-11-20): dusk 17-18, dawn 5-6, the last hour of night, is .85 dark: the lamps still on, a little dimmer (MELO 2026-11-20)
 function wWant() { const h = gameHour(); return h >= 5 && h < 6 ? 1 : 0; }      // how far into dawn: 1 from five to six
