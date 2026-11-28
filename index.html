@@ -547,12 +547,12 @@ const key = (i, j) => i + ',' + j;
 for (let i = -2; i <= 1; i++) for (let j = -2; j <= 1; j++) blocked.add(key(i, j));
 [[2, -1], [2, 0], [2, -5], [3, -5], [2, -4], [3, -4], [-5, 1], [-4, 1], [-5, 2], [-4, 2]].forEach(c => blocked.add(key(c[0], c[1])));
 const TREES = [[-5, -5], [-3, -4], [4, -4], [-1, 4], [-5, 4]], PLANTS = [];      // the bottom corner: a potted shrub, not a pine, now the coffee house is beside it (MELO 2026-11-27)      // the bottom corner's tree now in the very corner, the coffee house where it stood (MELO 2026-11-27)      // the one that stood by the coffee house now stands beside the library
-const ADOOR = [-4, 0], CDOOR = [7, 0], BDOOR = [2, 4], CDX = -2.5, CDY = -1, CDZ = -2.0;
+const ADOOR = [-4, 0], CDOOR = [7, 0], BDOOR = [0, 4], CDX = -2.5, CDY = -1, CDZ = -2.0;
 const wx = (x, y) => x <= 5 || y > 1.2 ? x : x < 7 ? 5 + (x - 5) * .75 : x - .5, wxi = (x, y) => x <= 5 || y > 1.2 ? x : x < 6.5 ? 5 + (x - 5) / .75 : x + .5;      // the church's two cells out from the island are drawn half a cell closer: the walk over the stones is squeezed to a cell and a half, and the church's ground is drawn half a cell back (wxi undoes it, for taps)      // CDZ: the church's ground lies a storey below the town, reached by steps
 const wz = (x, y) => x >= 7 && y < 1.2 && y > -2.2 ? CDZ : x > 5 && y > -.2 && y < 1.2 ? -.4 * (1 + Math.min(3, Math.floor((x - 5) * 2))) : 0;      // four stepping stones over two cells, each .4 below the last      // the height of the ground at a point: the steps down to the church, and the church's own ground      // CDY: the church and its rock sit one cell back from where they were drawn, so the bridge's path runs straight up to the door
       // BDOOR: the cell in front of the bar's door, on the islet where the dead-end path at the bottom corner now leads
       // the church stands on the little island; this is the cell in front of its door
-[[7, -2], [8, -2], [7, -1], [8, -1], [8, 0], [3, 4], [-5, -2], [-4, -2], [-5, -1], [-4, -1]].forEach(c => blocked.add(key(c[0], c[1])));      // ... and the alchemist's house beside the library      // the church, and the bar
+[[7, -2], [8, -2], [7, -1], [8, -1], [8, 0], [1, 4], [2, 4], [-5, -2], [-4, -2], [-5, -1], [-4, -1]].forEach(c => blocked.add(key(c[0], c[1])));      // ... and the alchemist's house beside the library      // the church, and the bar
 TREES.concat(PLANTS).forEach(c => blocked.add(key(c[0], c[1])));
 const LAMPS = [[-4, 4], [4, -1]];
 LAMPS.forEach(c => blocked.add(key(c[0], c[1])));
@@ -778,7 +778,7 @@ function drawHouse(v, t) {      // the ramen shop from outside: cream walls, a r
   for (let i = 0; i < 4; i++) { const ph = (t * .35 + i * .25) % 1, q = P(cx + .14 + .25 * Math.sin(t + i * 2) * ph, cy + .14, h + .08 + SP * (1 - (cx - x0 - w / 2) / (w / 2 + ov)) + .46 + ph * 1.5); circ(q[0], q[1], v.s * (.08 + .12 * ph), [240, 236, 250], .3 * (1 - ph)); }
 }
 function drawBarHouse(v, t) {      // the little coffee house: stone walls, a flat roof with a low parapet and a board on top, wide lit shop windows under red-and-cream striped awnings. Its door opens onto the walkway, round the back
-  const x0 = 2.85, y0 = 3.7, w = 1.3, h = 1.35, lit = [255, 214, 140], nn = clamp((G.n - .35) / .3), P = v.P.bind(v), GR = PAL.roof, CR = [244, 234, 214];      // the awnings striped in the town's roof red
+  const x0 = .85, y0 = 3.7, w = 1.3, h = 1.35, lit = [255, 214, 140], nn = clamp((G.n - .35) / .3), P = v.P.bind(v), GR = PAL.roof, CR = [244, 234, 214];      // the awnings striped in the town's roof red
   v.box(x0, y0, 0, w, w, h, PAL.stone); v.box(x0 - .04, y0 - .04, h, w + .08, w + .08, .16, mix(PAL.stone, [255, 255, 255], .2));      // walls, and the parapet round the flat roof
   // a wide window on each face you can see, glowing, with a dark frame and a sill
   const win = (pl, o) => { const wl = .8, wh = .55, z = .32, c = (u, zz) => v.F(pl, o, u, zz); { const g = c(0, z + wh / 2); glow(g[0], g[1], v.s * .9, lit, .45); }
@@ -1104,11 +1104,11 @@ function drawWorld(t, dt) {
   objs.push({ k: -4.05, d: () => drawAlchHouse(v, t) });      // the alchemist's stump, behind the ramen shop with one cell between (MELO 2026-11-27)
   objs.push({ k: 0, d: () => drawTower(v, t) });
   if (pastTown) objs.push({ k: 9.6 + CDX + CDY, d: () => drawChapel(v, t) });      // sorted where the church now stands, so whoever is in front of it is drawn over it
-  objs.push({ k: 8, d: () => drawBarHouse(v, t) });      // by the plant in the bottom corner (MELO 2026-11-27)
+  objs.push({ k: 6, d: () => drawBarHouse(v, t) });      // two cells nearer the pine (MELO 2026-11-28): one cell between them, the way to its door runs there
   objs.push({ k: 1.6, d: () => { for (let i = 0; i < 3; i++) v.box(1.5 + .4 * i, -.6, 0, .4, 1.2, 1.2 - .4 * i, mix(PAL.stone, PAL.under, .2)); } });
   objs.push({ k: -2.0, d: () => drawHouse(v, t) });
   for (const [i, j] of TREES) objs.push({ k: i + j + 1, d: () => tree(v, i, j) });
-  objs.push({ k: 4.55 + 4.6 + .2, d: () => cypress(v, 4.55, 4.6) });      // at the coffee house's right hand (MELO 2026-11-27)
+  objs.push({ k: 2.55 + 4.6 + .2, d: () => cypress(v, 2.55, 4.6) });      // at the coffee house's right hand (MELO 2026-11-27), moved along with it
   if (pastTown) objs.push({ k: 8.8 + .3 + .5, d: () => { const x = 8.28, y = .3, z = CDZ; footRound(v, x, y, z, .14); v.disc(x, y, z, .14, .1, [176, 110, 80]); v.box(x - .03, y - .03, z + .1, .06, .06, .12, [150, 110, 90]);      // a small clipped cypress in a pot, off to the side of the church door
     for (const [dz, w, h, c] of [[.18, .3, .34, [70, 150, 130]], [.38, .23, .3, [90, 170, 146]], [.56, .15, .26, [120, 190, 160]]]) v.pyramid(x - w / 2, y - w / 2, z + dz, w, h, c); } });
   for (const [i, j] of LAMPS) objs.push({ k: i + j + 1, d: () => lamp(v, i, j, t) });
@@ -1982,7 +1982,7 @@ function drawTopple(x, y, K, u, dir, body) {      // anyone falling as the chef 
 function drawStar(x, y, r, c, a = 1) { const pts = []; for (let i = 0; i < 10; i++) { const q = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; pts.push([x + Math.cos(q) * rr, y + Math.sin(q) * rr]); } poly(pts, c, a); }
 function drawKnifeFlat(x, y, r, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, .55); drawKnife(0, 0, r, 1); ctx.restore(); }      // the knife lying on the floor, foreshortened
 function drawKnife(x, y, r, a = 1, blade = [226, 232, 244]) {      // the kitchen knife, as a picture
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-.6); ctx.globalAlpha = a;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-.6); ctx.globalAlpha *= a;
   ctx.fillStyle = css(blade); rrect(-r * .25, -r * .95, r * .8, r * 1.15, r * .1); ctx.fill(); ctx.fillStyle = css(mix(blade, [90, 90, 140], .3)); ctx.fillRect(-r * .25, -r * .95, r * .14, r * 1.15);
   ctx.fillStyle = css([128, 90, 70]); rrect(-r * .2, r * .2, r * .26, r * .8, r * .08); ctx.fill(); ctx.restore();
 }
@@ -1998,7 +1998,7 @@ function drawWing(x, y, r, col) {      /* a wing, hollow: its outline drawn thic
   ctx.drawImage(oc, x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6);
 }
 function drawHeavy(x, y, r, a = 1, rot = -.6, hl = .8) {      /* hl: how far the handle runs below the blade, in r (the kitchen knife's .8; in the hand, its held proportions) */      /* the Heavy Blade (MELO 2026-11-22): built as the kitchen knife is — the same footprint, the same dark back down its left, the same handle in the same place under it — only the blade's edge is one round half-moon sweep instead of a corner */
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha *= a;
   const top = -r * .95, bot = r * .2, sx = -r * .25, cy = (top + bot) / 2, ry = (bot - top) / 2, rx = r * .8, blade = [226, 232, 244];
   ctx.fillStyle = css([128, 90, 70]); rrect(-r * .2, r * .05, r * .26, r * (hl + .15), r * .08); ctx.fill();      /* the kitchen knife's handle, run a little up under the blade */
   ctx.beginPath(); ctx.moveTo(sx, top); ctx.lineTo(sx + rx - ry, top); ctx.arc(sx + rx - ry, cy, ry, -Math.PI / 2, Math.PI / 2); ctx.lineTo(sx, bot); ctx.closePath(); ctx.fillStyle = css(blade); ctx.fill();      /* the kitchen knife's blade, square top and foot the same length, its front edge one round sweep (MELO 2026-11-22) */
@@ -2006,7 +2006,7 @@ function drawHeavy(x, y, r, a = 1, rot = -.6, hl = .8) {      /* hl: how far the
   ctx.restore();
 }
 function drawFacet(x, y, r, a = 1, rot = -.6, hl = .85) {      /* the Facet Knife (MELO 2026-11-22): a fruit knife, a slim pointed blade with a straight back and a curved edge, on a small handle */
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha *= a;
   ctx.fillStyle = css([90, 150, 110]); rrect(-r * .12, r * .12, r * .24, r * hl, r * .1); ctx.fill();      /* a little green handle, as fruit knives have */
   ctx.beginPath(); ctx.moveTo(-r * .1, r * .14); ctx.lineTo(-r * .1, -r * .4); ctx.quadraticCurveTo(-r * .08, -r * .85, 0, -r * 1.05); ctx.quadraticCurveTo(r * .2, -r * .5, r * .16, r * .14); ctx.closePath(); ctx.fillStyle = css([226, 232, 244]); ctx.fill();
   ctx.beginPath(); ctx.moveTo(-r * .1, r * .14); ctx.lineTo(-r * .1, -r * .4); ctx.quadraticCurveTo(-r * .08, -r * .85, 0, -r * 1.05); ctx.lineTo(-r * .02, r * .14); ctx.closePath(); ctx.fillStyle = css([186, 192, 214]); ctx.fill();      /* the back of the blade, in shade */
@@ -2056,7 +2056,7 @@ function drawHeld(x, y, K, hide1, hide2) {      // what the chef carries, drawn 
   if (w.twin && !hide2) { const gx = x - K * .3; line([[gx, hy], [gx - K * .04, hy - K * .14]], [110, 80, 70], Math.max(2, K * .07)); poly([[gx, hy - K * .14], [gx - K * .17, hy - K * .16], [gx - K * .2, hy - K * .5], [gx - K * .06, hy - K * .52]], w.col ? mix(w.col, [90, 90, 140], .12) : [206, 212, 230]); }
 }
 function drawSword(x, y, r, a = 1, rot = -.6, blade = [226, 232, 244], gem = null, hl = .7, len = 1, wid = 1, gc = [226, 190, 110]) {      // a straight two-edged sword (MELO 2026-11-27): a long pointed blade, a crossguard, a grip and a pommel; len/wid make it short, long, great or slim (MELO 2026-11-28)
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; const bw = r * .12 * wid, L1 = r * 1.05 * len, L2 = r * 1.32 * len;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha *= a; const bw = r * .12 * wid, L1 = r * 1.05 * len, L2 = r * 1.32 * len;
   ctx.fillStyle = css([128, 90, 70]); rrect(-r * .07, r * .08, r * .14, r * hl, r * .05); ctx.fill(); circ(0, r * (.12 + hl), r * .09, gc);
   ctx.beginPath(); ctx.moveTo(-bw, 0); ctx.lineTo(-bw, -L1); ctx.lineTo(0, -L2); ctx.lineTo(bw, -L1); ctx.lineTo(bw, 0); ctx.closePath(); ctx.fillStyle = css(blade); ctx.fill();
   ctx.beginPath(); ctx.moveTo(-bw, 0); ctx.lineTo(-bw, -L1); ctx.lineTo(0, -L2); ctx.lineTo(0, 0); ctx.closePath(); ctx.fillStyle = css(mix(blade, [90, 90, 140], .3)); ctx.fill();
@@ -2064,7 +2064,7 @@ function drawSword(x, y, r, a = 1, rot = -.6, blade = [226, 232, 244], gem = nul
   ctx.restore();
 }
 function drawAxe(x, y, r, a = 1, rot = -.6, col = [200, 206, 220], hl = .7, big = 1, dbl = 0) {      // an axe (MELO 2026-11-28): a long haft, a bearded head bellying out to its edge; the great axe has two heads
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; const B = r * big;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha *= a; const B = r * big;
   ctx.fillStyle = css([128, 90, 70]); rrect(-r * .065, -B * 1.18, r * .13, B * 1.18 + r * hl, r * .05); ctx.fill();
   const head = () => { ctx.beginPath(); ctx.moveTo(B * .05, -B * 1.08); ctx.lineTo(B * .3, -B * 1.08); ctx.lineTo(B * .58, -B * 1.34); ctx.quadraticCurveTo(B * .76, -B * .92, B * .58, -B * .5); ctx.lineTo(B * .3, -B * .76); ctx.lineTo(B * .05, -B * .76); ctx.closePath(); ctx.fillStyle = css(col); ctx.fill();
     ctx.beginPath(); ctx.moveTo(B * .05, -B * 1.08); ctx.lineTo(B * .26, -B * 1.08); ctx.lineTo(B * .26, -B * .76); ctx.lineTo(B * .05, -B * .76); ctx.closePath(); ctx.fillStyle = css(mix(col, [90, 90, 140], .35)); ctx.fill(); };
@@ -2072,7 +2072,7 @@ function drawAxe(x, y, r, a = 1, rot = -.6, col = [200, 206, 220], hl = .7, big 
   ctx.restore();
 }
 function drawHammer(x, y, r, a = 1, rot = -.6, col = [150, 152, 170], hl = .7, big = 1) {      // a hammer (MELO 2026-11-28): a haft and a square iron head, its striking faces lighter
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a; const B = r * big;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha *= a; const B = r * big;
   ctx.fillStyle = css([128, 90, 70]); rrect(-r * .065, -B * .98, r * .13, B * .98 + r * hl, r * .05); ctx.fill();
   ctx.fillStyle = css(col); rrect(-B * .4, -B * 1.26, B * .8, B * .4, B * .06); ctx.fill();
   ctx.fillStyle = css(mix(col, [255, 255, 255], .3)); rrect(-B * .4, -B * 1.26, B * .12, B * .4, B * .05); ctx.fill(); ctx.fillStyle = css(mix(col, [40, 36, 70], .3)); rrect(B * .28, -B * 1.26, B * .12, B * .4, B * .05); ctx.fill();
@@ -2080,7 +2080,7 @@ function drawHammer(x, y, r, a = 1, rot = -.6, col = [150, 152, 170], hl = .7, b
   ctx.restore();
 }
 function drawClaw(x, y, r, a = 1, rot = -.6, col = [226, 232, 244], hl = .7) {      // a claw (MELO 2026-11-28): a grip under a knuckle bar, three curved blades rising from it
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha *= a;
   ctx.fillStyle = css([128, 90, 70]); rrect(-r * .13, -r * .02, r * .26, r * (hl * .8 + .04), r * .08); ctx.fill();
   for (const u of [-.22, 0, .22]) { ctx.beginPath(); ctx.moveTo(r * (u - .06), -r * .16); ctx.quadraticCurveTo(r * (u - .05), -r * .7, r * (u + .12), -r * 1.06); ctx.quadraticCurveTo(r * (u + .07), -r * .6, r * (u + .06), -r * .16); ctx.closePath(); ctx.fillStyle = css(col); ctx.fill();
     ctx.beginPath(); ctx.moveTo(r * (u - .06), -r * .16); ctx.quadraticCurveTo(r * (u - .05), -r * .7, r * (u + .12), -r * 1.06); ctx.lineTo(r * u, -r * .16); ctx.closePath(); ctx.fillStyle = css(mix(col, [90, 90, 140], .3)); ctx.fill(); }
@@ -2088,7 +2088,7 @@ function drawClaw(x, y, r, a = 1, rot = -.6, col = [226, 232, 244], hl = .7) {  
   ctx.restore();
 }
 function drawSpear(x, y, r, a = 1, rot = -.6, col = [226, 232, 244], hl = .7, big = 1) {      // a spear (MELO 2026-11-28): a long shaft, a leaf-shaped head on a collar
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = a;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha *= a;
   ctx.fillStyle = css([140, 100, 74]); rrect(-r * .07, -r * 1.5, r * .14, r * 1.5 + r * hl, r * .05); ctx.fill();
   ctx.translate(0, -r * 1.5); ctx.scale(big, big); ctx.translate(0, r * 1.5);      // the iron spear's head bigger
   ctx.beginPath(); ctx.moveTo(0, -r * 2.05); ctx.quadraticCurveTo(r * .17, -r * 1.74, r * .07, -r * 1.5); ctx.lineTo(-r * .07, -r * 1.5); ctx.quadraticCurveTo(-r * .17, -r * 1.74, 0, -r * 2.05); ctx.fillStyle = css(col); ctx.fill();
@@ -2097,7 +2097,7 @@ function drawSpear(x, y, r, a = 1, rot = -.6, col = [226, 232, 244], hl = .7, bi
   ctx.restore();
 }
 function drawBow(x, y, r, a = 1, rot = -.6, col = [160, 112, 76], hl = .7, big = 1) {      // a bow (MELO 2026-11-28): a curved stave, its string straight across, a grip in the middle
-  ctx.save(); ctx.translate(x, y - r * .45); ctx.rotate(rot); ctx.globalAlpha = a; const B = r * big;
+  ctx.save(); ctx.translate(x, y - r * .45); ctx.rotate(rot); ctx.globalAlpha *= a; const B = r * big;
   ctx.beginPath(); ctx.moveTo(0, -B * .95); ctx.lineTo(0, B * .95); ctx.strokeStyle = css([236, 230, 214], .9); ctx.lineWidth = Math.max(1, r * .03); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-B * .02, -B * 1.0); ctx.quadraticCurveTo(B * .62, 0, -B * .02, B * 1.0); ctx.strokeStyle = css(col); ctx.lineWidth = r * .13 * big; ctx.lineCap = 'round'; ctx.stroke();
   ctx.fillStyle = css([110, 76, 58]); rrect(B * .2, -r * .14, r * .13, r * .28, r * .05); ctx.fill();
@@ -2173,8 +2173,8 @@ function gemPassive(e) {      // the forged blades, on a parry: the ruby may set
   if (Math.random() < stat('freeze') / 100) { e.frz = 3; c.fx.push({ k: 'frost', x: e.x, y: e.y, t: 0, T: .6 }); sfx(1760, .4, .08, 'sine'); sfx(2640, .5, .05, 'sine', .05); }
   if (Math.random() < stat('flame') / 100) { e.burn = 5; e.burnN = 5; e.burnT = 1; c.fx.push({ k: 'spark', x: e.x, y: e.y, t: 0, T: .55 }); ignite(.6); }
 }
-function churchDrop(e) {      // only the great whirlwind (the vortex demon) leaves anything when it falls (MELO 2026-11-28): one plain thing (MELO 2026-11-28), on the floor by its body, picked up with a tap
-  if (!e.suck) return; const n = 1;
+function churchDrop(e) {      // every vortex demon, small or great, always leaves one plain thing when you fell it (MELO 2026-11-28), on the floor by its body, picked up with a tap; other foes leave nothing
+  if (e.kind !== 'whirl' && !e.suck) return; const n = 1;
   for (let k = 0; k < n; k++) { const p = groundNear('church', e.x, e.y, k, .95); groundPut('church', lootPick(), p[0], p[1], .35 + k * .2); } }
 function drawScales(x, y, r, a = 1) {      // a little gold pair of scales: a post, a beam, two pans on strings
   const g = css([236, 200, 120], a), w = Math.max(1, r * .12); ctx.save(); ctx.strokeStyle = g; ctx.fillStyle = g; ctx.lineWidth = w; ctx.lineCap = 'round';
@@ -2774,7 +2774,7 @@ const rainLook = d => ({ len: lerp(10, H * .07, d), al: lerp(.17, .27, d), wd: l
 const RAIN = []; for (let k = 0; k < 1400; k++) { const h = n => Math.abs(Math.sin(k * n) * 43758.5453 % 1), a = -60 + 120 * h(12.9898), d = -46 + 120 * h(78.233); RAIN.push({ gx: (a + d) / 2, gy: (d - a) / 2, d, ph: h(39.425) * 7, sp: .85 + .3 * h(91.731) }); }      // the one rain: drops spread evenly over a wide ground plane, under the island and far out around it, from well behind it to as near as the camera (d = x + y: how near)
 const RAIN_FAR = -9, RAIN_NEAR = 12;      // landing nearer than the island's back and farther than its front: drawn with the island's things, depth-sorted; behind it, before the island; in front of it, over everything
 function rainSurf(x, y, z) {      // the flat top a raindrop's ring lies on, as drawn [x0, y0, x1, y1, height]: the ring is clipped to it, so it never spreads past a platform's edge; none on the little stepping stones
-  if (z != null) return [6, 2.85, 7.3, 4.15, z];      // the coffee house's flat roof
+  if (z != null) return [.85, 3.7, 2.15, 5, z];      // the coffee house's flat roof
   if (x >= -5 && x < 5 && y >= -5 && y < 5) return [-5, -5, 5, 5, 0];      // the island
   if (Math.floor(x) === 5 && Math.floor(y) === 3) return [5, 3, 6, 4, 0];      // the walkway to the coffee house
   if (x >= 7) return [6.5, -2, 8.5, .75, CDZ];      // the church's slab
@@ -2790,7 +2790,7 @@ function rainDrop(v, t, r, K) {      // one drop, aimed at its spot on the groun
 const RIPPLES = []; { let k = 0; const add = (x0, y0, w, h, n, z) => { for (let i = 0; i < n; i++, k++) { const h1 = Math.abs(Math.sin(k * 12.9898) * 43758.5453 % 1), h2 = Math.abs(Math.sin(k * 78.233) * 12543.13 % 1), h3 = Math.abs(Math.sin(k * 39.425) * 24634.63 % 1); RIPPLES.push({ x: x0 + .12 + (w - .24) * h1, y: y0 + .12 + (h - .24) * h2, z, ph: h3 * 9, sp: .8 + .4 * h1 * h2 }); } };
   for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) if (walkable(i, j)) add(i, j, 1, 1, 1, null);      // one ripple to each cell of open ground on the island
   add(CDOOR[0], CDOOR[1], 1, 1, 3, null); add(BDOOR[0], BDOOR[1], 1, 1, 1, null);      // and the ground in front of the church's door, and the walkway to the coffee house
-  add(6, 2.85, 1.3, 1.3, 3, 1.51); }      // and the coffee house's flat roof
+  add(.85, 3.7, 1.3, 1.3, 3, 1.51); }      // and the coffee house's flat roof
 function ripple(v, t, K, r) {      // a ring opening where a drop has just landed, now and then, at its own pace
   const ph = (t * .55 * r.sp + r.ph) % 1; if (ph > .4) return; const w = ph / .4, q = r.z == null ? v.P(wx(r.x, r.y), r.y, wz(r.x, r.y)) : v.P(r.x, r.y, r.z), rr = K * (.06 + .3 * w);
   rainRing(v, q, rr, .6 * (1 - w), rainSurf(r.x, r.y, r.z)); }
