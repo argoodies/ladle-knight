@@ -559,7 +559,7 @@ TREES.concat(PLANTS).forEach(c => blocked.add(key(c[0], c[1])));
 const LAMPS = [[-4, 4], [4, -2]];      // the tower lamp kept where it stood beside the door, moved along with the tower (MELO 2026-11-28)
 LAMPS.forEach(c => blocked.add(key(c[0], c[1])));
 let pastTown = false;      // the church on its little island and the stones down to it are only there in the story's past (MELO 2026-11-27): today the way in is the magic circle in the ramen shop
-const onLand = (i, j) => (i >= -5 && i < 5 && j >= -5 && j < 5) || (pastTown && ((j === 0 && (i === 5 || i === 6)) || (i >= 7 && i < 9 && j >= -2 && j < 1)));      // the coffee house is on the island now (MELO 2026-11-27): no walkway out to it
+const onLand = (i, j) => (i >= -5 && i < 5 && j >= -6 && j < 5) || (pastTown && ((j === 0 && (i === 5 || i === 6)) || (i >= 7 && i < 9 && j >= -2 && j < 1)));      // the coffee house is on the island now (MELO 2026-11-27): no walkway out to it
 const walkable = (i, j) => onLand(i, j) && !blocked.has(key(i, j));
 const PATH = new Set();
 for (let j = 3; j <= 3; j++) for (let i = DOOR[0]; i <= 3; i++) PATH.add(key(i, j));      // the paved row ends at the coffee house's door now: no stones on toward the edge where the walkway was (MELO 2026-11-27)
@@ -579,7 +579,7 @@ function bfs(from, to, avoid) {
 const ONDOOR = (i, j) => [DOOR, TDOOR, LDOOR, ADOOR, BDOOR].some(d => d[0] === i && d[1] === j);      // a doorstep counts as path: the shop's sits at the end of the paved row
 function nearestWalkable(x, y, offPath, island) {      // offPath: only grass, never the paved path (where the townsfolk like to stroll) nor a doorstep; island: only the main island, never the dark walkways out to the coffee house and the church
   let best = null, bd = 1e9;
-  for (let i = -5; i < 11; i++) for (let j = -5; j < (offPath ? 5 : 6); j++) if (walkable(i, j) && !(offPath && (PATH.has(key(i, j)) || ONDOOR(i, j))) && !(island && (i >= 5 || j >= 5))) { const d = (i + .5 - x) ** 2 + (j + .5 - y) ** 2; if (d < bd) { bd = d; best = [i, j]; } }
+  for (let i = -5; i < 11; i++) for (let j = -6; j < (offPath ? 5 : 6); j++) if (walkable(i, j) && !(offPath && (PATH.has(key(i, j)) || ONDOOR(i, j))) && !(island && (i >= 5 || j >= 5))) { const d = (i + .5 - x) ** 2 + (j + .5 - y) ** 2; if (d < bd) { bd = d; best = [i, j]; } }
   return best;
 }
 const player = { x: -2.5, y: 3.5, path: [], enter: false, step: 0 };      // where you start: two cells along the paved row toward the ramen shop (MELO 2026-11-28)
@@ -1095,22 +1095,22 @@ function drawWorld(t, dt) {
   if (hideChef && tw.view) drawTowerView(t, false);      // what happens in the sky, behind everything that stands on the ground
   zoomOut = lerp(zoomOut, zoomTarget, 1 - Math.pow(0.02, dt));
   let sNear = clamp(Math.min(W, H) / 10.5, 28, 60), sFar = Math.min(W / 21, H / 26), s = hideChef ? Math.min(W * .036, H * .03) : lerp(sNear, sFar, zoomOut);
-  const FARX = .15, FARY = -.25, fx = lerp(player.x, FARX, zoomOut), fy = lerp(player.y, FARY, zoomOut);      // zoomed out, the town sits in the middle of the screen (MELO 2026-11-17; was 1.5, -1.5, left of centre)
+  const FARX = 0, FARY = TY, fx = lerp(player.x, FARX, zoomOut), fy = lerp(player.y, FARY, zoomOut);      // zoomed out, the town sits in the middle of the screen (MELO 2026-11-17; was 1.5, -1.5, left of centre)
   camX = lerp(camX, fx, 1 - Math.pow(0.01, dt)); camY = lerp(camY, fy, 1 - Math.pow(0.01, dt));
   const v = wv; v.s = s; v.cx = W / 2 - (camX - camY) * s * C30; v.cy = H * lerp(0.62, 0.66, zoomOut) - (camX + camY) * s * 0.5 - lerp(0, 3.2 * s, zoomOut) + storyPan;      // storyPan: the story's camera, looking up into the sky
   titleK = lerp(titleK, mode === 'title' ? 1 : 0, 1 - Math.pow(0.02, dt));
   if (titleK > .001 && !hideChef) {      // the title's own framing, eased away as the game starts (the island spans about -8.7 s to 9.2 s across and -12.8 s to 6.8 s up and down from its centre)
     const TF = titleFrame(), s2 = lerp(s, TF.s, titleK), oX = W / 2, oY = TF.oY;      // the island under the title (see titleFrame)
-    v.s = s = s2; v.cx = lerp(W / 2 - (camX - camY) * s * C30, oX - (camX - camY - (FARX - FARY)) * s * C30, titleK); v.cy = lerp(H * lerp(0.62, 0.66, zoomOut) - (camX + camY) * s * 0.5 - lerp(0, 3.2 * s, zoomOut), oY - (camX + camY) * s * .5, titleK) + storyPan; }
-  if (storyFrame) { const TF = titleFrame(), z = zoomOut; v.s = s = lerp(sNear, TF.s, z); v.cx = lerp(W / 2 - (camX - camY) * s * C30, TF.oX - (camX - camY - (FARX - FARY)) * s * C30, z); v.cy = lerp(H * .62 - (camX + camY) * s * .5, TF.oY - (camX + camY) * s * .5, z) + storyPan; }      // the story's last shot draws back until the town sits exactly as in the view from the top of the tower
-  if (hideChef) { const TF = titleFrame(); v.s = s = TF.s; v.cx = TF.oX - (camX - camY - (FARX - FARY)) * s * C30; v.cy = TF.oY - (camX + camY) * s * .5; }      // the view from the top of the tower: framed as the title screen, the island at the title's size and place
+    v.s = s = s2; v.cx = lerp(W / 2 - (camX - camY) * s * C30, oX - (camX - camY - (FARX - FARY) - TY) * s * C30, titleK); v.cy = lerp(H * lerp(0.62, 0.66, zoomOut) - (camX + camY) * s * 0.5 - lerp(0, 3.2 * s, zoomOut), oY - (camX + camY) * s * .5, titleK) + storyPan; }
+  if (storyFrame) { const TF = titleFrame(), z = zoomOut; v.s = s = lerp(sNear, TF.s, z); v.cx = lerp(W / 2 - (camX - camY) * s * C30, TF.oX - (camX - camY - (FARX - FARY) - TY) * s * C30, z); v.cy = lerp(H * .62 - (camX + camY) * s * .5, TF.oY - (camX + camY) * s * .5, z) + storyPan; }      // the story's last shot draws back until the town sits exactly as in the view from the top of the tower
+  if (hideChef) { const TF = titleFrame(); v.s = s = TF.s; v.cx = TF.oX - (camX - camY - (FARX - FARY) - TY) * s * C30; v.cy = TF.oY - (camX + camY) * s * .5; }      // the view from the top of the tower: framed as the title screen, the island at the title's size and place
   // ground
-  v.box(-1, -1, -4.6, 2, 2, 1.4, PAL.under); v.box(-2.5, -2.5, -3.2, 5, 5, 1.2, PAL.under); v.box(-3.8, -3.8, -2, 7.6, 7.6, 1, mix(PAL.under, PAL.isl, .3));
-  v.box(-5.2, -5, -1, 10.2, 10, 1, PAL.isl);      // a strip wider on the left, just enough that the ramen shop stands at its very edge as it first did (MELO 2026-11-28)
+  v.box(-1, -1.5, -4.6, 2, 2, 1.4, PAL.under); v.box(-2.5, -3, -3.2, 5, 5, 1.2, PAL.under); v.box(-3.8, -4.3, -2, 7.6, 7.6, 1, mix(PAL.under, PAL.isl, .3));      // the rock under the island, centred under the tower too
+  v.box(-5.2, -6, -1, 10.4, 11, 1, PAL.isl);      // centred on the clock tower (0, TY) (MELO 2026-11-28): a strip wider left and right, so the ramen shop stands at the very edge as it first did, and a row more at the back
   { const hs = n => { const h = Math.sin(n * 12.9898) * 43758.5453 % 1; return h < 0 ? -h : h; };      // a flagstone path with the grass showing in the gaps between the stones (MELO 2026-11-18): two rows of slabs to a cell, their joints not in line, each a shade apart; the stone toned toward the grass so the path sits softly in it
     for (const k of PATH) { const [i, j] = k.split(',').map(Number); for (let r = 0; r < 2; r++) { const cut = .35 + .3 * hs(i * 31 + j * 17 + r * 5.1), xs = [0, cut, 1]; for (let q = 0; q < 2; q++) { const g = .05, f = hs(i * 13 + j * 7 + r * 3 + q * 1.9) * 2 - 1;
       v.quad(i + xs[q] + g, j + r * .5 + g, 0, xs[q + 1] - xs[q] - 2 * g, .5 - 2 * g, tint(mix(PAL.path, f > 0 ? [255, 250, 236] : PAL.isl, Math.abs(f) * .12))); } } } }
-  if (pastTown) for (let i = 0; i < 4; i++) v.box(5.09 + i * .352, .02, -.4 * i - .6, .26, .96, .2, PAL.step);      // four stepping stones down to the church, evenly spaced from the island's edge to the church's slab, each hanging in the air with a gap before the next, across and down
+  if (pastTown) for (let i = 0; i < 4; i++) v.box(5.29 + i * .285, .02, -.4 * i - .6, .26, .96, .2, PAL.step);      // four stepping stones down to the church, evenly spaced from the island's edge to the church's slab, each hanging in the air with a gap before the next, across and down
   if (pastTown) v.box(6.5, -2, CDZ - .3, 2, 2.75, .3, PAL.walk);      // the strip in front of the church is kept narrow      // a thin slab like the one under the coffee house      // the church's slab: two cells wide, three deep, a deeper blue than the bridge, nothing below it      // the church's rock: a little depth, a step in underneath
   if (player.path.length && !player.enter) { const c = player.path[player.path.length - 1], p = v.P(wx(c[0] + .5, c[1] + .5), c[1] + .5, wz(c[0] + .5, c[1] + .5)); ell(p[0], p[1], s * .3 * (1 + .1 * Math.sin(t * 6)), s * .15, [255, 240, 200], .5); }
   // objects
@@ -1175,7 +1175,7 @@ function updateWorld(dt) {
     n.hop = (n.hop || 0) + (n.path.length ? dt * 10 : 0);
     if (n.sayT > 0) n.sayT -= dt;
     if (n.path.length) { walk(n, dt, 1.6, true); if (n.blocked) { n.path = []; n.wait = rnd(.4, 1.6); } }
-    else if ((n.wait -= dt) < 0) { const to = nearestWalkable(rnd(-5, 11), rnd(-5, 5), true), isDoor = d => to[0] === d[0] && to[1] === d[1]; const p = isDoor(DOOR) || isDoor(TDOOR) || isDoor(LDOOR) || isDoor(ADOOR) || isDoor(BDOOR) ? null : bfs(cellOf(n), to, PATH); if (p) n.path = p.slice(1); n.wait = rnd(2, 7); }      // the townsfolk keep to the grass and never step on the path
+    else if ((n.wait -= dt) < 0) { const to = nearestWalkable(rnd(-5, 11), rnd(-6, 5), true), isDoor = d => to[0] === d[0] && to[1] === d[1]; const p = isDoor(DOOR) || isDoor(TDOOR) || isDoor(LDOOR) || isDoor(ADOOR) || isDoor(BDOOR) ? null : bfs(cellOf(n), to, PATH); if (p) n.path = p.slice(1); n.wait = rnd(2, 7); }      // the townsfolk keep to the grass and never step on the path
   }
   worldHint -= dt;
 }
@@ -2826,7 +2826,7 @@ function rainDrop(v, t, r, K) {      // one drop, aimed at its spot on the groun
   if (ph < FALL) { const yb = lerp(top, land[1], ph / FALL), xb = land[0] + (land[1] - yb) * RAIN_SLANT; if (xb < -60 || xb > W + 60) return; const ya = yb - R.len, xa = xb + R.len * RAIN_SLANT, g = ctx.createLinearGradient(xa, ya, xb, yb); g.addColorStop(0, css([236, 242, 255], 0)); g.addColorStop(1, css([236, 242, 255], R.al)); ctx.strokeStyle = g; ctx.lineWidth = R.wd; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke(); }
   else if (onIsland) { const w = (ph - FALL) / (1 - FALL); rainRing(v, land, K * (.06 + .3 * w), .6 * (1 - w), rainSurf(r.gx, r.gy)); } }
 const RIPPLES = []; { let k = 0; const add = (x0, y0, w, h, n, z) => { for (let i = 0; i < n; i++, k++) { const h1 = Math.abs(Math.sin(k * 12.9898) * 43758.5453 % 1), h2 = Math.abs(Math.sin(k * 78.233) * 12543.13 % 1), h3 = Math.abs(Math.sin(k * 39.425) * 24634.63 % 1); RIPPLES.push({ x: x0 + .12 + (w - .24) * h1, y: y0 + .12 + (h - .24) * h2, z, ph: h3 * 9, sp: .8 + .4 * h1 * h2 }); } };
-  for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) if (walkable(i, j)) add(i, j, 1, 1, 1, null);      // one ripple to each cell of open ground on the island
+  for (let i = -5; i < 5; i++) for (let j = -6; j < 5; j++) if (walkable(i, j)) add(i, j, 1, 1, 1, null);      // one ripple to each cell of open ground on the island
   add(CDOOR[0], CDOOR[1], 1, 1, 3, null); add(BDOOR[0], BDOOR[1], 1, 1, 1, null);      // and the ground in front of the church's door, and the walkway to the coffee house
   add(.85, 3.7, 1.3, 1.3, 3, 1.51); }      // and the coffee house's flat roof
 function ripple(v, t, K, r) {      // a ring opening where a drop has just landed, now and then, at its own pace
@@ -2835,7 +2835,7 @@ function ripple(v, t, K, r) {      // a ring opening where a drop has just lande
 function rainField(v, t, K, part, objs) {      // the rain, drawn in its three places by where each drop lands: 'far' (behind the island), 'mid' (in among the island's things, via objs) or 'near' (in front of it)
   for (const r of RAIN) { if (part === 'far' ? r.d >= RAIN_FAR : part === 'near' ? r.d <= RAIN_NEAR : (r.d < RAIN_FAR || r.d > RAIN_NEAR)) continue;
     if (part === 'mid') objs.push({ k: r.d + .45, d: () => rainDrop(v, t, r, K) }); else rainDrop(v, t, r, K); } }
-const RAINSPOTS = []; for (let i = -5; i < 5; i++) for (let j = -5; j < 5; j++) if (walkable(i, j)) RAINSPOTS.push([i + .5, j + .5]);      // open ground only: the rain's rings never land on a roof
+const RAINSPOTS = []; for (let i = -5; i < 5; i++) for (let j = -6; j < 5; j++) if (walkable(i, j)) RAINSPOTS.push([i + .5, j + .5]);      // open ground only: the rain's rings never land on a roof
 function storyCast(sc, u, t, v, objs, K, at) {      // put the people of this scene into the town's or the church's own list of things to draw
   const pos = (x, y) => at === 'town' ? v.P(wx(x, y), y, wz(x, y)) : v.P(x, y), L = S().story, out = [];
   if (sc.gust && at === 'church') { const w = clamp((u - .16) / .4), env = Math.sin(Math.PI * w);      // the wind: the great whirlwind's own blast, its streaks flying outward over the floor from the middle of the church, as the people are thrown to the walls (clipped to the nave floor, as dim as in the fight)
@@ -3687,7 +3687,7 @@ if (location.hash) {
       for (const k of ['chili', 'cilantro', 'beef']) for (let n = 0; n < (k === 'beef' ? +!!want[k] : lvl(want[k])); n++) act(k);
       log.push('bowl=' + JSON.stringify(stall.bowl)); act('serve', waiting()[0]); log.push('served=' + save.served + ' states=' + stall.seats.map(c => c && c.state + ':' + c.say).join('|'));
       act('boil'); stall.potT = 9; updateStall(0.01); ['scoop', 'put'].forEach(a => act(a));
-      const doorPath = bfs([-1, 3], DOOR); let cut = 0; for (let i = -5; i < 11; i++) for (let j = -5; j < 5; j++) if (walkable(i, j) && !bfs([-1, 3], [i, j])) cut++;
+      const doorPath = bfs([-1, 3], DOOR); let cut = 0; for (let i = -5; i < 11; i++) for (let j = -6; j < 5; j++) if (walkable(i, j) && !bfs([-1, 3], [i, j])) cut++;
       log.push('doorPath=' + (doorPath ? doorPath.length : 'NONE') + ' unreachableCells=' + cut);
       { const ring = [[-3, -3], [-2, -3], [-1, -3], [0, -3], [1, -3], [2, -3], [2, -2], [3, -2], [3, -1], [3, 0], [3, 1], [2, 1], [2, 2], [1, 2], [0, 2], [-1, 2], [-2, 2], [-3, 2], [-3, 1], [-3, 0], [-3, -1], [-3, -2]]; log.push('ringBlocked=' + ring.filter(c => !walkable(c[0], c[1])).length + ' behindShop=' + !!bfs([-1, 3], [-4, 0])); log.push('startNight n=' + G.n + ' hour=' + gameHour().toFixed(1)); for (let k = 0; k < 200; k++) tick(1); log.push('+200s n=' + G.n.toFixed(2) + ' hour=' + gameHour().toFixed(1)); }
       document.title = log.join(' ; ');
