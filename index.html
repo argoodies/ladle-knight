@@ -776,14 +776,22 @@ function drawShipBox(v, sx, sy, z0, opt = {}) {      // opt.k: its size; opt.rt:
 }
 let shipHot = 0, SHIPHIT = null, SHIPSAY = null; const SHIP = { say: '', sayT: 0, wait: false }, CHEST = [.36, 3.45], CHX = .24, CHY = .34;      // the selling box: back on the coffee house's little table (MELO 2026-11-29); in the ramen shop's far corner by the steps, where it stood, a chest to keep things in
 let shipLid = 0, shipRise = 0;
-function drawStoreChest(v, x, y, open) {      // the ramen shop's chest (MELO 2026-11-29): the church's chest, smaller, its front to the room; open while its panel is
-  const P = v.P.bind(v), s = v.s, hx = CHX, hy = CHY, h = .26, W0 = [176, 120, 84], W1 = [150, 98, 72], G = [236, 200, 130];
-  footSq(v, x, y, 0, hx, hy, .22); v.box(x - hx, y - hy, 0, 2 * hx, 2 * hy, h, W0);
-  if (open) { const i = .03, x0 = x - hx + i, x1 = x + hx - i, y0 = y - hy + i, y1 = y + hy - i;
-    v.box(x + hx, y - .05, 0, .012, .1, h, G); poly([P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h)], tint([74, 48, 40]));      // the hollow inside, dark
-    v.box(x - hx, y - hy, h, i, 2 * hy, .34, W1); }      // the lid stands up on the back wall, just as thick as the walls (MELO 2026-11-29)
-  else { v.box(x - hx, y - hy, h, 2 * hx, 2 * hy, .13, W1); v.box(x + hx, y - .05, 0, .012, .1, h + .13, G); v.box(x - hx, y - .05, h + .13, 2 * hx + .012, .1, .01, G); const lk = P(x + hx + .012, y, h); circ(lk[0], lk[1], s * .045, [255, 240, 190]); }
-  const c = P(x, y, h * .6), low = P(x + hx, y + hy, 0)[1]; SHIPHIT = [c[0], c[1], s * .45, low - c[1] + 6]; SHIPSAY = P(x, y, h + .3); }      // where it is tapped, and where its words hang
+let chestLid = 0, chestRise = 0;
+function drawStoreChest(v, x, y, open) {      // the ramen shop's chest (MELO 2026-11-29): the church's chest, smaller, its front to the room. As it speaks it rises and hangs there, as the selling box does; opened, its lid swings up
+  const s = v.s, hx = CHX, hy = CHY, h = .3, T = .03, W0 = [176, 120, 84], W1 = [150, 98, 72], G = [236, 200, 130], D = 2 * hx;
+  const up = chestRise = lerp(chestRise, open || (mode === 'stall' && SHIP.wait) ? 1 : 0, .2), op = chestLid = 0,      /* it no longer opens: it only floats (MELO 2026-11-29) */ e = ease(up), lift = e * (SHIP_LIFT + .025 * Math.sin(last / 1000 * 2.4));
+  footSq(v, x, y, 0, hx, hy, .22 * (1 - .5 * e));      // its shadow left on the floor
+  const v0 = v; v = Object.create(v0); v.P = (X, Y, Z = 0) => v0.P(X, Y, Z + lift); const P = v.P.bind(v);
+  v.box(x - hx, y - hy, 0, 2 * hx, 2 * hy, h, W0);
+  const ang = ease(op) * Math.PI / 3;      // open to 60°, not straight up (MELO 2026-11-29)
+  if (op > .02) { const i = T, x0 = x - hx + i, x1 = x + hx - i, y0 = y - hy + i, y1 = y + hy - i; poly([P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h)], tint([74, 48, 40])); }      // the hollow inside, dark, its walls as thick as the lid
+  v.box(x + hx, y - .05, 0, .012, .1, h, G);      // the gold plate down its front
+  const lid = (u, w, hh) => P(x - hx + w * D * Math.cos(ang) - hh * Math.sin(ang), y - hy + u * 2 * hy, h + w * D * Math.sin(ang) + hh * Math.cos(ang));      // hinged along its back top edge
+  const [lt, ll, lr] = v.sh(W1), face = hh => poly([lid(0, 0, hh), lid(1, 0, hh), lid(1, 1, hh), lid(0, 1, hh)], hh ? lt : lr);
+  const back = (() => { const o = lid(0, 0, T), u = lid(1, 0, T), w = lid(0, 1, T); return (u[0] - o[0]) * (w[1] - o[1]) - (u[1] - o[1]) * (w[0] - o[0]) > 0; })();      // its top turned away from us: worked out on the screen
+  face(back ? T : 0); poly([lid(0, 1, 0), lid(1, 1, 0), lid(1, 1, T), lid(0, 1, T)], ang < Math.PI / 4 ? lr : lt); poly([lid(1, 0, 0), lid(1, 1, 0), lid(1, 1, T), lid(1, 0, T)], ll); face(back ? 0 : T);      // the face away, its two near edges, the face toward us
+  if (op < .02) { v.box(x - hx, y - .05, h + T, D + .012, .1, .01, G); const lk = P(x + hx + .012, y, h - .04); circ(lk[0], lk[1], s * .045, [255, 240, 190]); }      // shut: the strap over its top and the lock
+  const c = v0.P(x, y, h * .6), low = v0.P(x + hx, y + hy, 0)[1]; SHIPHIT = [c[0], c[1], s * .45, low - c[1] + 6]; SHIPSAY = v0.P(x, y, h + .3 + SHIP_LIFT); }      // where it is tapped, and where its words hang
 function drawHouse(v, t) {      // the ramen shop from outside: cream walls, a red spire with a chimney, a lit doorway under three red door-cloths, an arched window in the gable end
   const x0 = -4.92, y0 = 1.4, w = 1.5, x1 = x0 + w, y1 = y0 + w, ym = y0 + w / 2, h = 1.42, SP = 1.5, ov = .16, cx = x0 + 1.13, cy = ym - .4, P = v.P.bind(v);
   const [, wl, wr] = v.sh(PAL.wall), [rt, rl, rr] = v.sh(PAL.roof), lit = [255, 220, 150], wood = tint([176, 120, 84]);
