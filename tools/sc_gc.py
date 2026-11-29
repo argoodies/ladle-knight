@@ -8,8 +8,14 @@ APP = '6782641107'; DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.a
 L = ['zh-Hant', 'zh-Hans', 'en-US']
 # vendor id 'sc.<name>' (the game reports it with scAch('<name>') in index.html), points, names (hant, hans, en), how (hant, hans, en)
 A = [('own_ramen', 20, ('給自己做拉麵', '给自己做拉面', 'A Bowl for Me'), ('第一次給自己做一碗拉麵。', '第一次给自己做一碗拉面。', 'Make yourself a bowl of ramen for the first time.')),
-     ('iced_coffee', 20, ('自取咖啡', '自取咖啡', 'Coffee to Go'), ('在酒館拿走桌上的冰咖啡。', '在酒馆拿走桌上的冰咖啡。', 'Take the iced coffee from the table in the bar.')),
+     ('iced_coffee', 20, ('買一杯帶走', '买一杯带走', 'One to Go'), ('在咖啡館買一杯冰咖啡帶走。', '在咖啡馆买一杯冰咖啡带走。', 'Buy an iced coffee to go at the coffee house.')),      # bought now, not taken (MELO 2026-11-29)
      ('whirlwind_story', 20, ('迷亂的漩渦一周目', '迷乱的漩涡一周目', 'The Whirlwind, First Run'), ('第一次完成「迷亂的漩渦」。', '第一次完成「迷乱的漩涡」。', 'Complete "The Whirlwind" for the first time.')),
+     # one for each large mineral forged, its badge the mineral itself (MELO 2026-11-29; replaced the plain first-forge one)
+     ('forge_ruby2', 20, ('鍛造大紅寶石', '锻造大红宝石', 'Forge a Large Ruby'), ('在熔爐裡鍛造出一顆大紅寶石。', '在熔炉里锻造出一颗大红宝石。', 'Forge a large ruby in the furnace.')),
+     ('forge_topaz2', 20, ('鍛造大黃寶石', '锻造大黄宝石', 'Forge a Large Topaz'), ('在熔爐裡鍛造出一顆大黃寶石。', '在熔炉里锻造出一颗大黄宝石。', 'Forge a large topaz in the furnace.')),
+     ('forge_sapph2', 20, ('鍛造大藍寶石', '锻造大蓝宝石', 'Forge a Large Sapphire'), ('在熔爐裡鍛造出一顆大藍寶石。', '在熔炉里锻造出一颗大蓝宝石。', 'Forge a large sapphire in the furnace.')),
+     ('forge_diam2', 20, ('鍛造大鑽石', '锻造大钻石', 'Forge a Large Diamond'), ('在熔爐裡鍛造出一顆大鑽石。', '在熔炉里锻造出一颗大钻石。', 'Forge a large diamond in the furnace.')),
+     ('forge_stone2', 20, ('鍛造大鐵石', '锻造大铁石', 'Forge a Large Ironstone'), ('在熔爐裡鍛造出一顆大鐵石。', '在熔炉里锻造出一颗大铁石。', 'Forge a large ironstone in the furnace.')),
      ('whirlwind_story2', 20, ('迷亂的漩渦二周目', '迷乱的漩涡二周目', 'The Whirlwind, Second Run'), ('第二次完成「迷亂的漩渦」。', '第二次完成「迷乱的漩涡」。', 'Complete "The Whirlwind" a second time.'))]
 def J(m, p, b=None, ok=(200, 201, 204)):
     st, tx = req(m, p, b); d = json.loads(tx) if tx.strip().startswith('{') else {}
