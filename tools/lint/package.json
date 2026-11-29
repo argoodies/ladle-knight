@@ -1,0 +1,19 @@
+{
+  "name": "ramen-lint",
+  "private": true,
+  "type": "module",
+  "description": "Formatting and checks for index.html's script (kept here, not at the root, so CI's npm installs don't pull them in)",
+  "devDependencies": {
+    "eslint": "^9",
+    "eslint-plugin-sonarjs": "^3",
+    "espree": "^10",
+    "globals": "^16",
+    "prettier": "^3",
+    "ts-api-utils": "^2.5.0",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "fmt": "node fmt.mjs",
+    "check": "node fmt.mjs --check && node check.mjs HEAD"
+  }
+}
