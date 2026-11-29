@@ -2491,7 +2491,7 @@ function storeMove(d, to) {      // into the chest, out of it (one at a time), o
   const b = (isStore(d.from) ? d.from : to)[0], B = BOXES[b], storeN = id => (save[B.st] || {})[id] || 0, id = d.id, ST = save[B.st] = save[B.st] || {}, SP = save[B.pos] = save[B.pos] || {}, sl = storeSlabs(b), no = () => chime(57, 0, .08, .6), P0 = save.bagPos = save.bagPos || {};
   if (id === 'coin' && !(isStore(d.from) && isStore(to))) {      // coins go as one heap, all of them at once, in and out of the chest and the selling box (MELO 2026-11-29)
     if (isStore(d.from) && typeof to === 'number') { const n = storeN(id), m = Math.min(n, COINMAX - (save.coins || 0)); if (m <= 0) { toastSay(S().coinFull); return no(); } save.coins = (save.coins || 0) + m; coinShown = save.coins; if (n - m > 0) ST.coin = n - m; else { delete ST.coin; delete SP.coin; } if (P0.coin == null && !bagSlabs()[to]) P0.coin = to; saveNow(); knock(); return; }
-    if (typeof d.from === 'number' && isStore(to)) { const n = Math.min(save.coins || 0, BOXCOINMAX - (ST.coin || 0)), j = +to.slice(1); if (n <= 0) { toastSay(S().coinFull); return no(); } if (!ST.coin) { if (sl.indexOf(null) < 0) { toastSay(S().storeFull); return no(); } SP.coin = sl[j] ? sl.indexOf(null) : j; } ST.coin = (ST.coin || 0) + n; save.coins -= n; coinShown = save.coins; if (save.coins <= 0) delete P0.coin; if (bag.sel === 'coin') bag.sel = bag.selAt = null; saveNow(); knock(); return; }
+    if (typeof d.from === 'number' && isStore(to)) { if (to[0] === 'v') return no(); const n = Math.min(save.coins || 0, BOXCOINMAX - (ST.coin || 0)), j = +to.slice(1); if (n <= 0) { toastSay(S().coinFull); return no(); } if (!ST.coin) { if (sl.indexOf(null) < 0) { toastSay(S().storeFull); return no(); } SP.coin = sl[j] ? sl.indexOf(null) : j; } ST.coin = (ST.coin || 0) + n; save.coins -= n; coinShown = save.coins; if (save.coins <= 0) delete P0.coin; if (bag.sel === 'coin') bag.sel = bag.selAt = null; saveNow(); knock(); return; }
     return no(); }
   if (isStore(d.from)) { const k = +d.from.slice(1), n = storeN(id); if (!n) return no();
     if (isStore(to)) { const j = +to.slice(1); if (to[0] === b && j !== k) { const o = sl[j]; SP[id] = j; if (o) SP[o] = k; saveNow(); knock(); } return; }
@@ -2709,7 +2709,7 @@ function pickOk(pk, place) {      // could the picked thing go there?
   const id = pk.id, k = ITEMS[id]; if (place === pk.from) return false;
   if (place === 'fz') return fzOk({ id, from: pk.from, moved: true }) && !save.forge;
   if (typeof place === 'number') return true;
-  if (isStore(place)) return !(isStore(pk.from) && pk.from[0] !== place[0]);      // coins too (MELO 2026-11-29)
+  if (isStore(place)) return !(id === 'coin' && place[0] === 'v') && !(isStore(pk.from) && pk.from[0] !== place[0]);      // coins into the chest, never the selling box (MELO 2026-11-29)
   if (WEAR.includes(place)) return slotKind(place) === k;
   return false; }
 const pickSpot = place => { if (/^f\d$/.test(place)) { const r = (alc.fslotR || [])[+place.slice(1)]; return r && [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; } const s = (bag.spots || []).find(s => s[2] === place) || (h => h && [h[0] + (h[4] || 26) / 2, h[1] + (h[4] || 26) / 2])((bag.hits || []).find(h => h[3] === place)); return s && [s[0], s[1]]; };
@@ -2731,7 +2731,7 @@ function bagMove(x, y) { const d = bag.drag; if (!d || !DRAG) return; d.x = x; d
   d.over = !d.moved ? null : d.fi != null && fzOk(d) ? 'fz' : !onGear && sb && Math.hypot((x - sb[0]) / (sb[2] * SHIP_DROP), (y - sb[1]) / (y < sb[1] ? sb[2] * SHIP_DROP / 1.15 * SHIP_UP : Math.max(sb[2] * SHIP_DROP / 1.15, sb[3] || 0))) < 1 ? 'ship' : o; }      // a place on the chef wins over the box beside him only over the capsule itself: its tiles catch things from 46px off, which took the table top below the box (MELO 2026-11-19)      // over the shipping box on the little table: dropped, it is sold
 const overForge = (x, y) => { if (!bag.forge) return false; const F = AHIT.furnace, R = alc.fbRect; if (!F) return false; const s = F[2] / .85;      // the furnace and the air above it, its bubble too (MELO 2026-11-27)
   return Math.hypot(x - F[0], y - F[1]) < F[2] * 1.25 || (!!R && x > R[0] - 10 && x < R[2] + 10 && y > R[1] - 10 && y < R[3] + 10) || (Math.abs(x - F[0]) < s * 1.05 && y > F[1] - s * 2.3 && y < F[1] + s * .7); };
-const fzOk = d => !!d && d.moved && ITEMS[d.id] !== 'drink' && (typeof d.from === 'number' ? rest(d.id) > 0 : WEAR.includes(d.from) || /^f\d$/.test(d.from));      // a thing from the backpack that could go in
+const fzOk = d => !!d && d.moved && d.id !== 'coin' && ITEMS[d.id] !== 'drink' &&      /* coins never into the furnace (MELO 2026-11-29) */ (typeof d.from === 'number' ? rest(d.id) > 0 : WEAR.includes(d.from) || /^f\d$/.test(d.from));      // a thing from the backpack that could go in
 function wornNow(k, id) {      // put on (MELO 2026-11-19): a moment later its tick pops up in the corner of its tile, and the chef says so
   bag.wornAt = { k, t: last }; chime(84, .26, .06, .5); chime(91, .36, .08, .4);
   const it = S().items[id]; if (it) { const txt = S().wornSay(it[0]); if (mode === 'church') churchBanner(txt, 3); else toastSay(txt); } }
