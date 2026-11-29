@@ -1123,7 +1123,7 @@ function drawAlchHouse(v, t) {      // the alchemist's house (MELO 2026-11-27): 
     line(pts, tint(mix(bark, dk, .7)), Math.max(1, s * .03)); }      // the bark's furrows
   const SH = .21;      // three little wooden steps up to the door, in the stump's own bark colour by day as by night (MELO 2026-11-29), as the clock tower's, only small and coming straight down toward us; the door up on the top one (MELO 2026-11-29)
   { const k = Math.SQRT1_2, n = [k, k], u = [k, -k], hw = .22, wood = bark, sh = v.sh(wood), W3 = (dd, uu, z) => v.P(cx + n[0] * dd + u[0] * uu, cy + n[1] * dd + u[1] * uu, z);
-    for (let i = 0; i < 3; i++) { const d0 = i ? R + .09 * i : R - .03, d1 = R + .09 * (i + 1), z = SH - .07 * i;      // the top step first, each next one lower and a little further out
+    for (let i = 0; i < 3; i++) { const d0 = i ? R + .06 * i : R - .03, d1 = R + .06 * (i + 1), z = SH - .07 * i;      // the top step first, each next one lower and a little further out; each tread .06 deep, not .09: they reached too far toward us (MELO 2026-11-29)
       poly([W3(d0, -hw, z), W3(d0, hw, z), W3(d1, hw, z), W3(d1, -hw, z)], tint(sh[0]));      // its tread
       poly([W3(d1, -hw, z), W3(d1, hw, z), W3(d1, hw, 0), W3(d1, -hw, 0)], tint(mix(sh[1], sh[2], .5)));      // its riser, square to us
       line([W3(d1, -hw, z), W3(d1, hw, z)], tint(mix(wood, [255, 255, 255], .25)), Math.max(1, s * .015)); } }      // the lit nose of each tread
