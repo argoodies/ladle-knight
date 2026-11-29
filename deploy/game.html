@@ -568,16 +568,13 @@ for (let i = DOOR[0]; i <= 0; i++) PATH.add(key(i, 3));      // from the ramen s
 for (let i = 0; i <= 3; i++) PATH.add(key(i, 2));
       // the paved row ends at the coffee house's door now: no stones on toward the edge where the walkway was (MELO 2026-11-27)
 for (let j = -1; j <= 2; j++) PATH.add(key(3, j)); PATH.add(key(BDOOR[0], BDOOR[1]));      // flagstones before the coffee house's door too (MELO 2026-11-28)
-function bfs(from, to, avoid) {
-  const q = [from], prev = new Map([[key(from[0], from[1]), null]]);
-  while (q.length) {
-    const c = q.shift();
-    if (c[0] === to[0] && c[1] === to[1]) { const path = []; let k = c; while (k) { path.unshift(k); k = prev.get(key(k[0], k[1])); } return path; }
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const n = [c[0] + dx, c[1] + dy], kk = key(n[0], n[1]);
-      if (walkable(n[0], n[1]) && !prev.has(kk) && !(avoid && avoid.has(kk))) { prev.set(kk, c); q.push(n); }
-    }
-  }
+function bfs(from, to, avoid) {      /* the way somewhere (MELO 2026-11-29: no more little detours off the stone path and back): the paved row costs less than the grass, and every turn a little, so he keeps to the path and walks it straight */
+  const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], cost = (i, j) => PATH.has(key(i, j)) || ONDOOR(i, j) ? 1 : 1.6, best = new Map(), prev = new Map(), open = [[0, from, -1]], sk = (c, d) => key(c[0], c[1]) + '|' + d;
+  best.set(sk(from, -1), 0); prev.set(sk(from, -1), null);
+  while (open.length) { let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k; const [g, c, d] = open.splice(bi, 1)[0], ck = sk(c, d); if (g > best.get(ck)) continue;
+    if (c[0] === to[0] && c[1] === to[1]) { const path = []; let k = ck, cc = c; while (k) { path.unshift(cc); const pv = prev.get(k); if (!pv) break; k = pv[0]; cc = pv[1]; } return path; }
+    D.forEach(([dx, dy], di) => { const n = [c[0] + dx, c[1] + dy], kk = key(n[0], n[1]); if (!walkable(n[0], n[1]) || (avoid && avoid.has(kk))) return;
+      const ng = g + cost(n[0], n[1]) + (d >= 0 && d !== di ? .3 : 0), nk = sk(n, di); if (ng < (best.get(nk) ?? 1e9)) { best.set(nk, ng); prev.set(nk, [ck, c]); open.push([ng, n, di]); } }); }
   return null;
 }
 const ONDOOR = (i, j) => [DOOR, TDOOR, LDOOR, ADOOR, BDOOR].some(d => d[0] === i && d[1] === j);      // a doorstep counts as path: the shop's sits at the end of the paved row
@@ -1231,6 +1228,7 @@ const DOORS = { stall: DOOR, tower: TDOOR, lib: LDOOR, alch: ADOOR, bar: BDOOR }
 function goDoor(which) { const d = DOORS[which], p = bfs(cellOf(player), d); if (!p) return; player.path = p.slice(1); player.enter = which; player.last = false; }
 function updateWorld(dt) {
   if (player.sayT > 0) player.sayT -= dt;
+  if (player.enter && player.path.length === 1) { const d = DOORS[player.enter], c = player.path[0]; if (c[0] === d[0] && c[1] === d[1] && !taken(c[0], c[1], player)) { player.path = []; player.last = true; } }      /* the last cell is the door's: he heads straight for the spot before the door, not to the cell's middle and back (MELO 2026-11-29) */
   if (walk(player, dt, 3.4 * speedK(), true)) chime(pick([62, 66, 69, 74]) + 12, 0, 0.035, 0.5);
   if (player.blocked) {   // someone is standing in the way: go around, or wait at a door
     player.blockT = (player.blockT || 0) + dt;
@@ -2356,11 +2354,8 @@ function forgeResult(FS) {      // what the furnace would make of these: a weapo
 const ROLE3 = {'ruby,sapph,topaz': ['罂粟种植者', '罌粟種植者', 'Poppy Grower'], 'diam,ruby,topaz': ['哲学家', '哲學家', 'Philosopher'], 'ruby,stone,topaz': ['侍女', '侍女', 'Chambermaid'], 'diam,ruby,sapph': ['筑梦师', '築夢師', 'Dreamer'], 'ruby,sapph,stone': ['守鸦人', '守鴉人', 'Ravenkeeper'], 'diam,ruby,stone': ['城镇公告员', '城鎮公告員', 'Town Crier'], 'diam,sapph,topaz': ['神谕者', '神諭者', 'Oracle'], 'sapph,stone,topaz': ['僧侣', '僧侶', 'Monk'], 'diam,stone,topaz': ['送葬者', '送葬者', 'Undertaker'], 'diam,sapph,stone': ['占卜师', '占卜師', 'Fortune Teller'] };      // every three-mineral mix is a townsfolk of Blood on the Clocktower (5 minerals → 10 mixes)
 function roleOf(afx, L) { const inv = {}; for (const m in MATFX) inv[MATFX[m]] = m; const ms = afx.map(a => inv[a]); if (ms.some(x => !x) || new Set(ms).size < 3) return null; const r = ROLE3[ms.slice(0, 3).sort().join()]; return r ? r[L === 'hans' ? 0 : L === 'hant' ? 1 : 2] : null; }
 const CHANCE = ['spark', 'frostring', 'flame', 'freeze', 'thunder', 'block', 'heal', 'sleep', 'stun'];      // the affixes that are a chance of something
-function forgeAffixes(A, score, G = {}) {      /* stricter (MELO 2026-11-28): gold only from two colours each a block or finer, else blue; green only from three colours each a large one, half the time */
-  const big = Object.keys(A).filter(k => G[k] === 2); if (big.length >= 3 && Math.random() < .5) { const B = {}; for (const k of big) B[k] = A[k]; return forgeAffixes0(B, score, 3); }      // green rolls its numbers like the rest (MELO 2026-11-28): the townsfolk name only stands in for three words
-  if (big.length >= 3 || Math.random() < .5) { const ok = Object.keys(A).filter(k => G[k] >= 1); if (ok.length >= 2) { const B = {}; for (const k of ok) B[k] = A[k]; return forgeAffixes0(B, score, 2); } }
-  return forgeAffixes0(A, score, 1); }
-function forgeAffixes0(A, score, n0) {      // how many affixes (MELO 2026-11-28): at least one always, two or more half the time, three a quarter of the time, but never more than the kinds of mineral put in. One blue, two gold, three green. Their kinds only those of the minerals put in; their strength from the minerals' grades, give or take
+function forgeAffixes(A, score) { return forgeAffixes0(A, score, 3); }      /* the furnace just adds up (MELO 2026-11-29): one colour of mineral blue, two gold, three or more green, whatever their grades */
+function forgeAffixes0(A, score, n0) {      // how many affixes: as many as the kinds of mineral put in, at most n0 (MELO 2026-11-29). One blue, two gold, three green. Their kinds only those of the minerals put in; their strength from the minerals' grades, give or take
   const kinds = Object.keys(A), n = Math.min(kinds.length, n0);
   const ks = kinds.map(k => [k, A[k] / AFX[k] * rnd(.6, 1.4)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(e => e[0]);
   return { q: n, a: ks.map(k => { const v = A[k] * rnd(.5, 1); /* the minerals put in set the ceiling, the more and finer the higher; the piece lands anywhere from half of it up to it (MELO 2026-11-28) */ return [k, AFX[k] <= 1 ? Math.min(3, Math.max(1, Math.round(v))) : Math.min(CHANCE.includes(k) ? 100 : k === 'might' ? 9999 : 999, Math.max(1, Math.round(v)))]; }) }; }      // a chance never passes 100% (three flawless sapphires reach it)
