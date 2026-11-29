@@ -8289,6 +8289,7 @@ const TN = 4,
   TTORCH = [0.55, 0.55],
   TMAN = [1.55, 0.62],
   TCIR = [TN / 2, TN / 2],
+  TRUNE = 0.8, // the tower's magic circle, larger than the rug now (MELO 2026-11-29; was 0.55)
   TEXIT = [TN - 0.45, TN - 0.9],
   TVIEW = 8,
   TSTAR = 2.8; // seconds of looking before the bell; when the shooting star goes
@@ -8470,13 +8471,13 @@ function towerTap(sx, sy) {
   const H = tw.HIT,
     near = (h, r) => h && Math.hypot(sx - h[0], sy - h[1]) < r;
   if (tw.msay && tw.msay.go) return;
-  if (!tw.circle && near(H.circle, twv.s * 0.8)) {
+  if (!tw.circle && near(H.circle, twv.s * 1.1)) {
     tw.circle = true;
     tw.say = { text: S().circleShown, t: 2.6 };
     [72, 79, 84].forEach((m, i) => chime(m, 0.12 * i, 0.12));
     return;
   } // the faint trace of a circle in the middle of the floor: a tap lights it
-  if (tw.circle && near(H.circle, twv.s * 0.8)) {
+  if (tw.circle && near(H.circle, twv.s * 1.1)) {
     tw.pend = 'circle';
     tw.tx = TCIR[0];
     tw.ty = TCIR[1];
@@ -8550,36 +8551,14 @@ function drawTowerRoom(t) {
     const q = P(tw.tx, tw.ty);
     ell(q[0], q[1], s * 0.3, s * 0.15, [255, 240, 200], 0.35);
   }
-  {
-    const R0 = 1.15,
-      c = TN / 2,
-      Q = (a, b) => P(c + a, c + b); // a rug in the middle of the floor (MELO 2026-11-27): deep red, a gold border, a darker field
-    poly([Q(-R0, -R0), Q(R0, -R0), Q(R0, R0), Q(-R0, R0)], tn([150, 52, 62]));
-    poly(
-      [Q(-R0 + 0.1, -R0 + 0.1), Q(R0 - 0.1, -R0 + 0.1), Q(R0 - 0.1, R0 - 0.1), Q(-R0 + 0.1, R0 - 0.1)],
-      tn([212, 160, 92]),
-    );
-    poly(
-      [Q(-R0 + 0.16, -R0 + 0.16), Q(R0 - 0.16, -R0 + 0.16), Q(R0 - 0.16, R0 - 0.16), Q(-R0 + 0.16, R0 - 0.16)],
-      tn([118, 38, 54]),
-    );
-    for (const [a, b] of [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ]) {
-      const q = Q(a * (R0 - 0.3), b * (R0 - 0.3));
-      ell(q[0], q[1], s * 0.07, s * 0.04, tn([212, 160, 92]));
-    }
-  }
+  // no rug: the magic circle on the bare floor (MELO 2026-11-29)
   {
     const lit = tw.circle ? 1 : Math.max(clamp(tw.warpT), 0);
-    if (lit > 0) drawRune(P, TCIR[0], TCIR[1], 0.55, t, 0.01, lit);
+    if (lit > 0) drawRune(P, TCIR[0], TCIR[1], TRUNE, t, 0.01, lit);
     if (lit < 1) {
       ctx.save();
       ctx.globalAlpha = 0.22 * (1 - lit);
-      drawRune(P, TCIR[0], TCIR[1], 0.55, 0, 0.01, 1);
+      drawRune(P, TCIR[0], TCIR[1], TRUNE, 0, 0.01, 1);
       ctx.restore();
     }
     tw.HIT.circle = P(TCIR[0], TCIR[1]);
@@ -13589,7 +13568,7 @@ function churchEnded() {
   // the run is won and she has said so: she and the opened chest stay where they are (talk to her again and she says it again); the body lies there, the torch burns, the lights stay up. Come back in, and she is waiting before the cross
   Object.assign(church, { fly: null, ended: true, exitOpen: false });
   /* at the ending the circle home waits until the flower girl has told you chapter two is still being made (MELO 2026-11-27) */ church.gate =
-    gateBy(church.npcs.find(n => n.who === 'flower'));
+    [CX1 - 1.2, CW / 2]; // where you came in, by the door (MELO 2026-11-29; was beside her)
   chime(86, 0, 0.12);
   chime(91, 0.12, 0.12);
 }
