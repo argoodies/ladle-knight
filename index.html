@@ -3244,10 +3244,10 @@ function drawChurch(t, dt) {
   // the church floats like everything else here: a slab of pale stone on stepped rock
   asDark(() => { v.box(3.5, 2.5, -3.2, CL - 7, CW - 5, 1.1, [150, 140, 176]); v.box(1.6, 1.2, -2.1, CL - 3.2, CW - 2.4, 1.1, [182, 166, 190]); v.box(0, 0, -1, CL, CW, 1, [240, 230, 220]); }); v.quad(0, 0, 0, CL, CW, v.sh([240, 230, 220])[0]);
   for (let i = 0; i < CL; i++) for (let j = 0; j < CW; j++) if ((i + j) % 2) v.quad(i, j, 0, 1, 1, tn([250, 243, 234]));
-  // inlaid in the flagstones: a ring, a square and a diamond in gold
+  // inlaid in the flagstones: a ring and a six-point star in gold
   const past = c.story && c.storyIn && c.story.i >= 0;      // the church in the story, years ago: no torch and no ring of gold for the fight
   if (!past) { const cx = 8, q = P(cx, my), r = s * 2.3 * 1.22; ctx.lineWidth = Math.max(1.2, s * .04); ctx.strokeStyle = css(DKN(GOLD), .7);      // the gold inlay, the pale disc and the runner's gold edges darken with the room until the torch is lit (MELO 2026-11-18: the dark church looked odd with them bright)
-    loop([[cx - 3.2, my], [cx, my - 3.2], [cx + 3.2, my], [cx, my + 3.2]]); ctx.stroke(); loop([[cx - 2.3, my - 2.3], [cx + 2.3, my - 2.3], [cx + 2.3, my + 2.3], [cx - 2.3, my + 2.3]]); ctx.stroke();
+    for (const a0 of [Math.PI / 2, -Math.PI / 2]) { loop([0, 1, 2].map(k => [cx + 2.3 * Math.cos(a0 + k * TAU / 3), my + 2.3 * Math.sin(a0 + k * TAU / 3)])); ctx.stroke(); }      /* a six-point star, its points on the ring (radius 2.3 on the floor), two points along the aisle's sides, turned 30° (MELO 2026-11-29: was two squares) */
     ctx.beginPath(); ctx.ellipse(q[0], q[1], r, r * .577, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(q[0], q[1], r * .5, r * .5 * .577, 0, 0, TAU); ctx.fillStyle = css(DKN([255, 240, 214]), .5); ctx.fill(); ctx.stroke(); }
   poly([P(2.2, my - .6), P(CL, my - .6), P(CL, my + .6), P(2.2, my + .6)], tn([214, 128, 140]), .92); for (const y of [my - .5, my + .5]) line([P(2.2, y), P(CL, y)], DKN(GOLD), s * .03, .9);
   // the two walls: cream stone, a gold cornice, tall stained glass between slim pilasters
