@@ -1492,7 +1492,7 @@ function dump() {
 }
 function enterStall() {
   mode = 'stall'; $('leave').style.display = 'block'; $('zoom').style.display = 'none'; $('enter').style.display = 'none';
-  setHold(null); stall.pend = null; stall.leaving = false; Object.assign(stall.owner, { x: SHOP_DOOR[0], y: SHOP_DOOR[1], tx: 2.4, ty: 1.2, ptx: null, path: null }); stall.spawn = 3; stall.toldWalk = false; stall.done = false; stall.sinceSelf = 0; stall.myBowl = null; stall.eatT = 0; SHIP.wait = false; SHIP.sayT = 0; fade = 1; chime(67, 0, .16); chime(74, .1, .16); chime(79, .2, .16); refreshUI();
+  setHold(null); stall.pend = null; stall.leaving = false; Object.assign(stall.owner, { x: SHOP_DOOR[0], y: SHOP_DOOR[1], tx: 2.4, ty: 1.2, ptx: null, path: null }); stall.spawn = 3; stall.moved = false; stall.toldWalk = false; stall.done = false; stall.sinceSelf = 0; stall.myBowl = null; stall.eatT = 0; SHIP.wait = false; SHIP.sayT = 0; fade = 1; chime(67, 0, .16); chime(74, .1, .16); chime(79, .2, .16); refreshUI();
 }
 function leaveStall() {
   $('leave').classList.remove('hint');
@@ -1511,7 +1511,8 @@ function updateStall(dt) {
     while (o.path && o.path.length && step > 0) { const [px, py] = o.path[0], d = Math.hypot(px - o.x, py - o.y); if (d <= step) { o.x = px; o.y = py; o.path.shift(); step -= d; } else { o.x += (px - o.x) / d * step; o.y += (py - o.y) / d * step; step = 0; } }
     if (s.leaving && !(o.path && o.path.length)) { s.leaving = false; leaveStall(); return; }
     if (s.pend && !(o.path && o.path.length)) { const p = s.pend; s.pend = null; if (p === 'dump') dump(); else if (p === 'bar') barTap(); else if (p.startsWith('serve')) serve(+p[5]); else if (p === 'board' && !s.hold) { s.board = true; s.needSettle = true; s.tip = null; s.drag = null; chime(62, 0, .14, 1); chime(69, .08, .1, 1); } } }
-  if (s.sinceSelf < 3 && !s.myBowl && !s.done && s.seats.every(c => !c) && (s.spawn -= dt) < 0) { spawnCustomer(); s.spawn = 1.4; refreshUI(); }      // one customer at a time: the next comes in only after the last has gone
+  if (!s.moved && (s.owner.tx !== 2.4 || s.owner.ty !== 1.2)) s.moved = true;      // sent somewhere else than where he walks in to: he has moved
+  if (s.moved && s.sinceSelf < 3 && !s.myBowl && !s.done && s.seats.every(c => !c) && (s.spawn -= dt) < 0) {      /* no customers until the chef has moved at least once in here (MELO 2026-11-29) */ spawnCustomer(); s.spawn = 1.4; refreshUI(); }      // one customer at a time: the next comes in only after the last has gone
   if (s.hungryDue && s.seats.every(c => !c)) { s.hungryDue = false; if (!s.myBowl && !s.done) { s.ownSay = S().hungry; s.ownSayT = 4; } }      // "time to make one for myself" only once the third customer has eaten and gone (MELO 2026-11-16; was said the moment the third bowl was served)
   if (s.ownSayT > 0) s.ownSayT -= dt; if (SHIP.sayT > 0) SHIP.sayT -= dt;
   if (s.eatT > 0) { s.eatT -= dt; if (s.eatT <= 0) { s.myBowl = null; s.done = true; if (!sayWalk()) { s.ownSay = pick(S().yum); s.ownSayT = 3; } } }      // your own bowl finished: three times in ten, nothing is said and a prophecy mark appears where the bowl stood
@@ -2272,15 +2273,15 @@ function drawScales(x, y, r, a = 1) {      // a little gold pair of scales: a po
 function drawTopHat(x, y, r, c, a = 1) { drawTopHat0(x, y, r, c, a); drawScales(x, y - r * .22, r * .3, a); }
 function drawTopHat0(x, y, r, c, a = 1) { const d = mix(c, [40, 20, 40], .35); poly([[x - r * .95, y + r * .32], [x + r * .95, y + r * .32], [x + r * .95, y + r * .5], [x - r * .95, y + r * .5]], d, a); poly([[x - r * .55, y - r * .7], [x + r * .55, y - r * .7], [x + r * .55, y + r * .34], [x - r * .55, y + r * .34]], c, a); poly([[x - r * .55, y + r * .06], [x + r * .55, y + r * .06], [x + r * .55, y + r * .22], [x - r * .55, y + r * .22]], [40, 26, 40], a); }
 // Things on the floor (MELO 2026-11-28): a thing dragged out of the backpack into the open falls at the chef's feet; one a chest or a foe gives when there is no room falls by it.
-// A tap picks it up if the backpack or the chef has room for it, else he says the backpack is full. GND.L = [{ id, x, y, t0 }] in the scene's own floor units, kept only while you stay in that scene.
-const GND = { sc: null, pf: null, me: null, K: 0, seen: 0, L: [] }, GROUNDS = ['world', 'bar', 'lib', 'alch', 'church', 'stall', 'tower'];
-function groundObjs(sc, objs, pf, K, me) { if (GND.sc !== sc) GND.L = []; Object.assign(GND, { sc, pf, me, K, seen: performance.now() }); const L = GND.L; if (!L.length) return;      // only while you stay: leave the place and what lay there is gone (MELO 2026-11-28)
+// A tap picks it up if the backpack or the chef has room for it, else he says the backpack is full. GND.by[scene] = [{ id, x, y, t0 }] in the scene's own floor units, kept in memory as long as the game runs: leave and come back, they still lie there; close the game and they are gone (MELO 2026-11-29; was only while you stayed). GND.L: the scene last drawn.
+const GND = { sc: null, pf: null, me: null, K: 0, seen: 0, L: [], by: {} }, gndL = sc => GND.by[sc] || (GND.by[sc] = []), GROUNDS = ['world', 'bar', 'lib', 'alch', 'church', 'stall', 'tower'];
+function groundObjs(sc, objs, pf, K, me) { if (GND.hold) return;      /* the story draws the town's places as they were, without today's things on their floors */ GND.L = gndL(sc); Object.assign(GND, { sc, pf, me, K, seen: performance.now() }); const L = GND.L; if (!L.length) return;
   for (const g of L) { const d = () => { const q = pf(g.x, g.y), r = K * .2, u = clamp((performance.now() - (g.t0 || 0)) / 520), z = K * .7 * Math.abs(Math.cos(u * Math.PI * 1.5)) * (1 - u), sh = 1 - z / (K * .7) * .5;      // it falls, bounces once, lies still
       ell(q[0], q[1], r * .95 * sh, r * .38 * sh, [0, 0, 0], .22); drawItem(g.id, q[0], q[1] - r * .85 - z, r); g.at = [q[0], q[1] - r * .85, Math.max(24, r * 1.7), performance.now()]; };
     if (objs) objs.push({ k: g.x + g.y, d }); else d(); } }
-function groundPut(sc, id, x, y, delay = 0) { if (GND.sc !== sc) { GND.sc = sc; GND.L = []; } GND.L.push({ id, x, y, t0: performance.now() + delay * 1000 }); }
+function groundPut(sc, id, x, y, delay = 0) { gndL(sc).push({ id, x, y, t0: performance.now() + delay * 1000 }); }
 function groundNear(sc, x, y, k = 0, d = .5) {      // a free spot by (x, y): on the side facing the viewer (lower on the screen, so nothing standing there hides it), clear of things already lying there
-  const L = GND.sc === sc ? GND.L : [], pf = GND.sc === sc && GND.pf, sy = (u, v) => pf ? pf(u, v)[1] : u + v, y0 = sy(x, y), C = [];
+  const L = gndL(sc), pf = GND.sc === sc && GND.pf, sy = (u, v) => pf ? pf(u, v)[1] : u + v, y0 = sy(x, y), C = [];
   for (let i = 0; i < 16; i++) { const q = i * TAU / 16, p = [x + Math.cos(q) * d, y + Math.sin(q) * d], gap = Math.min(9, ...L.map(g => Math.hypot(g.x - p[0], g.y - p[1]))); C.push({ p, gap, fr: sy(p[0], p[1]) - y0 }); }
   const top = Math.max(...C.map(c => c.fr)), ok = C.filter(c => c.gap > .4 && c.fr > top * .55); const c = ok.length ? ok[Math.floor((k * .618 + Math.random()) % 1 * ok.length)] : C.reduce((m, c) => c.gap > m.gap ? c : m);
   return c.p; }
@@ -2488,7 +2489,7 @@ function storeSlabs(b = 's') {      // the chest's sixteen places: save.store[id
   for (const id of ids) if (SP[id] == null) { const k = out.indexOf(null); if (k < 0) break; out[k] = id; SP[id] = k; }
   return out;
 }
-function storeMove(d, to) {      // into the chest, out of it, or from one of its places to another; a whole stack at a time
+function storeMove(d, to) {      // into the chest, out of it (one at a time), or from one of its places to another (the whole stack)
   const b = (isStore(d.from) ? d.from : to)[0], B = BOXES[b], storeN = id => (save[B.st] || {})[id] || 0, id = d.id, ST = save[B.st] = save[B.st] || {}, SP = save[B.pos] = save[B.pos] || {}, sl = storeSlabs(b), no = () => chime(57, 0, .08, .6), P0 = save.bagPos = save.bagPos || {};
   if (isStore(d.from)) { const k = +d.from.slice(1), n = storeN(id); if (!n) return no();
     if (isStore(to)) { const j = +to.slice(1); if (to[0] === b && j !== k) { const o = sl[j]; SP[id] = j; if (o) SP[o] = k; saveNow(); knock(); } return; }
@@ -2500,19 +2501,21 @@ function storeMove(d, to) {      // into the chest, out of it, or from one of it
       if (prev) { save.cards[prev] = cardN(prev) - 1; ST[prev] = (ST[prev] || 0) + 1; if (SP[prev] == null) SP[prev] = n <= 1 ? k : sl.indexOf(null); if (n <= 1) delete SP[id]; if (rest(prev) <= 0 && P0[prev] != null && !have(prev)) delete P0[prev]; }
       else if (n <= 1) delete SP[id];
       if (!(ST[id] > 0)) delete ST[id]; saveNow(); knock(); wornNow(to, id); return; }
-    if (typeof to === 'number') { const o = bagSlabs()[to];
-      if (o && o !== id && o !== 'coin' && rest(id) <= 0) {      // onto a backpack place holding something else: the two change places, that whole stack going into this place in the box (MELO 2026-11-29)
-        const m = rest(o); save.cards[o] = cardN(o) - m; if (!have(o)) save[o] = false; delete ST[id]; delete SP[id]; ST[o] = (ST[o] || 0) + m; if (SP[o] == null) SP[o] = k;
-        save.cards[id] = cardN(id) + n; save[id] = true; delete P0[o]; P0[id] = to; if (bag.sel === o) bag.sel = bag.selAt = null; saveNow(); knock(); return; }
+    if (typeof to === 'number') { const slabs = bagSlabs(), o = slabs[to], one = n <= 1;      // out to the backpack: one at a time, as from any stack (MELO 2026-11-29)
+      if (o && o !== id && o !== 'coin' && rest(id) <= 0) {      // onto a backpack place holding something else: the two change places, that whole stack going into the box (into this place, if it is left empty)
+        if (!one && !ST[o] && sl.indexOf(null) < 0) { toastSay(S().storeFull); return no(); }
+        const m = rest(o), free = sl.indexOf(null); save.cards[o] = cardN(o) - m; if (!have(o)) save[o] = false; ST[id] = n - 1; if (one) { delete ST[id]; delete SP[id]; } ST[o] = (ST[o] || 0) + m; if (SP[o] == null) SP[o] = one ? k : free;
+        save.cards[id] = cardN(id) + 1; save[id] = true; delete P0[o]; P0[id] = to; if (bag.sel === o) bag.sel = bag.selAt = null; saveNow(); knock(); return; }
       if (rest(id) <= 0 && BAGN - looseN() < 1) { toastSay(S().bagFull); return no(); }
-      const slabs = bagSlabs(); save.cards[id] = cardN(id) + n; save[id] = true; delete ST[id]; delete SP[id]; if (P0[id] == null && !slabs[to]) P0[id] = to; saveNow(); knock(); return; }
+      save.cards[id] = cardN(id) + 1; save[id] = true; ST[id] = n - 1; if (one) { delete ST[id]; delete SP[id]; } if (P0[id] == null && !slabs[to]) P0[id] = to; saveNow(); knock(); return; }
     return no(); }
   if (!isStore(to) || id === 'coin') return no();
-  const n = typeof d.from === 'number' ? rest(id) : WEAR.includes(d.from) && save.equip[d.from] === id ? 1 : 0; if (n <= 0) return no();
+  const n = typeof d.from === 'number' ? (rest(id) > 0 ? 1 : 0) : WEAR.includes(d.from) && save.equip[d.from] === id ? 1 : 0; if (n <= 0) return no();      // in from the backpack: one at a time, as from any stack (MELO 2026-11-29)
   { const j = +to.slice(1), o = sl[j];
     if (typeof d.from === 'number' && o && o !== id && !ST[id]) {      // from the backpack onto a place in the box holding something else: the two change places (MELO 2026-11-29)
-      const m = storeN(o), loose0 = rest(o); save.cards[id] = cardN(id) - n; delete ST[o]; delete SP[o]; ST[id] = n; SP[id] = j; save.cards[o] = cardN(o) + m; save[o] = true;
-      delete P0[id]; if (loose0 <= 0) P0[o] = d.from; if (!have(id)) { save[id] = false; if (bag.sel === id) bag.sel = bag.selAt = null; } saveNow(); knock(); return; } }
+      const m = storeN(o), loose0 = rest(o), all = rest(id) <= 1; if (!all && loose0 <= 0 && BAGN - looseN() < 1) { toastSay(S().bagFull); return no(); }      // the last of its stack: what comes out takes its place; else it needs a place of its own
+      save.cards[id] = cardN(id) - 1; delete ST[o]; delete SP[o]; ST[id] = 1; SP[id] = j; save.cards[o] = cardN(o) + m; save[o] = true;
+      if (all) delete P0[id]; if (loose0 <= 0 && all) P0[o] = d.from; if (!have(id)) { save[id] = false; if (bag.sel === id) bag.sel = bag.selAt = null; } saveNow(); knock(); return; } }
   if (!ST[id] && sl.indexOf(null) < 0) { toastSay(S().storeFull); return no(); }
   const j = +to.slice(1), o = sl[j];
   if (WEAR.includes(d.from) && o && o !== id && ITEMS[o] === slotKind(d.from) && !otherWorn(d.from, o)) {      // from the chef onto something that could be worn there: the two change places
@@ -2635,7 +2638,7 @@ function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6
     spots.push([cx, cy, place]);
     glassWell(cx, cy, c, c, sel || over);
     if (id) hits.push([cx - c / 2, cy - c / 2, id, place, c]);
-    const left = typeof place === 'number' ? rest(id) - (held ? 1 : 0) : isStore(place) ? (held ? 0 : storeN(id, place[0])) : 0;      // one in the hand: the rest of its stack stays where it was
+    const left = typeof place === 'number' ? rest(id) - (held ? 1 : 0) : isStore(place) ? storeN(id, place[0]) - (held ? 1 : 0) : 0;      // one in the hand: the rest of its stack stays where it was
     if (id && (!held || left > 0)) { const yy = cy - Math.sin(t * 2 + cx * .05) * 1.2; drawItem(id, cx, yy, c * .3); qualRing(id, cx, cy, c);
       const n = left; if (n > 1) { const tw = n > 99 ? 8 : n > 9 ? 4 : 0, qx = cx + c / 2 - 8.5 - tw / 2, qy = cy + c / 2 - 8.5; ctx.fillStyle = css(bagLook().badge); rrect(qx - 5.5 - tw / 2, qy - 5.5, 11 + tw, 11, 5.5);      /* smaller with the smaller places (MELO 2026-11-29) */      /* wholly inside its tile, 3px in from its edges, so the padding round the tile stays even (MELO 2026-11-19) */ ctx.fill(); ctx.font = `500 7.5px ${THINF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = css(bagLook().badgeInk); { ctx.textBaseline = 'alphabetic'; const m = ctx.measureText(String(n)); ctx.fillText(String(n), qx + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, qy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } } } };      // a stack shows how many lie there      // the count: smaller (MELO 2026-11-18), a little wider for two figures
   if (bag.forge) drawForgeBubble(t, pad, c, p, dg); else bag.fbox = null;
@@ -3037,7 +3040,7 @@ function drawStory(t) {      // one scene, in the town or the church as they wer
   const c = church, st = c.story, i = st.i;
   if (i < 0) { c.storyIn = true; drawChurch(t, 0); c.storyIn = false; ctx.fillStyle = css([6, 4, 16], clamp(st.t / 1.6)); ctx.fillRect(0, 0, W, H); return; }      // first the church goes dark
   const sc = STORY[i], u = clamp(st.t / sc.d), sa = clamp(Math.min(st.t / .8, (sc.d + STORY_HOLD - st.t) / .8));      // each scene holds a moment on its last word before fading
-  let cast = [], castK = 0; pastTown = true; storyHook = (v, objs, K, tt, at) => { castK = K; cast = storyCast(sc, u, tt, v, objs, K, at); }; storyAfter = (v, K, tt, at) => storyEffects(sc, u, tt, v, K, at, cast); storyPan = sc.pan ? sc.pan(u) : 0; storyRain = !!sc.rain; storySky = sc.meteor ? () => { for (const [t0, x0, y0] of [[sc.meteor === 1 ? 5 / 11 : sc.meteor, .62, .1]]) { const w = (u - t0) / (1.43 / sc.d); if (w < 0 || w > 1) continue; const hx = W * (x0 - .42 * w), hy = H * (y0 + .12 * w), a = Math.sin(w * Math.PI); glow(hx, hy, 22, [255, 250, 230], a); const g = ctx.createLinearGradient(hx, hy, hx + W * .16, hy - H * .05); g.addColorStop(0, css([255, 250, 230], a)); g.addColorStop(1, css([255, 250, 230], 0)); ctx.strokeStyle = g; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + W * .16, hy - H * .05); ctx.stroke(); } } : null;      // shooting stars across the night sky
+  GND.hold = true; let cast = [], castK = 0; pastTown = true; storyHook = (v, objs, K, tt, at) => { castK = K; cast = storyCast(sc, u, tt, v, objs, K, at); }; storyAfter = (v, K, tt, at) => storyEffects(sc, u, tt, v, K, at, cast); storyPan = sc.pan ? sc.pan(u) : 0; storyRain = !!sc.rain; storySky = sc.meteor ? () => { for (const [t0, x0, y0] of [[sc.meteor === 1 ? 5 / 11 : sc.meteor, .62, .1]]) { const w = (u - t0) / (1.43 / sc.d); if (w < 0 || w > 1) continue; const hx = W * (x0 - .42 * w), hy = H * (y0 + .12 * w), a = Math.sin(w * Math.PI); glow(hx, hy, 22, [255, 250, 230], a); const g = ctx.createLinearGradient(hx, hy, hx + W * .16, hy - H * .05); g.addColorStop(0, css([255, 250, 230], a)); g.addColorStop(1, css([255, 250, 230], 0)); ctx.strokeStyle = g; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + W * .16, hy - H * .05); ctx.stroke(); } } : null;      // shooting stars across the night sky
   if (sc.at === 'stall') { const keep = [stall.seats, stall.owner.x, stall.owner.y, G.n]; stall.seats = [null, { story: 'he', look: {}, state: 'eat', t: st.t, dish: { noodle: true, soup: true, beef: true } }, { story: 'she', look: {}, state: 'eat', t: st.t + .7, dish: { noodle: true, soup: true, cilantro: true } }]; stall.owner.x = stall.owner.y = -99; G.n = 0; storyHook = null; drawStall(t);      // the two of them at the counter of the ramen shop, two bowls steaming
     [stall.seats, stall.owner.x, stall.owner.y, G.n] = keep; const fs = clamp(W * .036, 12.5, 15); sc.lines.forEach(([who, a, b], j) => { const q = storySeatPos[who], txt = S().story[i][j]; if (q && txt && u >= a && u <= b) sayBubble(q[0], q[1] - W * .2, txt, fs, clamp(Math.min((u - a) * 14, (b - u) * 14)), W * .62); }); }
   else if (sc.at === 'bar') { const keep = [bar.cups, G.n, bar.taken]; bar.cups = [{ y: 1.5, night: false, full: true, slide: 1, from: 1.5 }, { y: 2.5, night: false, full: true, slide: 1, from: 2.5 }];      /* at the places a drink is served for the rows the two of them stand in (MELO 2026-11-19) */ G.n = 0; bar.taken = Math.floor(G.t / HALF); drawBar(t); [bar.cups, G.n, bar.taken] = keep; }      // years ago: just their two coffees, never today's iced coffee waiting on the little table      // the two of them at the coffee house counter, two coffees steaming
@@ -3049,7 +3052,7 @@ function drawStory(t) {      // one scene, in the town or the church as they wer
           ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = pa; ctx.drawImage(oc, 0, 0); ctx.restore(); } } }
     [player.x, player.y, zoomOut, zoomTarget, camX, camY, G.n, hideChef] = keep; npcs.push(...crowd); }
   else { const p = c.p, keep = [p.x, p.y, c.lit, c.cam && c.cam.slice()], today = { foes: c.foes, stains: c.stains, fx: c.fx, shots: c.shots, waves: c.waves, cones: c.cones, chest: c.chest, npcs: c.npcs, torchOn: c.torchOn, torchF: c.torchF }; Object.assign(c, { foes: [], stains: [], fx: [], shots: [], waves: [], cones: [], chest: null, npcs: [], torchOn: false, torchF: 0 }); p.x = sc.cam[0] + 1.4; p.y = sc.cam[1]; c.lit = typeof sc.lit === 'function' ? sc.lit(u) : sc.lit; c.lamp = typeof sc.lamp === 'function' ? sc.lamp(u) : sc.lamp || 0; c.cam = null; c.storyIn = true; drawChurch(t, 1); c.storyIn = false; c.lamp = 0; [p.x, p.y, c.lit] = keep; c.cam = keep[3]; Object.assign(c, today); }      // years ago: none of today's fight in it
-  pastTown = false; storyHook = storyAfter = storySky = null; storyRain = false; storyPan = 0;
+  pastTown = false; storyHook = storyAfter = storySky = null; storyRain = false; storyPan = 0; GND.hold = false;
   oldPaper(storyChill(i, u), sc.reveal ? ease(clamp((u * sc.d - sc.reveal.town[0]) / sc.reveal.town[1])) : 1);      // all of it long ago, a memory: warm gold, growing colder from the farewell through the singing and the accusation to cyan-grey by the execution
   ctx.fillStyle = css([6, 4, 16], 1 - sa); ctx.fillRect(0, 0, W, H);      // each scene fades in from black and out to it
   if (st.card) { const cd = st.card, sh = ctx.createRadialGradient(W / 2, H * .44, 0, W / 2, H * .44, W * .62); sh.addColorStop(0, css([6, 4, 16], .55 * clamp(cd.t / .8))); sh.addColorStop(1, css([6, 4, 16], 0)); ctx.save(); ctx.translate(0, H * .44); ctx.scale(1, .45); ctx.translate(0, -H * .44); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H * 2); ctx.restore(); drawChapter(t, cd.t, true); if (cd.t > 1.6) tapHint('tapGo', cd.t - 1.6);      // over the rain and the drawing back: a soft shade so it reads over the town, the chapter's card, then "tap anywhere to continue"

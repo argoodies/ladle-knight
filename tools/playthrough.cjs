@@ -41,7 +41,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
 
   // the ramen shop: walk to its door, a customer comes, cook and serve their order
   await step('ramen_shop', async note => { await js(() => goDoor('stall')); const ok = await until(() => mode === 'stall', 30); await tick(2); note(ok ? 'walked in' : 'never got in'); return ok; });
-  await step('customer_waits', async note => { await js(() => { stall.spawn = 0; }); const ok = await until(() => stall.seats.some(c => c && c.state === 'wait'), 25); note(ok ? 'order: ' + JSON.stringify(await js(() => stall.seats.find(c => c && c.state === 'wait').want)) : 'no customer came'); return ok; });
+  await step('customer_waits', async note => { await js(() => { stall.spawn = 0; stall.moved = true; }); const ok = await until(() => stall.seats.some(c => c && c.state === 'wait'), 25); note(ok ? 'order: ' + JSON.stringify(await js(() => stall.seats.find(c => c && c.state === 'wait').want)) : 'no customer came'); return ok; });
   await step('cooking', async note => { const ok = await js(() => act('boil')); await until(() => stall.pot === 'done', 30); note('pot ' + await js(() => stall.pot)); return ok; });
   await step('bowl_made', async note => {
     const ok = await js(() => { const i = waiting()[0], w = stall.seats[i].want, r = [act('scoop'), act('put'), act('soup')]; for (const k of MORE) for (let j = 0; j < (w[k] === true ? 1 : +w[k] || 0); j++) r.push(act(k)); return r.every(Boolean); });
