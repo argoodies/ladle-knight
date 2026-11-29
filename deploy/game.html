@@ -2292,15 +2292,15 @@ function groundTap(x, y) { const L = GND.L, now = performance.now(); if (GND.sc 
   flyers.push({ id, a, to: () => { const q = GND.pf ? GND.pf(GND.me[0], GND.me[1]) : a; return [q[0], q[1] - GND.K * .8]; }, t: 0, d: .45, delay: 0, r: 14, arc: 36, done: () => { groundSay(S().got(S().items[id][0])); chime(84, 0, .06, .5); } });
   return true; }
 function groundDrop(d) {      // dragged out of the backpack, off the chef or out of the furnace, and let go over nothing: one of it falls at his feet
-  const id = d.id; if (!GROUNDS.includes(mode) || GND.sc !== mode || !GND.me || performance.now() - GND.seen > 500) return false;
+  const id = d.id; if (!GROUNDS.includes(mode) || GND.sc !== mode || !GND.me || performance.now() - GND.seen > 500) return false; let gn = 1;
   const B = bag.box; if (B && d.x > B[0] - 8 && d.x < B[2] + 8 && d.y > B[1] - 8 && d.y < B[3] + 8) return false; const R = alc.fbRect; if (mode === 'alch' && R && d.x > R[0] - 12 && d.x < R[2] + 12 && d.y > R[1] - 14 && d.y < R[3] + 10) return false;
   if (/^f\d$/.test(d.from)) { const FS = save.fslots = (save.fslots || []).filter(Boolean), k = +d.from.slice(1); if (save.forge || FS[k] !== id) return false; FS.splice(k, 1); }
-  else if (isStore(d.from)) { const B = BOXES[d.from[0]], ST = save[B.st] || {}; if (!(ST[id] > 0)) return false; ST[id]--; if (!(ST[id] > 0)) { delete ST[id]; delete (save[B.pos] || {})[id]; } }      // out of the chest or the selling box too, one at a time (MELO 2026-11-29)
-  else if (id === 'coin') { if (!(save.coins > 0)) return false; save.coins--; coinShown = Math.min(coinShown, save.coins); }      // coins too, one at a time (MELO 2026-11-29)
+  else if (isStore(d.from)) { const B = BOXES[d.from[0]], ST = save[B.st] || {}; if (!(ST[id] > 0)) return false; gn = id === 'coin' ? ST[id] : 1; ST[id] -= gn; if (!(ST[id] > 0)) { delete ST[id]; delete (save[B.pos] || {})[id]; } }      // out of the chest or the selling box too, one at a time (MELO 2026-11-29)
+  else if (id === 'coin') { if (!(save.coins > 0)) return false; gn = save.coins; save.coins = 0; coinShown = 0; if (save.bagPos) delete save.bagPos.coin; }      // coins: the whole heap at once, as they move everywhere else (MELO 2026-11-29: was one a tap)
   else { if (!have(id)) return false; if (WEAR.includes(d.from) && save.equip[d.from] === id && rest(id) <= 0) save.equip[d.from] = null; save.cards[id] = Math.max(0, cardN(id) - 1);
     for (const sl of WEAR.slice().reverse()) if (wornN(id) > cardN(id) && save.equip[sl] === id) save.equip[sl] = null;
     if (!have(id)) { save[id] = false; if (bag.sel === id) bag.sel = bag.selAt = null; if (save.bagPos) delete save.bagPos[id]; } else bag.selAt = null; }
-  const p = groundNear(mode, GND.me[0], GND.me[1], Math.random() * 9); groundPut(mode, id, p[0], p[1]); saveNow(); noise(.08, .15, 900, 300); chime(55, .12, .06, .5); { const it = S().items[id]; if (it) groundSay(S().dropSay(it[0])); } return true; }      // and the chef says so (MELO 2026-11-29)
+  const p = groundNear(mode, GND.me[0], GND.me[1], Math.random() * 9); groundPut(mode, id, p[0], p[1], 0, gn); saveNow(); noise(.08, .15, 900, 300); chime(55, .12, .06, .5); { const it = S().items[id]; if (it) groundSay(S().dropSay(it[0])); } return true; }      // and the chef says so (MELO 2026-11-29)
 function drawHeart(x, y, r, c, a = 1) { ctx.beginPath(); ctx.arc(x - r * .5, y - r * .25, r * .56, 0, TAU); ctx.moveTo(x + r * 1.06, y - r * .25); ctx.arc(x + r * .5, y - r * .25, r * .56, 0, TAU); ctx.moveTo(x - r * .98, y); ctx.lineTo(x + r * .98, y); ctx.lineTo(x, y + r * 1.05); ctx.closePath(); ctx.fillStyle = css(c, a); ctx.fill(); }      // one shape filled once: see-through, its parts no longer show darker where they overlap (MELO 2026-11-28)
 // The backpack is drawn in the Monument Valley manner: a dusk gradient, thin widely spaced lettering, little isometric plinths.
 function tapHint(key, since) { thinText(S()[key], W / 2, H - 64, 11, [255, 252, 244], .5 - .5 * Math.cos(Math.max(0, since) * 2.4), 1.2); }      // the small "tap anywhere to …" line at the foot of the screen, breathing in and out all the way down to nothing; since: seconds since it first showed, so it starts from nothing and its first fade-in is just like every later one; until it shows, a tap does nothing
@@ -2818,7 +2818,8 @@ const sellHas = () => Object.values(save.sellBox || {}).some(n => n > 0);      /
 function sellPay() {      // the server pays for what is in the selling box (MELO 2026-11-29): she says how much, the coins fly from her to the chef, the box's bubble goes
   const ST = save.sellBox || {}, ids = Object.keys(ST).filter(k => ST[k] > 0); if (!ids.length) return false;
   let n = 0; for (const id of ids) n += sellPrice(id) * ST[id];
-  if ((save.coins || 0) + n > COINMAX) { bar.keepSay = S().coinFull; bar.keepSayT = 2.6; chime(57, 0, .08, .6); return true; }      // it would take the backpack past 500 coins: nothing is sold, the things stay in the box save.sellBox = {}; save.sellPos = {};
+  if ((save.coins || 0) + n > COINMAX) { bar.keepSay = S().coinFull; bar.keepSayT = 2.6; chime(57, 0, .08, .6); return true; }      // it would take the backpack past 500 coins: nothing is sold, the things stay in the box
+  save.sellBox = {}; save.sellPos = {};
   const from = bar.serverAt || [W / 2, H / 2], was = save.coins; save.coins = Math.min(COINMAX, was + n); saveNow();
   bar.keepSay = S().sellPaid(n); bar.keepSayT = 3; bar.wobKeep = performance.now(); bag.shipT = performance.now(); chime(72, 0, .1); chime(79, .08, .1);
   const m = Math.min(n, 10); for (let k = 0; k < m; k++) { coinBusy++; const a0 = [from[0] + (k - (m - 1) / 2) * 7, from[1]]; flyers.push({ id: 'coin', a: a0, to: () => heroPt() || [a0[0], a0[1] - 46], t: 0, d: .7, delay: .35 + k * .09, r: 11, arc: 40, rise: true,
