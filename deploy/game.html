@@ -1081,8 +1081,8 @@ function drawAlchHouse(v, t) {      // the alchemist's house (MELO 2026-11-27): 
     const pts = rt[4] && zr > .02 ? [on(R, q, Hs - .04), at(0), v.P(E[0] + (RP[0] - RT3[0]) * g, E[1] + (RP[1] - RT3[1]) * g, E[2] + (RP[2] - RT3[2]) * g)] : f > .05 ? (side || rt[4] ? [on(R, q, Hs - .04), at(0)] : [on(R, q, Hs - .04), at(0), at(.92)]) : [on(R, q, Hs - .04), on(R, q, .06)];      /* on a far root the furrow just stops where it meets it */
     if (a === 45) pts.splice(1, pts.length - 1, on(R, q, .9));      /* the one down the middle stops at the door's head: none under the door or between its sill and the steps (MELO 2026-11-29) */
     line(pts, tint(mix(bark, dk, .7)), Math.max(1, s * .03)); }      // the bark's furrows
-  const SH = .21;      // three little wooden steps up to the door, as the clock tower's, only small and coming straight down toward us; the door up on the top one (MELO 2026-11-29)
-  { const k = Math.SQRT1_2, n = [k, k], u = [k, -k], hw = .22, wood = [178, 128, 86], sh = v.sh(wood), W3 = (dd, uu, z) => v.P(cx + n[0] * dd + u[0] * uu, cy + n[1] * dd + u[1] * uu, z);
+  const SH = .21;      // three little wooden steps up to the door, in the stump's own bark colour by day as by night (MELO 2026-11-29), as the clock tower's, only small and coming straight down toward us; the door up on the top one (MELO 2026-11-29)
+  { const k = Math.SQRT1_2, n = [k, k], u = [k, -k], hw = .22, wood = bark, sh = v.sh(wood), W3 = (dd, uu, z) => v.P(cx + n[0] * dd + u[0] * uu, cy + n[1] * dd + u[1] * uu, z);
     for (let i = 0; i < 3; i++) { const d0 = i ? R + .09 * i : R - .03, d1 = R + .09 * (i + 1), z = SH - .07 * i;      // the top step first, each next one lower and a little further out
       poly([W3(d0, -hw, z), W3(d0, hw, z), W3(d1, hw, z), W3(d1, -hw, z)], tint(sh[0]));      // its tread
       poly([W3(d1, -hw, z), W3(d1, hw, z), W3(d1, hw, 0), W3(d1, -hw, 0)], tint(mix(sh[1], sh[2], .5)));      // its riser, square to us
@@ -2580,6 +2580,8 @@ function bagTap(x, y) {      // finger down: pick a thing up, or (off the bubble
   const B = bag.box, cell = bag.cell || 56, h = bag.hits.find(h => { const z = h[4] || cell; return x > h[0] && x < h[0] + z && y > h[1] && y < h[1] + z; });
   if (h) { bag.drag = { id: h[2], from: h[3], x, y, x0: x, y0: y, moved: false, over: null }; return; }
   const tg = bag.tagAt; if (tg && Math.hypot(x - tg[0], y - tg[1]) < tg[2]) { if (bag.tagFlip == null || last - bag.tagFlip > 1000) { bag.tagFlip = last; chime(81, 0, .05, .5); chime(86, .12, .05, .4); } return; }      // the tag on the backpack: a tap spins it
+  const inR = r => r && x > r[0] && x < r[2] && y > r[1] && y < r[3];
+  if ((bag.gearRects || []).some(inR) || Object.values(bag.drinkAt || {}).some(d => d && Math.hypot(x - d[0], y - d[1]) < 20) || (mode === 'alch' && inR(alc.fbRect))) return;      // an empty place on the chef, a drink's well or the furnace's bubble: nothing there to pick up, and the backpack stays open (MELO 2026-11-29)
   if (!B || x < B[0] || x > B[2] || y < B[1] || y > B[3]) { bag.open = bag.sell = false; bag.sel = bag.selAt = null; chime(62, 0, .1, .8); }
 }
 function bagOver(x, y) { let best = null, bd = 46; for (const [sx, sy, place] of bag.spots || []) { const d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = place; } } return best; }
