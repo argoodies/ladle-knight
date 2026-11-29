@@ -2084,12 +2084,12 @@ function drawGear(t) {      // what you wear (MELO 2026-11-19): four little squa
     capsule(ix - S2, iy - S2, 2 * S2, 2 * S2, cs * WELLR + pd * .7);      // a little square capsule of its own, its corners the tile's plus the gap between, so the gap is even all round (MELO 2026-11-19)
     const fits = dg && ITEMS[dg.id] === slotKind(k) && dg.from !== k; if (fits && !over) glow(ix, iy, cs * .9, [255, 236, 170], .45 + .15 * Math.sin(t * 6));      // a thing of its kind in your hand: its tile glows, to show where it goes
     glassWell(ix, iy, cs, cs, (over && ITEMS[dg.id] === slotKind(k)) || fits || (!!id && bag.selAt === k));
-    if (!id) { if (slotKind(k) === 'acc') drawGhost({ acc: 'ring', acc2: 'doom', acc3: 'cross' }[k] || 'ring', ix, iy, cs * .28);      /* the three charm places: a ring, a necklace, a cross (MELO 2026-11-28) */ else { drawGhost(k === 'weapon' ? 'knife' : k, ix, iy, cs * .28); } }      // empty: a faint picture of what goes there; a charm place, a little white thumb ring (MELO 2026-11-28)
+    if (!id) { if (slotKind(k) === 'acc') drawGhost('cross', ix, iy, cs * .28);      /* the three charm places: each the Guardian Cross's cross (MELO 2026-11-29; was a ring, a necklace, a cross) */ else { drawGhost(k === 'weapon' ? 'knife' : k, ix, iy, cs * .28); } }      // empty: a faint picture of what goes there; a charm place, a little white thumb ring (MELO 2026-11-28)
     if (id && !gearDrag(k)) { drawItem(id, ix, iy - Math.sin(t * 2 + n) * 1.2, cs * .3); qualRing(id, ix, iy, cs);
       const wa = bag.wornAt && bag.wornAt.k === k ? clamp((last - bag.wornAt.t - 260) / 320) : 1, sc2 = wa * (1 + .45 * Math.sin(wa * Math.PI));      // just put on: the tick waits a beat, then pops up, swelling past its size and settling (MELO 2026-11-19)
-      const qx = ix + cs / 2 - 10, qy = iy + cs / 2 - 10;      /* wholly inside its tile, 3px in from its edges, so the capsule's padding stays even all round (MELO 2026-11-19) */ if (sc2 > .01) { ctx.save(); ctx.translate(qx, qy); ctx.scale(sc2, sc2); ctx.translate(-qx, -qy); if (wa < 1) glow(qx, qy, 16, [255, 236, 190], 1 - wa);
-      ctx.fillStyle = css(bagLook().badge); ctx.beginPath(); ctx.arc(qx, qy, 7, 0, TAU); ctx.fill();      // worn: a tick in its bottom-right corner (MELO 2026-11-19)
-      ctx.beginPath(); ctx.moveTo(qx - 3.2, qy + .2); ctx.lineTo(qx - .9, qy + 2.5); ctx.lineTo(qx + 3.4, qy - 2.4); ctx.strokeStyle = css(bagLook().badgeInk); ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); } }
+      const qx = ix + cs / 2 - 8.5, qy = iy + cs / 2 - 8.5;      /* wholly inside its tile, 3px in from its edges, so the capsule's padding stays even all round (MELO 2026-11-19) */ if (sc2 > .01) { ctx.save(); ctx.translate(qx, qy); ctx.scale(sc2, sc2); ctx.translate(-qx, -qy); if (wa < 1) glow(qx, qy, 16, [255, 236, 190], 1 - wa);
+      ctx.fillStyle = css(bagLook().badge); ctx.beginPath(); ctx.arc(qx, qy, 5.5, 0, TAU); ctx.fill();      // worn: a tick in its bottom-right corner (MELO 2026-11-19), smaller with the smaller places (MELO 2026-11-29)
+      ctx.beginPath(); ctx.moveTo(qx - 2.5, qy + .15); ctx.lineTo(qx - .7, qy + 1.95); ctx.lineTo(qx + 2.65, qy - 1.9); ctx.strokeStyle = css(bagLook().badgeInk); ctx.lineWidth = 1.3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); ctx.restore(); } }
     ctx.restore(); });
   bag.gearBox = bag.gearRects.reduce((a, r) => [Math.min(a[0], r[0]), Math.min(a[1], r[1]), Math.max(a[2], r[2]), Math.max(a[3], r[3])], [1e9, 1e9, -1e9, -1e9]);
 }
@@ -2453,7 +2453,7 @@ function bagSlabs() {
 let BAGCUE = 'tag';      // MELO chose the hanging tag (2026-11-18)
 const BAGL = { body: [62, 42, 76], edge: [255, 255, 255], edgeA: .5, shadow: 'rgba(20,10,30,.35)', wellTop: [34, 22, 44], wellBot: [50, 34, 62], lit: [255, 214, 140], badge: [255, 236, 190], badgeInk: [60, 40, 90] };
 const bagLook = () => BAGL;
-const WELLR = .14, GEARPD = 8;      // GEARPD: the padding round a worn thing's tile in its capsule
+const WELLR = .14, GEARPD = 6;      /* 6 with the smaller places, as the furnace's (MELO 2026-11-29; was 8) */      // GEARPD: the padding round a worn thing's tile in its capsule
       // how round a tile's corners are, against its size; whatever holds tiles is rounded that plus its padding, so its corners run parallel to theirs (MELO 2026-11-19)
 function glassWell(cx, cy, w, h, lit) {      // a place in the backpack: sunk into it, darker at its top
   const L = BAGL, x = cx - w / 2, y = cy - h / 2, r = Math.min(w, h) * WELLR;
@@ -2520,7 +2520,7 @@ function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6
   bag.drawnAt = last;      // the backpack just opened (not drawn the frame before): its tag gives its two turns (MELO 2026-11-18)
   const L = S(), hits = bag.hits = [], spots = bag.spots = [], has = owned(), dg = bag.drag && bag.drag.moved ? bag.drag : null;
   const top0 = (() => { const r = $('bag').getBoundingClientRect(); return r.height ? [r.right, r.top, r.bottom] : [56, 12, 56]; })();      // the backpack button's right edge, top and foot
-  const slabs = bagSlabs(), rows = 3, pad = GEARPD, p = Math.round(Math.min(64, (W - 70) / 7)), c = p - GEARPD,      /* its edge as far from the tiles as they are from each other, and both as the gear capsules' padding (MELO 2026-11-19), all on whole pixels */ BW = 2 * pad + 4 * p - GEARPD, desc = null,      // four across, in the middle of the screen, level with its button's top if it clears it (MELO 2026-11-18), so the gear capsule fits beside it (MELO 2026-11-18)      // no description in the bubble: a tap and the chef says what it is (MELO 2026-11-18)
+  const slabs = bagSlabs(), rows = 3, gc = 26, pad = GEARPD, p = 32, c = 26,      /* the backpack's places and the gear's the furnace's size: 26 square, 6 apart, 6 in from the edge (MELO 2026-11-29) */      /* its edge as far from the tiles as they are from each other, and both as the gear capsules' padding (MELO 2026-11-19), all on whole pixels */ BW = 2 * pad + 4 * p - GEARPD, desc = null,      // four across, in the middle of the screen, level with its button's top if it clears it (MELO 2026-11-18), so the gear capsule fits beside it (MELO 2026-11-18)      // no description in the bubble: a tap and the chef says what it is (MELO 2026-11-18)
     BH = pad * 2 + rows * p - GEARPD + (desc ? 34 + desc.length * 19 : 0);      // with more than one page, a row of dots under the tiles      // what you wear is not here but on the chef (drawWorn)
   const foot = (() => { if (sabPx == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(d); sabPx = parseFloat(getComputedStyle(d).paddingBottom) || 0; d.remove(); } return H - 18 - sabPx; })(),      /* clear of the home bar */
     ch = BAGAT === 'chef' && bag.chefAt, key = [W, H, mode, BW, BH, !!ch].join(), L0 = bag.lay;
@@ -2534,29 +2534,29 @@ function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6
       const c0 = keep[0], P0 = !opened && L0 && L0.key === key && L0.panel;
       if (P0 && !(P0[0] < c0[2] && P0[0] + BW > c0[0] && P0[1] < c0[3] && P0[1] + BH > c0[1])) at = P0;      /* worked out again only because the chef stepped on as it opened: the backpack stays where it is while it still clears him, it doesn't hop (MELO 2026-11-23: it shook once) */
       else at = freeSpot(BW, BH, clamp(mx - BW / 2, 8, W - 8 - BW), clamp(my - BH / 2, top0[1], foot - BH), keep.filter((k, i) => i !== 2), 8, top0[1], W - 8 - BW, foot - BH) || [(W - BW) / 2, top0[2] + 12];
-      fan = gearFan(cx, cy, K, c, [[at[0] - 6, at[1] - 6, at[0] + BW + 6, at[1] + BH + 6]].concat(bag.forge ? [forgeKeep(BW, pad, c)] : [], shipK ? [shipK] : [])); }      /* tight at the chef's lower right, clear only of the backpack itself (MELO 2026-11-22) */
+      fan = gearFan(cx, cy, K, gc, [[at[0] - 6, at[1] - 6, at[0] + BW + 6, at[1] + BH + 6]].concat(bag.forge ? [forgeKeep(BW, pad, c)] : [], shipK ? [shipK] : [])); }      /* tight at the chef's lower right, clear only of the backpack itself (MELO 2026-11-22) */
     if (!at) at = BAGAT === 'top' ? [(W - BW) / 2, top0[2] + 12] : [(W - BW) / 2, foot - BH];      // else in the middle at the foot of the screen
     if (fan && !opened && L0 && L0.fan) fan.t = L0.fan.t;      /* worked out again because the chef was still settling (he stops as it opens): the fan goes on opening from where it was, not over again (MELO 2026-11-23: it opened twice) */
     bag.lay = { key, ch: ch ? [ch[0], ch[1]] : null, panel: at, fan }; }
   const bx = Math.round(bag.lay.panel[0]), by = Math.round(bag.lay.panel[1]);
-  bag.cell = c;
+  bag.cell = gc;
   bag.box = [bx, by - 10, bx + BW, by + BH];
   capsule(bx, by, BW, BH, c * WELLR + pad * .7, { p });      /* corners a little squarer than the tiles' would make them, so they don't look pinched (MELO 2026-11-19) */      // a capsule, as the corner buttons are (MELO 2026-11-18)
   const well = (cx, cy, id, place) => { const sel = id && bag.selAt === place,      // only the one tapped lights, not every place holding the same thing (MELO 2026-11-18)
     held = dg && dg.id === id && dg.from === place, over = dg && dg.over === place;
     spots.push([cx, cy, place]);
     glassWell(cx, cy, c, c, sel || over);
-    if (id) hits.push([cx - c / 2, cy - c / 2, id, place]);
+    if (id) hits.push([cx - c / 2, cy - c / 2, id, place, c]);
     const left = typeof place === 'number' ? rest(id) - (held ? 1 : 0) : 0;      // one in the hand: the rest of its stack stays where it was
     if (id && (!held || left > 0)) { const yy = cy - Math.sin(t * 2 + cx * .05) * 1.2; drawItem(id, cx, yy, c * .3); qualRing(id, cx, cy, c);
-      const n = left; if (n > 1) { const tw = n > 99 ? 9 : n > 9 ? 4 : 0, qx = cx + c / 2 - 10 - tw / 2, qy = cy + c / 2 - 10; ctx.fillStyle = css(bagLook().badge); rrect(qx - 7 - tw / 2, qy - 7, 14 + tw, 14, 7);      /* wholly inside its tile, 3px in from its edges, so the padding round the tile stays even (MELO 2026-11-19) */ ctx.fill(); ctx.font = `400 9px ${THINF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = css(bagLook().badgeInk); { ctx.textBaseline = 'alphabetic'; const m = ctx.measureText(String(n)); ctx.fillText(String(n), qx + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, qy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } } } };      // a stack shows how many lie there      // the count: smaller (MELO 2026-11-18), a little wider for two figures
+      const n = left; if (n > 1) { const tw = n > 99 ? 8 : n > 9 ? 4 : 0, qx = cx + c / 2 - 8.5 - tw / 2, qy = cy + c / 2 - 8.5; ctx.fillStyle = css(bagLook().badge); rrect(qx - 5.5 - tw / 2, qy - 5.5, 11 + tw, 11, 5.5);      /* smaller with the smaller places (MELO 2026-11-29) */      /* wholly inside its tile, 3px in from its edges, so the padding round the tile stays even (MELO 2026-11-19) */ ctx.fill(); ctx.font = `500 7.5px ${THINF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = css(bagLook().badgeInk); { ctx.textBaseline = 'alphabetic'; const m = ctx.measureText(String(n)); ctx.fillText(String(n), qx + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, qy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } } } };      // a stack shows how many lie there      // the count: smaller (MELO 2026-11-18), a little wider for two figures
   if (bag.forge) drawForgeBubble(t, pad, c, p, dg); else bag.fbox = null;
   drawGear(t); const y0 = by + pad + c / 2, gx = bx + pad + c / 2;
   for (let n = 0; n < slabs.length; n++) well(gx + (n % 4) * p, y0 + Math.floor(n / 4) * p, slabs[n], n);      // what you carry
   for (const k in bag.drinkAt || {}) { const [dx, dy] = bag.drinkAt[k], id = have(save.equip[k]) ? save.equip[k] : null; spots.push([dx, dy, k]); if (id) hits.push([dx - 17, dy - 17, id, k, 34]); }      // the two drink wells by the hearts (MELO 2026-11-28)
-  for (const k in bag.gearAt || {}) { const [gx2, gy2, r] = bag.gearAt[k], id = have(save.equip[k]) ? save.equip[k] : null; spots.push([gx2, gy2, k]); if (id) hits.push([gx2 - c / 2, gy2 - c / 2, id, k]); }      // the places on the chef: drop a thing there to put it on, drag it off to take it off
+  for (const k in bag.gearAt || {}) { const [gx2, gy2, r] = bag.gearAt[k], id = have(save.equip[k]) ? save.equip[k] : null; spots.push([gx2, gy2, k]); if (id) hits.push([gx2 - gc / 2, gy2 - gc / 2, id, k, gc]); }      // the places on the chef: drop a thing there to put it on, drag it off to take it off
   if (desc) { const yD = by + pad + 2 * p + 8; thinText(L.items[bag.sel][0], W / 2, yD, 16, [255, 236, 190]); desc.forEach((l, k) => { ctx.font = `300 13px ${THINF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = css([255, 255, 255], .85); ctx.fillText(l, W / 2, yD + 27 + k * 19); }); }
-  if (dg) { drawItem(dg.id, dg.x, dg.y - c * .3, c * .36); }      // the thing in your hand follows the finger
+  if (dg) { drawItem(dg.id, dg.x, dg.y - gc * .3, gc * .36); }      // the thing in your hand follows the finger
 }
 function forgeKeep(BW, pad, c) { const F = AHIT.furnace; if (!F) return [0, 0, 0, 0]; const s = F[2] / .85, BH = pad * 2 + c + 30; return [F[0] - BW / 2 - 8, F[1] - s * 1.05 - 14 - BH - 8, F[0] + BW / 2 + 8, F[1] + s * .8]; }
 function drawForgeBubble(t, pad, c, p, dg) {      // over the furnace (MELO 2026-11-27): a white speech bubble like anyone's, the things dropped in it; once she is paid, it says 'forging'. Only shown, never handled
