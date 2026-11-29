@@ -700,6 +700,11 @@ const FOOT = [20, 12, 40];      // the faint mark at the foot of anything small 
 // footSq: hx, hy are the half-sizes of the square foot itself; the mark reaches .046 past it all round, the same rim on screen (.04 s) as footRound's
 function footSq(v, x, y, z, hx, hy = hx, a = .22) { hx += .046; hy += .046; const P = v.P.bind(v); poly([P(x - hx, y - hy, z), P(x + hx, y - hy, z), P(x + hx, y + hy, z), P(x - hx, y + hy, z)], FOOT, a); }
 function footRound(v, x, y, z, r, a = .22) { const q = v.P(x, y, z), d = v.s * .04; ell(q[0], q[1], r * v.s * 1.2247 + d, r * v.s * .7071 + d, FOOT, a); }      // r: the radius of the round foot itself; the mark is its outline on screen grown by the same few pixels all round (grown on the ground it came out twice as wide at the sides as in front, MELO 2026-11-16)
+function fanPlant(v, x, y, k, sway = 0) {      // the ramen shop's potted plant: a terracotta pot with a lip, and a fan of long leaves
+  const s = v.s, P = v.P.bind(v); footRound(v, x, y, 0, .15 * k); v.disc(x, y, 0, .15 * k, .18 * k, [196, 112, 82]); v.disc(x, y, .18 * k, .17 * k, .03 * k, [214, 128, 96]); v.disc(x, y, .21 * k, .13 * k, 0, [96, 66, 52]);
+  const c = P(x, y, .21 * k); ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(sway);
+  for (const [a, l, w, col] of [[-1.1, .42, .1, [74, 140, 86]], [-.5, .5, .11, [96, 168, 100]], [0, .55, .12, [84, 156, 92]], [.5, .48, .11, [110, 180, 110]], [1.05, .4, .1, [74, 140, 86]], [-.2, .36, .09, [126, 192, 118]], [.25, .38, .09, [100, 172, 104]]]) { ctx.save(); ctx.rotate(a * .55); ctx.fillStyle = css(col); ctx.beginPath(); ctx.ellipse(0, -l * k * s / 2, w * k * s, l * k * s / 2, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  ctx.restore(); }
 function cypress(v, x, y, z = 0) {      // a small clipped cypress in a terracotta pot, as stood by the church door
   footRound(v, x, y, z, .14); v.disc(x, y, z, .14, .1, [176, 110, 80]); v.box(x - .03, y - .03, z + .1, .06, .06, .12, [150, 110, 90]);
   for (const [dz, w, h, c] of [[.18, .3, .34, [70, 150, 130]], [.38, .23, .3, [90, 170, 146]], [.56, .15, .26, [120, 190, 160]]]) v.pyramid(x - w / 2, y - w / 2, z + dz, w, h, c);
@@ -776,21 +781,27 @@ function drawShipBox(v, sx, sy, z0, opt = {}) {      // opt.k: its size; opt.rt:
 }
 let shipHot = 0, SHIPHIT = null, SHIPSAY = null; const SHIP = { say: '', sayT: 0, wait: false }, CHEST = [.36, 3.45], CHX = .24, CHY = .34;      // the selling box: back on the coffee house's little table (MELO 2026-11-29); in the ramen shop's far corner by the steps, where it stood, a chest to keep things in
 let shipLid = 0, shipRise = 0;
+function chestBody(v, x, y, hx, hy, h, T, op, a = 1) {      // a chest, its front to +x (the church's and the ramen shop's alike): wood and a gold plate and strap; op 0..1 how far open, and open is only 30°, its lid hinged along its back top edge (MELO 2026-11-29)
+  const s = v.s, P = v.P.bind(v), W0 = [176, 120, 84], W1 = [150, 98, 72], G = [236, 200, 130], D = 2 * hx, ang = 0;      // opened, its lid is simply gone (MELO 2026-11-29)
+  v.box(x - hx, y - hy, 0, 2 * hx, 2 * hy, h, W0, a);
+  if (op > .02) { const i = Math.min(T, .05), x0 = x - hx + i, x1 = x + hx - i, y0 = y - hy + i, y1 = y + hy - i, zf = h * .2, hole = [P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h)];      // a real hollow (MELO 2026-11-29): a floor and the two far inner walls, seen through the opening
+    ctx.save(); ctx.beginPath(); hole.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.clip();
+    poly([P(x0, y0, zf), P(x1, y0, zf), P(x1, y1, zf), P(x0, y1, zf)], tint([52, 32, 26]), a); poly([P(x0, y0, h), P(x0, y1, h), P(x0, y1, zf), P(x0, y0, zf)], tint([96, 62, 44]), a); poly([P(x0, y0, h), P(x1, y0, h), P(x1, y0, zf), P(x0, y0, zf)], tint([80, 52, 38]), a); ctx.restore(); }
+  v.box(x + hx, y - .06, 0, .015, .12, h, G, a);      // the gold plate down its front
+  if (op > .02) return;      // no lid at all once open
+  const lid = (u, w, hh) => P(x - hx + w * D * Math.cos(ang) - (hh - T) * Math.sin(ang), y - hy + u * 2 * hy, h + T + w * D * Math.sin(ang) + (hh - T) * Math.cos(ang));      // hinged along the top of its back edge, so that edge stays put on the box's back as it opens (MELO 2026-11-29: it looked askew turned about its foot)
+  const [lt, ll, lr] = v.sh(W1), face = hh => poly([lid(0, 0, hh), lid(1, 0, hh), lid(1, 1, hh), lid(0, 1, hh)], lt, a);      // both faces of the lid the colour of its top (MELO 2026-11-29)
+  const back = (() => { const o = lid(0, 0, T), u = lid(1, 0, T), w = lid(0, 1, T); return (u[0] - o[0]) * (w[1] - o[1]) - (u[1] - o[1]) * (w[0] - o[0]) > 0; })();
+  face(back ? T : 0); poly([lid(0, 1, 0), lid(1, 1, 0), lid(1, 1, T), lid(0, 1, T)], lr, a); poly([lid(1, 0, 0), lid(1, 1, 0), lid(1, 1, T), lid(1, 0, T)], ll, a); face(back ? 0 : T);      // the face away, its two near edges, the face toward us
+  { const g = (u, w, hh) => lid(u, w, hh), u0 = (hy - .06) / (2 * hy), u1 = (hy + .06) / (2 * hy), e = .012;      // the gold strap over the lid and down its front edge, moving with it
+    poly([g(u0, 0, T + e), g(u1, 0, T + e), g(u1, 1, T + e), g(u0, 1, T + e)], tint(G), a); poly([lid(u0, 1, 0), lid(u1, 1, 0), lid(u1, 1, T + e), lid(u0, 1, T + e)], tint(mix(G, [120, 90, 50], .25)), a); } }      // a strap, no round lock (MELO 2026-11-29)
 let chestLid = 0, chestRise = 0;
 function drawStoreChest(v, x, y, open) {      // the ramen shop's chest (MELO 2026-11-29): the church's chest, smaller, its front to the room. As it speaks it rises and hangs there, as the selling box does; opened, its lid swings up
-  const s = v.s, hx = CHX, hy = CHY, h = .3, T = .03, W0 = [176, 120, 84], W1 = [150, 98, 72], G = [236, 200, 130], D = 2 * hx;
-  const up = chestRise = lerp(chestRise, open || (mode === 'stall' && SHIP.wait) ? 1 : 0, .2), op = chestLid = 0,      /* it no longer opens: it only floats (MELO 2026-11-29) */ e = ease(up), lift = e * (SHIP_LIFT + .025 * Math.sin(last / 1000 * 2.4));
+  const s = v.s, hx = CHX, hy = CHY, h = .3, T = .08;      // its lid as thick, for its size, as the church chest's (MELO 2026-11-29)
+  const up = chestRise = lerp(chestRise, open || (mode === 'stall' && SHIP.wait) ? 1 : 0, .2), op = chestLid = lerp(chestLid, open ? 1 : 0, .14), e = ease(up), lift = e * (SHIP_LIFT + .025 * Math.sin(last / 1000 * 2.4));
   footSq(v, x, y, 0, hx, hy, .22 * (1 - .5 * e));      // its shadow left on the floor
   const v0 = v; v = Object.create(v0); v.P = (X, Y, Z = 0) => v0.P(X, Y, Z + lift); const P = v.P.bind(v);
-  v.box(x - hx, y - hy, 0, 2 * hx, 2 * hy, h, W0);
-  const ang = ease(op) * Math.PI / 3;      // open to 60°, not straight up (MELO 2026-11-29)
-  if (op > .02) { const i = T, x0 = x - hx + i, x1 = x + hx - i, y0 = y - hy + i, y1 = y + hy - i; poly([P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h)], tint([74, 48, 40])); }      // the hollow inside, dark, its walls as thick as the lid
-  v.box(x + hx, y - .05, 0, .012, .1, h, G);      // the gold plate down its front
-  const lid = (u, w, hh) => P(x - hx + w * D * Math.cos(ang) - hh * Math.sin(ang), y - hy + u * 2 * hy, h + w * D * Math.sin(ang) + hh * Math.cos(ang));      // hinged along its back top edge
-  const [lt, ll, lr] = v.sh(W1), face = hh => poly([lid(0, 0, hh), lid(1, 0, hh), lid(1, 1, hh), lid(0, 1, hh)], hh ? lt : lr);
-  const back = (() => { const o = lid(0, 0, T), u = lid(1, 0, T), w = lid(0, 1, T); return (u[0] - o[0]) * (w[1] - o[1]) - (u[1] - o[1]) * (w[0] - o[0]) > 0; })();      // its top turned away from us: worked out on the screen
-  face(back ? T : 0); poly([lid(0, 1, 0), lid(1, 1, 0), lid(1, 1, T), lid(0, 1, T)], ang < Math.PI / 4 ? lr : lt); poly([lid(1, 0, 0), lid(1, 1, 0), lid(1, 1, T), lid(1, 0, T)], ll); face(back ? 0 : T);      // the face away, its two near edges, the face toward us
-  if (op < .02) { v.box(x - hx, y - .05, h + T, D + .012, .1, .01, G); const lk = P(x + hx + .012, y, h - .04); circ(lk[0], lk[1], s * .045, [255, 240, 190]); }      // shut: the strap over its top and the lock
+  chestBody(v, x, y, hx, hy, h, T, op);
   const c = v0.P(x, y, h * .6), low = v0.P(x + hx, y + hy, 0)[1]; SHIPHIT = [c[0], c[1], s * .45, low - c[1] + 6]; SHIPSAY = v0.P(x, y, h + .3 + SHIP_LIFT); }      // where it is tapped, and where its words hang
 function drawHouse(v, t) {      // the ramen shop from outside: cream walls, a red spire with a chimney, a lit doorway under three red door-cloths, an arched window in the gable end
   const x0 = -4.92, y0 = 1.4, w = 1.5, x1 = x0 + w, y1 = y0 + w, ym = y0 + w / 2, h = 1.42, SP = 1.5, ov = .16, cx = x0 + 1.13, cy = ym - .4, P = v.P.bind(v);
@@ -828,7 +839,7 @@ function drawBarHouse(v, t) {      // the little coffee house: stone walls, a fl
 // behind the counter and a cup is set on the counter near you; tap the cup to drink it up; ask again for another. A cat lives in the corner.
 const BN = 4, bar = { x: .5, y: 1.5, path: [], step: 0, pending: null, who: null, whoSay: '', whoSayT: 0, keepSay: '', keepSayT: 0, boxSay: '', boxSayT: 0, cups: [], cat: null, slot: null }, BARHIT = {};
 let bv = new View(0, 0, 40);
-const barBlocked = (i, j) => i < 0 || j < 0 || i >= BN || j >= BN || i === 3 || (i === 2 && j === bar.whoAt) || (i === 0 && j === 0);      // ... and the slot machine the far-left corner      // ... and the little table by the door takes the corner cell      // the counter takes the last column; the other customer stands in front of it
+const barBlocked = (i, j) => i < 0 || j < 0 || i >= BN || j >= BN || i === 3 || (i === 2 && j === bar.whoAt) || (i === 0 && j === 0) || (i === 0 && j === 3);      /* the rack of cups in the far-left corner (MELO 2026-11-29) */      // ... and the slot machine the far-left corner      // ... and the little table by the door takes the corner cell      // the counter takes the last column; the other customer stands in front of it
 function barGo(cell, pending) { const p = (function () { const from = cellOf(bar), q = [from], prev = new Map([[key(from[0], from[1]), null]]); while (q.length) { const c = q.shift(); if (c[0] === cell[0] && c[1] === cell[1]) { const r = []; let k = c; while (k) { r.unshift(k); k = prev.get(key(k[0], k[1])); } return r; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [c[0] + dx, c[1] + dy], kk = key(n[0], n[1]); if (!barBlocked(n[0], n[1]) && !prev.has(kk)) { prev.set(kk, c); q.push(n); } } } return null; })();
   if (!p) return; bar.path = p.slice(1); bar.pending = pending; chime(69, 0, .07, .8); if (!bar.path.length) barArrive(); }
 function barArrive() { const p = bar.pending; bar.pending = null;
@@ -839,14 +850,14 @@ function barCat(dt) {      // the cat: now padding about the floor, now sitting 
   const c = bar.cat; if (!c) return; c.t += dt; if (c.meowT > 0) c.meowT -= dt;
   if (c.sit > 0) { c.sit -= dt; return; }
   const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy);
-  if (d < .05) { if (Math.random() < .5) c.sit = rnd(3, 7); c.tx = rnd(.3, 2.6); c.ty = rnd(.4, 3.6); if (Math.abs(c.tx - 2.5) < .5 && Math.abs(c.ty - bar.whoAt - .5) < .6) c.tx = 1; if (c.tx < 1.2 && c.ty < 1.2) c.ty = rnd(1.5, 3.6); return; }      // clear of the table by the door; the far-left corner, where the claw machine stood, is the cat's own now (MELO 2026-11-27)
+  if (d < .05) { if (Math.random() < .5) c.sit = rnd(3, 7); c.tx = rnd(.3, 2.6); c.ty = rnd(.4, 3.6); if (Math.abs(c.tx - 2.5) < .5 && Math.abs(c.ty - bar.whoAt - .5) < .6) c.tx = 1; if (c.tx < 1.2 && c.ty < 1.2) c.ty = rnd(1.5, 3.6); if (c.tx < 1.1 && c.ty > 2.9) c.ty = rnd(1.5, 2.8); return; }      /* the far-left corner holds a little rack of cups now (MELO 2026-11-29) */      // clear of the table by the door; the far-left corner, where the claw machine stood, is the cat's own now (MELO 2026-11-27)
   const st = Math.min(d, .55 * dt); c.x += dx / d * st; c.y += dy / d * st; c.face = Math.sign(dx - dy) || c.face; c.depth = Math.sign(dx + dy); }      // face: which way it heads across the screen
 function barBump() { const c = bar.cat; if (!c) return; const dx = c.x - bar.x, dy = c.y - bar.y, d = Math.hypot(dx, dy), R = .45; if (d < R) { const k = d > .001 ? (R - d) / d : 1; c.x += dx * k * .6; c.y += dy * k * .6; bar.x -= dx * k * .4; bar.y -= dy * k * .4; c.x = clamp(c.x, .2, 2.8); c.y = clamp(c.y, .2, 3.8); if (c.x < 1.1 && c.y < 1.1) c.y = 1.1; if (c.x < 1.1 && c.y > 2.9) c.y = 2.9; if (c.sit <= 0) { c.tx = c.x; c.ty = c.y; } } }      // the cat and the chef bump rather than pass through each other
 function updateBar(dt) {   const had = bar.path.length; if (walk(bar, dt, 3)) chime(pick([62, 65, 69]) + 12, 0, .03, .5); if (had && !bar.path.length && bar.pending != null) barArrive(); for (const k of ['whoSayT', 'keepSayT', 'mySayT']) if (bar[k] > 0) bar[k] -= dt; if (SHIP.sayT > 0) SHIP.sayT -= dt; barCat(dt); barBump(); slotTick(dt);
   { const c = bar.cat; if (c && c.eat >= 0) { const e0 = c.eat; c.eat += dt; if (e0 < .7 && c.eat >= .7) { sfx(300, .1, .1, 'sine'); sfx(240, .16, .08, 'sine', .08); } if (c.eat > 1.05) c.eat = undefined; c.sit = Math.max(c.sit, .5); } } }      /* eating: held in the mouth, then a gulp */
 function enterBar() { mode = 'bar'; SHIP.wait = false; SHIP.sayT = 0; SHIPHIT = null; $('zoom').style.display = 'none'; fade = 1; if (save.coffeeTaken != null) bar.taken = save.coffeeTaken;      // the day the iced coffee was taken is kept in the save: gone for the rest of that day, even after the game is closed and opened again (MELO 2026-11-15)
   Object.assign(bar, { x: .5, y: 1.5, path: [], pending: null, cups: [], who: pick(['sailor', 'drunk']), whoAt: 0,      // the other customer always stands at the right end of the counter, by the machine and the bottles
- whoSayT: 0, keepSayT: 0, boxSayT: 0, mySayT: 0, boxWait: false, cat: { x: .5, y: 3.5, tx: .5, ty: 3.5, sit: 6, t: 0, face: 1, meowT: 0 }, slot: { st: 'idle', t: 0, win: null, flash: 0, pull: 0, set: giftSet(-1) } }); chime(64, 0, .12); chime(71, .14, .1); }      // the cat one tile nearer the door, the slot machine in its old corner (MELO 2026-11-18)
+ whoSayT: 0, keepSayT: 0, boxSayT: 0, mySayT: 0, boxWait: false, cat: { x: .5, y: 2.5, tx: .5, ty: 2.5, sit: 6, t: 0, face: 1, meowT: 0 }, slot: { st: 'idle', t: 0, win: null, flash: 0, pull: 0, set: giftSet(-1) } }); chime(64, 0, .12); chime(71, .14, .1); }      // the cat one tile nearer the door, the slot machine in its old corner (MELO 2026-11-18)
 function leaveBar() { mode = 'world'; $('zoom').style.display = 'none'; player.x = BDOOR[0] + .5; player.y = BDOOR[1] + .5; player.path = []; player.enter = false; fade = 1; worldHint = 0; chime(74, 0, .14); chime(67, .12, .14); }
 // The gift machine (MELO 2026-11-19; was a slot machine, which an individual developer may not ship): a coin in, a turn of its knob —
 // one time in six a weapon or a charm; otherwise nothing comes out, and the chef says he missed (MELO 2026-11-19; the cat treat it gave before is gone).
@@ -959,6 +970,7 @@ function cafeTap(x, y) {
   for (const cp of bar.cups) if (hit('cup' + bar.cups.indexOf(cp))) { if (cp.full) { cp.full = false; chime(72, 0, .08); chime(67, .15, .06); barSip(); } else cp.wob = performance.now(); return; }      // a full cup is drunk; an empty one just rattles, silently      // drunk up from wherever you stand: an empty cup is left on the counter
   if (hit('top')) { bar.wobTop = performance.now(); return; }
   if ((BARHIT.shelf || []).some(h => Math.hypot(x - h[0], y - h[1]) < h[2])) { bar.wobShelf = performance.now(); return; }
+  if ((BARHIT.rack || []).some(h => Math.hypot(x - h[0], y - h[1]) < h[2])) { bar.wobRack = performance.now(); return; }      // the cups on the little rack rattle
   if (hit('keeper')) { const night = G.n > .5;      // the server says nothing: a tap brings a drink, unless you have one in front of you already
     if (!bar.cups.some(c => c.full)) { const cy = Math.max(clamp(Math.floor(bar.y), 0, 3), 1) + .5;      /* three places, one in the middle of each row's stretch of counter; the far row, the other customer's, is served at the next (a fourth place there was tried and dropped); the iced coffee to take away stands further in, behind the near one (MELO 2026-11-19) */
       bar.cups = bar.cups.filter(c => Math.abs(c.y - cy) > .3); bar.cups.push({ y: cy, night, col: [240, 196, 70], full: true, slide: 0, from: bar.keeperY || 2 }); if (bar.cups.length > 3) bar.cups.shift(); chime(76, .3, .1); } else bar.wobKeep = performance.now();      // a cup set down on the counter near you
@@ -967,6 +979,9 @@ function cafeTap(x, y) {
   { const q = BARHIT.counter; if (q) { let inside = false; for (let a = 0, b = q.length - 1; a < q.length; b = a++) if ((q[a][1] > y) !== (q[b][1] > y) && x < (q[b][0] - q[a][0]) * (y - q[a][1]) / (q[b][1] - q[a][1]) + q[a][0]) inside = !inside; if (inside) return; } }      // the counter itself: a tap on it does nothing
   const [gx, gy] = bv.inv(x, y), c = [Math.floor(gx), Math.floor(gy)]; if (!barBlocked(c[0], c[1])) barGo(c, null);
 }
+function emptyCup(c, s, night) {      // a cup left empty on the coffee house's counter: a glass by night, a coffee cup by day; c its foot on the screen
+  if (night) { poly([[c[0] - s * .07, c[1] - s * .22], [c[0] + s * .07, c[1] - s * .22], [c[0] + s * .05, c[1]], [c[0] - s * .05, c[1]]], [236, 240, 250], .55); return; }
+  ell(c[0], c[1] - s * .08, s * .09, s * .05, [250, 246, 240]); poly([[c[0] - s * .09, c[1] - s * .08], [c[0] + s * .09, c[1] - s * .08], [c[0] + s * .07, c[1] + s * .04], [c[0] - s * .07, c[1] + s * .04]], [250, 246, 240]); ell(c[0], c[1] - s * .08, s * .07, s * .035, [228, 220, 210]); }
 function drawBar(t) {
   const nn = clamp((G.n - .35) / .3), alpha = (a, f) => { if (a <= .01) return; ctx.save(); ctx.globalAlpha *= a; f(); ctx.restore(); };      // nn: how far evening has come; the morning things fade out as the evening things fade in
   TK = .3; TINT = [26, 22, 62]; SHADOW = [44, 32, 72]; skyNow(t, .2);      // a dark room by day as by night (MELO 2026-11-14; was lighter by day, .1)
@@ -999,7 +1014,8 @@ function drawBar(t) {
     { const q = P(3.33, .68, 1.3); BARHIT.top = [q[0], q[1] - s * .1, s * .3]; }      // the machine or the bottles, not the bare counter
     { const per = Math.floor(G.t / HALF); BARHIT.take = null; if (per % 2 === 0 && bar.taken !== per) { const q = P(3.48, 3.5, 1.08), r = s * .145, iy = q[1] - r * .7; glow(q[0], iy, s * .45, [255, 236, 170], .35 + .1 * Math.sin(t * 3)); drawItem0('coffee', q[0], iy, r); BARHIT.take = [q[0], iy, s * .5]; } }      // by day, an iced coffee to take away waits at the left end of the counter, straight in from the first cup's place, toward the back of the counter, so that row's drink still goes in the middle (MELO 2026-11-19)
     bar.cups.forEach((cp, n) => { if (cp.slide < 1) cp.slide = Math.min(1, cp.slide + 1 / 50); const u = ease(cp.slide), jw = .035 * clamp(1 - (performance.now() - (cp.wob || -1e9)) / 650) * Math.sin(performance.now() / 22 + n * 2), c = P(3.2 + .2 * (1 - u), lerp(cp.from, cp.y, u) + jw, 1.08);      // each cup you were given, where it was set down
-      if (cp.night) { poly([[c[0] - s * .07, c[1] - s * .22], [c[0] + s * .07, c[1] - s * .22], [c[0] + s * .05, c[1]], [c[0] - s * .05, c[1]]], [236, 240, 250], .55); if (cp.full) poly([[c[0] - s * .06, c[1] - s * .15], [c[0] + s * .06, c[1] - s * .15], [c[0] + s * .05, c[1] - s * .01], [c[0] - s * .05, c[1] - s * .01]], [240, 196, 70], .92); if (cp.full) for (const [dx, dy, g] of [[-.025, -.13, .3], [.022, -.105, -.4], [-.005, -.07, .1]]) { ctx.save(); ctx.translate(c[0] + dx * s, c[1] + dy * s); ctx.rotate(g); ctx.fillStyle = css([236, 246, 255], .75); rrect(-s * .022, -s * .022, s * .044, s * .044, s * .01); ctx.fill(); ctx.restore(); } }      // a golden drink over ice
+      if (!cp.full) emptyCup(c, s, cp.night);
+      else if (cp.night) { poly([[c[0] - s * .07, c[1] - s * .22], [c[0] + s * .07, c[1] - s * .22], [c[0] + s * .05, c[1]], [c[0] - s * .05, c[1]]], [236, 240, 250], .55); if (cp.full) poly([[c[0] - s * .06, c[1] - s * .15], [c[0] + s * .06, c[1] - s * .15], [c[0] + s * .05, c[1] - s * .01], [c[0] - s * .05, c[1] - s * .01]], [240, 196, 70], .92); if (cp.full) for (const [dx, dy, g] of [[-.025, -.13, .3], [.022, -.105, -.4], [-.005, -.07, .1]]) { ctx.save(); ctx.translate(c[0] + dx * s, c[1] + dy * s); ctx.rotate(g); ctx.fillStyle = css([236, 246, 255], .75); rrect(-s * .022, -s * .022, s * .044, s * .044, s * .01); ctx.fill(); ctx.restore(); } }      // a golden drink over ice
       else { ell(c[0], c[1] - s * .08, s * .09, s * .05, [250, 246, 240]); poly([[c[0] - s * .09, c[1] - s * .08], [c[0] + s * .09, c[1] - s * .08], [c[0] + s * .07, c[1] + s * .04], [c[0] - s * .07, c[1] + s * .04]], [250, 246, 240]); ell(c[0], c[1] - s * .08, s * .07, s * .035, cp.full ? [120, 74, 50] : [228, 220, 210]);
         if (cp.full) for (let i = 0; i < 3; i++) { const ph = (t * .5 + i / 3 + n * .3) % 1, sx = c[0] + Math.sin(t * 1.6 + i * 2 + n) * s * .04, sy = c[1] - s * (.14 + .5 * ph); circ(sx, sy, s * (.025 + .05 * ph), [255, 250, 245], .45 * (1 - ph)); } }      // the coffee steams
       BARHIT['cup' + n] = [c[0], c[1] - s * .1, s * .32]; }); } });
@@ -1044,6 +1060,16 @@ function drawBar(t) {
   { const per = Math.floor(G.t / HALF), up = per % 2 === 0 && bar.taken !== per, jt = jig('wobTable', 0); { const tq = P(.5, .5, .5); BARHIT.table = [tq[0], tq[1], s * .5]; }      // a little round table by the door, bare: a tap just rocks it (the iced coffee to take away stands at the left end of the counter, below)
     objs.push({ k: 1.05, d: () => { footRound(v, .5, .5, 0, .16); v.disc(.5, .5, 0, .16, .04, [96, 66, 54]); v.box(.46 + jt, .46, .04, .08, .08, .62, [110, 76, 60]); v.disc(.5 + jt, .5, .66, .36, .06, [176, 124, 90]); drawShipBox(v, .5 + jt, .5, .72);      // the selling box on it again (MELO 2026-11-29)
     } }); }
+  BARHIT.rack = []; { const q = P(.3, 3.5, .65); BARHIT.rack.push([q[0], q[1], s * .5]); }      // the rack itself too, not just its cups
+  objs.push({ k: .3 + 3.5, d: () => {      // a little three-tier rack in the far-left corner, empty cups on every tier: coffee cups by day, glasses by night (MELO 2026-11-29)
+    const x0 = .08, x1 = .5, y0 = 3.12, y1 = 3.88, Ht = 1.3, bt = .035, WD = [150, 104, 72], WL = [176, 126, 88];
+    v.box(x0, y0, 0, x1 - x0, bt, Ht, WD);      // the far side board
+    v.box(x0, y0, 0, .02, y1 - y0, Ht, mix(WD, [40, 26, 20], .3));      // its back, against the wall
+    for (const [k, z] of [.03, .46, .89].entries()) { v.box(x0, y0 + bt, z, x1 - x0, y1 - y0 - 2 * bt, bt, WL);      // a tier
+      for (const y of [[], [3.42], [3.3, 3.54]][k]) {      /* the top tier two, the middle one, the bottom none (MELO 2026-11-29: the first tier is the top one) */ const c = P(x1 - .2, y + jig('wobRack', y * 9 + k * 2.3), z + bt); BARHIT.rack.push([c[0], c[1] - s * .1, s * .3]);      // each the empty cup left on the counter when a drink is finished (MELO 2026-11-29); tapped, they rattle, each out of step, as the wall shelf's do
+        alpha(1 - nn, () => emptyCup(c, s, false)); alpha(nn, () => emptyCup(c, s, true)); } }
+    v.box(x0, y0 + bt, Ht - bt, x1 - x0, y1 - y0 - 2 * bt, bt, WL);      // its top
+    v.box(x0, y1 - bt, 0, x1 - x0, bt, Ht, WD); } });      // the near side board
   // you
   if (storyHook) storyHook(v, objs, K, t, 'bar');      // the story's people, when the coffee house is the stage
   if (!storyHook) objs.push({ k: bar.x + bar.y, d: () => { const q = P(bar.x, bar.y), hop = bar.path.length ? Math.abs(Math.sin(t * 11)) * s * .08 : 0;
@@ -1608,10 +1634,7 @@ function drawStall(t) {
                [[1.3, .1, .22, [150, 96, 84], .1, [226, 196, 140]], [1.65, .15, .17, [236, 226, 206], 0, [206, 90, 80]], [2.0, .12, .2, [96, 150, 120], 0, [236, 226, 206]], [2.65, .09, .24, [200, 160, 110], .1, [120, 84, 70]], [3.0, .14, .15, [214, 96, 90], 0, [236, 226, 206]], [3.35, .1, .2, [226, 210, 180], .08, [150, 104, 84]], [3.65, .13, .16, [176, 200, 150], 0, [120, 84, 70]]]];      // jars and bottles on the two shelves; the left ends are behind the stove (MELO 2026-11-14)
     // no bottom board: under the top there is only the floor between the two end boards (MELO 2026-11-14)
     { const jk = clamp(1 - (performance.now() - (st.jarTopAt || -1e9)) / 650), x = .26, y = .32, k = 1.2, sway = .06 * jk * Math.sin(performance.now() / 30);      // a potted plant on the floor in the far corner, left of the window (MELO 2026-11-14); tapped, its leaves shake
-      footRound(v, x, y, 0, .15 * k); v.disc(x, y, 0, .15 * k, .18 * k, [196, 112, 82]); v.disc(x, y, .18 * k, .17 * k, .03 * k, [214, 128, 96]); v.disc(x, y, .21 * k, .13 * k, 0, [96, 66, 52]);      // a terracotta pot with a lip, and its soil
-      const c = P(x, y, .21 * k); ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(sway);
-      for (const [a, l, w, col] of [[-1.1, .42, .1, [74, 140, 86]], [-.5, .5, .11, [96, 168, 100]], [0, .55, .12, [84, 156, 92]], [.5, .48, .11, [110, 180, 110]], [1.05, .4, .1, [74, 140, 86]], [-.2, .36, .09, [126, 192, 118]], [.25, .38, .09, [100, 172, 104]]]) { ctx.save(); ctx.rotate(a * .55); ctx.fillStyle = css(col); ctx.beginPath(); ctx.ellipse(0, -l * k * s / 2, w * k * s, l * k * s / 2, 0, 0, TAU); ctx.fill(); ctx.restore(); }      // a fan of long leaves
-      ctx.restore(); const q = P(x, y, .6); HIT.jartop0 = [q[0], q[1], s * .45]; }
+      fanPlant(v, x, y, k, sway); const q = P(x, y, .6); HIT.jartop0 = [q[0], q[1], s * .45]; }
     { const c = WOODS[1].body, sc = WOODS[1].seam, n = 10; ctx.save(); ctx.beginPath(); ctx.rect(-1e4, -1e4, P(WINR, 0, 0)[0] - .5 + 1e4, 3e4); ctx.clip(); sideBox(.5, 0, 0, BRDR - .5, 0, SILL, c);      // cut off at the window's right side, as the board above it is by the wall there: one straight line where both meet the wall (MELO 2026-11-18)
       for (let i = 1; i < n; i++) { const x = .5 + (BRDR - .5) * i / n; poly([P(x - .007, 0, 0), P(x + .007, 0, 0), P(x + .007, 0, SILL), P(x - .007, 0, SILL)], tint(mix(sc, [22, 22, 60], .1))); } board(-.001, 0); ctx.restore(); }      // and the board's front edge laid again over the wall's, so its left end meets the jamb and the wainscot in one line (MELO 2026-11-18)      // under the board, a wooden wainscot of upright boards (MELO 2026-11-14)
     v.cy += CTD * s;      // everything on the counter, with its taps and rings, placed for a top at 1.0 and lowered with it
@@ -3381,12 +3404,7 @@ function drawChurch(t, dt) {
   if (c.chest) { const ch = c.chest; objs.push({ k: ch.x + ch.y + .2, d: () => {      // the chest: wood and gold; opened, its lid stands up over the dark hollow
     const a = 1, W0 = [176, 120, 84], W1 = [150, 98, 72], q = P(ch.x, ch.y); whole(ease(ch.a), () => {
     if (!ch.open) glow(q[0], q[1] - s * .3, s * (1.3 + .15 * Math.sin(t * 4)), [255, 236, 170], .6);
-    footSq(v, ch.x, ch.y, 0, .3, .42, .22 * a); v.box(ch.x - .3, ch.y - .42, 0, .6, .84, .36, W0, a);      // the gold strap is thin plates laid on the outside (front, and over the top), so nothing of it shows through the wood
-    if (ch.open) { const z = .36, i = .05, x0 = ch.x - .3 + i, x1 = ch.x + .3 - i, y0 = ch.y - .42 + i, y1 = ch.y + .42 - i;
-      v.box(ch.x + .3, ch.y - .06, 0, .015, .12, .36, GOLD, a);
-      poly([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], [74, 48, 40], a);      // the hollow inside, dark
-      v.box(ch.x - .34, ch.y - .42, .36, .1, .84, .5, W1, a); }      // the lid stands up at the back, its plain inside facing you
-    else { v.box(ch.x - .3, ch.y - .42, .36, .6, .84, .2, W1, a); v.box(ch.x + .3, ch.y - .06, 0, .015, .12, .56, GOLD, a); v.box(ch.x - .3, ch.y - .06, .56, .615, .12, .012, GOLD, a); const lk = P(ch.x + .315, ch.y, .36); circ(lk[0], lk[1], s * .06, [255, 240, 190]); }
+    footSq(v, ch.x, ch.y, 0, .3, .42, .22 * a); chestBody(v, ch.x, ch.y, .3, .42, .46, .1, ch.open ? 1 : 0, a);      // the same chest as the ramen shop's, its lid opening only 30° (MELO 2026-11-29)
     }); ch.at = [q[0], q[1]];
     if (!ch.open && ch.a >= 1) { const y = q[1] - K * 1.25 - Math.abs(Math.sin(t * 3)) * s * .12, r = s * .11; glow(q[0], y, r * 4, [255, 236, 170], .7); poly([[q[0], y - r * 1.3], [q[0] + r, y], [q[0], y + r * 1.3], [q[0] - r, y]], [255, 236, 170]); } } }); }
   for (const e of c.foes) { if (!seen(e.x)) continue; objs.push({ k: e.x + e.y, d: () => {
