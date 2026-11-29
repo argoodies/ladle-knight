@@ -3186,6 +3186,7 @@ function churchTalk(n) { const c = church, last = c.tier >= TIERS; if (c.say && 
 function churchOpen() {      // the chest before the cross: one thing you do not have yet, picked at random
   const c = church, ch = c.chest; if (!ch || ch.open || ch.a < 1) return; ch.open = true;
   if (!roomFor([ch.id])) { const p = groundNear('church', ch.x, ch.y, 0, .9); groundPut('church', ch.id, p[0], p[1], .25); noise(.2, .3, 400, 1200); chime(72, 0, .12); return churchGift(ch.id, true); }      // no room in the backpack or on the chef: it falls out beside the chest (MELO 2026-11-28)
+  if (ch.id === 'coin') { noise(.2, .3, 400, 1200); chime(72, 0, .12); const a = ch.at ? [ch.at[0], ch.at[1] - (chv.s || 30) * .8] : heroPt(); coinRain(ch.n || 8, a, () => churchGift('coin')); return; }      // a chest of coins: they stream out of it onto the chef, as coins picked up do (MELO 2026-11-29)
   c.fly = { id: ch.id, n: ch, t: 0 }; noise(.2, .3, 400, 1200); chime(72, 0, .12); chime(79, .1, .12);
 }
 function bagGlow() {      // a new thing in the backpack: its button glows as the chef says he has it (MELO 2026-11-17); if the button is hidden, there is no glow
@@ -3193,7 +3194,7 @@ function bagGlow() {      // a new thing in the backpack: its button glows as th
 }
 $('bag').addEventListener('animationend', e => { if (e.animationName === 'baggain') e.currentTarget.classList.remove('gain'); });
 function churchGift(id, fell) {      // out of the chest and into the backpack; it goes straight on only if nothing is in that place. fell: there was no room, it lies beside the chest
-  if (id === 'coin') { const n = (church.chest && church.chest.n) || 8; save.coins = Math.min(COINMAX, (save.coins || 0) + n); coinShown = save.coins; churchBanner(S().gotCoins(n), 3); }      // a chest of coins: 8 to 12 of them, straight to the chef
+  if (id === 'coin') churchBanner(S().gotCoins((church.chest && church.chest.n) || 8), 3);      // a chest of coins: already counted as they streamed onto the chef; he says how many
   else if (fell) churchBanner(S().bagFull, 3); else if (give(id)) churchBanner(S().got(S().items[id][0]), 3); else { const ch = church.chest || church.p, p = groundNear('church', ch.x, ch.y, 0, .9); groundPut('church', id, p[0], p[1]); churchBanner(S().bagFull, 3); } saveNow(); if (have(id)) bagGlow(); [74, 78, 81, 86].forEach((m, i) => chime(m, .12 * i, .14));
   if (church.tier < TIERS) { church.restT = 2.4; return; }      /* between rounds nobody comes (MELO 2026-11-24): the chef says what he got, then the torch goes out and the church goes dark; no steps out until the run is over */
   if (!church.npcs.length) { const my = CW / 2, ch = church.chest, [x, y] = clearOfBody([[2.6, my - 1.9], [2.6, my + 1.9], [4.4, my - 2.3], [4.4, my + 2.3], [2.6, my], [5.4, my - 2.6], [5.4, my + 2.6]], 'girl', ch && [ch.x, ch.y]); church.npcs.push({ who: 'flower', x, y, a: 0, mark: true }); }      // she keeps clear of the fallen whirlwind and of the chest
