@@ -2489,6 +2489,10 @@ function storeSlabs(b = 's') {      // the chest's sixteen places: save.store[id
 }
 function storeMove(d, to) {      // into the chest, out of it (one at a time), or from one of its places to another (the whole stack)
   const b = (isStore(d.from) ? d.from : to)[0], B = BOXES[b], storeN = id => (save[B.st] || {})[id] || 0, id = d.id, ST = save[B.st] = save[B.st] || {}, SP = save[B.pos] = save[B.pos] || {}, sl = storeSlabs(b), no = () => chime(57, 0, .08, .6), P0 = save.bagPos = save.bagPos || {};
+  if (id === 'coin' && !(isStore(d.from) && isStore(to))) {      // coins go as one heap, all of them at once, in and out of the chest and the selling box (MELO 2026-11-29)
+    if (isStore(d.from) && typeof to === 'number') { const n = storeN(id), m = Math.min(n, COINMAX - (save.coins || 0)); if (m <= 0) return no(); save.coins = (save.coins || 0) + m; coinShown = save.coins; if (n - m > 0) ST.coin = n - m; else { delete ST.coin; delete SP.coin; } if (P0.coin == null && !bagSlabs()[to]) P0.coin = to; saveNow(); knock(); return; }
+    if (typeof d.from === 'number' && isStore(to)) { const n = save.coins || 0, j = +to.slice(1); if (n <= 0) return no(); if (!ST.coin) { if (sl.indexOf(null) < 0) { toastSay(S().storeFull); return no(); } SP.coin = sl[j] ? sl.indexOf(null) : j; } ST.coin = (ST.coin || 0) + n; save.coins = 0; coinShown = 0; delete P0.coin; if (bag.sel === 'coin') bag.sel = bag.selAt = null; saveNow(); knock(); return; }
+    return no(); }
   if (isStore(d.from)) { const k = +d.from.slice(1), n = storeN(id); if (!n) return no();
     if (isStore(to)) { const j = +to.slice(1); if (to[0] === b && j !== k) { const o = sl[j]; SP[id] = j; if (o) SP[o] = k; saveNow(); knock(); } return; }
     if (WEAR.includes(to)) {      // straight onto the chef or into a drink's place: one of it comes out; whatever was worn there goes into the chest, into this place if it is left empty (MELO 2026-11-29)
@@ -2635,7 +2639,7 @@ function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6
     spots.push([cx, cy, place]);
     glassWell(cx, cy, c, c, sel || over);
     if (id) hits.push([cx - c / 2, cy - c / 2, id, place, c]);
-    const left = typeof place === 'number' ? rest(id) - (held ? 1 : 0) : isStore(place) ? storeN(id, place[0]) - (held ? 1 : 0) : 0;      // one in the hand: the rest of its stack stays where it was
+    const left = held && id === 'coin' ? 0 : typeof place === 'number' ? rest(id) - (held ? 1 : 0) : isStore(place) ? storeN(id, place[0]) - (held ? 1 : 0) : 0;      /* coins lift out as one heap: the place is left empty (MELO 2026-11-29) */      // one in the hand: the rest of its stack stays where it was
     if (id && (!held || left > 0)) { const yy = cy - Math.sin(t * 2 + cx * .05) * 1.2; drawItem(id, cx, yy, c * .3);      /* no coloured edge for a blue, gold or green piece: it read as picked (MELO 2026-11-29) */
       const n = left; if (n > 1) { const tw = n > 99 ? 8 : n > 9 ? 4 : 0, qx = cx + c / 2 - 8.5 - tw / 2, qy = cy + c / 2 - 8.5; ctx.fillStyle = css(bagLook().badge); rrect(qx - 5.5 - tw / 2, qy - 5.5, 11 + tw, 11, 5.5);      /* smaller with the smaller places (MELO 2026-11-29) */      /* wholly inside its tile, 3px in from its edges, so the padding round the tile stays even (MELO 2026-11-19) */ ctx.fill(); ctx.font = `500 7.5px ${THINF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = css(bagLook().badgeInk); { ctx.textBaseline = 'alphabetic'; const m = ctx.measureText(String(n)); ctx.fillText(String(n), qx + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, qy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } } } };      // a stack shows how many lie there      // the count: smaller (MELO 2026-11-18), a little wider for two figures
   if (bag.forge) drawForgeBubble(t, pad, c, p, dg); else bag.fbox = null;
@@ -2705,7 +2709,7 @@ function pickOk(pk, place) {      // could the picked thing go there?
   const id = pk.id, k = ITEMS[id]; if (place === pk.from) return false;
   if (place === 'fz') return fzOk({ id, from: pk.from, moved: true }) && !save.forge;
   if (typeof place === 'number') return true;
-  if (isStore(place)) return id !== 'coin' && !(isStore(pk.from) && pk.from[0] !== place[0]);
+  if (isStore(place)) return !(isStore(pk.from) && pk.from[0] !== place[0]);      // coins too (MELO 2026-11-29)
   if (WEAR.includes(place)) return slotKind(place) === k;
   return false; }
 const pickSpot = place => { if (/^f\d$/.test(place)) { const r = (alc.fslotR || [])[+place.slice(1)]; return r && [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; } const s = (bag.spots || []).find(s => s[2] === place) || (h => h && [h[0] + (h[4] || 26) / 2, h[1] + (h[4] || 26) / 2])((bag.hits || []).find(h => h[3] === place)); return s && [s[0], s[1]]; };
@@ -2718,7 +2722,8 @@ function drawPick() {      // the thing picked by a tap: held up, big, over its 
   if (mode === 'alch' && bag.forge && alc.fslotR && pickOk(pk, 'fz')) for (const r of alc.fslotR) { const cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2; ctx.save(); rrect(cx - 15, cy - 15, 30, 30, 7); ctx.strokeStyle = css([255, 226, 150], .45 + .4 * pl); ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore(); }
   const u = ease(clamp((last - pk.t) / 180)), x = from[0], y = from[1] - 15 * u - Math.sin(last / 260) * 2 * u, r = c * .3 * (1 + .25 * u);
   ctx.save(); ctx.beginPath(); ctx.ellipse(x, from[1] + c * .26, c * .27 * (1 - .3 * u), c * .09 * (1 - .3 * u), 0, 0, TAU); ctx.fillStyle = css([0, 0, 0], .2 * u); ctx.fill(); ctx.restore();
-  glow(x, y, r * 2.2, [255, 236, 190], .45 * u); drawItem(pk.id, x, y, r); }      /* it lifts a little up out of its own place, a quarter bigger, bobbing over its shadow: you still see where it came from, it stays by the thumb, and the lit places say where it can go (MELO 2026-11-29: was flown to the top of the screen) */
+  glow(x, y, r * 2.2, [255, 236, 190], .45 * u); drawItem(pk.id, x, y, r);
+  if (pk.id === 'coin') { const n = isStore(pk.from) ? storeN('coin', pk.from[0]) : save.coins || 0; if (n > 1) { const s = String(n), tw = n > 99 ? 8 : n > 9 ? 4 : 0, qx = x + r * .9, qy = y + r * .8; ctx.fillStyle = css(bagLook().badge); rrect(qx - 5.5 - tw / 2, qy - 5.5, 11 + tw, 11, 5.5); ctx.fill(); ctx.font = `500 7.5px ${THINF}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = css(bagLook().badgeInk); ctx.fillText(s, qx, qy + .5); } } }      // the whole heap held up, its count with it (MELO 2026-11-29)      /* it lifts a little up out of its own place, a quarter bigger, bobbing over its shadow: you still see where it came from, it stays by the thumb, and the lit places say where it can go (MELO 2026-11-29: was flown to the top of the screen) */
 const dragU = d => ease(clamp((last - (d.mt || (d.mt = last))) / 140)), dragPt = d => { const u = dragU(d); return [d.x, d.y - 38 * u - 26 * .3 * (1 - u)]; };      // the thing in the hand: how far it has grown (0..1), and where it is drawn
 function bagOver(x, y) { let best = null, bd = 46; for (const [sx, sy, place] of bag.spots || []) { const d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = place; } } return best; }
 const DRAG = false;      // no dragging (MELO 2026-11-29): a tap picks a thing up, a tap on a lit place puts it there
