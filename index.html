@@ -2597,8 +2597,7 @@ function capsule(x, y, w, h, rr, main) {      // the tray the backpack's things 
 }
 function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6, false);      // the backpack open: the fight's top bar shows too, hearts with the drink on the left and the charm on the right (MELO 2026-11-21)
       // the backpack (MELO 2026-11-18): no page of its own, a wide bubble dropping from its button; what you wear on the left (weapon, charm, drink, top to bottom), what you carry on the right. Things are moved by dragging, a tap only shows what a thing is; in the coffee house a thing dragged onto the shipping box is sold
-  if (mode === 'bar') bag.sell = true;      // in the coffee house again (MELO 2026-11-29; was the ramen shop)
-  if (mode === 'stall') bag.store = true;      // in the ramen shop the backpack always opens with the chest's panel (MELO 2026-11-29) there is only the one backpack: the selling one, its box open beside it (MELO 2026-11-18)
+      // the backpack button opens the backpack alone: the selling box, the chest and the furnace open only from themselves (MELO 2026-11-29) there is only the one backpack: the selling one, its box open beside it (MELO 2026-11-18)
   if (!bag.shown) { const c = BAGAT === 'chef' && bag.chefAt, w = bag.wait || (bag.wait = { t: last, ch: null }), still = !c || (w.ch && Math.hypot(c[0] - w.ch[0], c[1] - w.ch[1]) < .5); w.ch = c ? [c[0], c[1]] : null;
     if (!still && last - w.t < 800) { bag.hits = []; bag.spots = []; bag.box = null; bag.gearAt = {}; bag.tagAt = null; return; } }      /* opened as the chef walks: nothing comes up until he has quite stopped (the step he was on, finished), then the backpack and what he wears open once, where he stands (MELO 2026-11-23: it shook as he settled) */
   const opened = !bag.shown; bag.shown = true;      /* just opened: it was closed when last drawn. Not a gap in time: one slow frame on a phone (the first opening measures the icons) made it open twice (MELO 2026-11-23) */
@@ -2687,6 +2686,8 @@ function bagTap(x, y) {      // finger down: pick a thing up, or (off the bubble
   const B = bag.box, cell = bag.cell || 56, h = bag.hits.find(h => { const z = h[4] || cell; return x > h[0] && x < h[0] + z && y > h[1] && y < h[1] + z; });
   if (h) { bag.drag = { id: h[2], from: h[3], x, y, x0: x, y0: y, moved: false, over: null, unpick }; return; }
   const tg = bag.tagAt; if (tg && Math.hypot(x - tg[0], y - tg[1]) < tg[2]) { if (bag.tagFlip == null || last - bag.tagFlip > 1000) { bag.tagFlip = last; chime(81, 0, .05, .5); chime(86, .12, .05, .4); } return; }      // the tag on the backpack: a tap spins it
+  { const h = SHIPHIT; if ((mode === 'bar' || mode === 'stall') && !bag.sell && !bag.store && h && Math.abs(x - h[0]) < h[2] * 1.1 && y > h[1] - h[2] * 1.4 && y < h[1] + h[3]) { if (mode === 'bar') bag.sell = true; else bag.store = true; bag.lay = null; chime(64, 0, .1); chime(71, .1, .1); return; } }      // the backpack open by itself: a tap on the box or chest opens its panel beside it
+  { const F = AHIT.furnace; if (mode === 'alch' && !bag.forge && !save.forge && F && Math.hypot(x - F[0], y - F[1]) < F[2]) { bag.forge = true; bag.lay = null; chime(74, 0, .12, .8); noise(.3, .15, 200, 800); return; } }      // … or on the furnace, its bubble
   if (!inPanels(x, y) && groundTap(x, y)) return;      // a thing on the floor, picked up with the backpack still open (MELO 2026-11-29)
   const inR = r => r && x > r[0] && x < r[2] && y > r[1] && y < r[3];
   if ((bag.gearRects || []).some(inR) || Object.values(bag.drinkAt || {}).some(d => d && Math.hypot(x - d[0], y - d[1]) < 20) || (mode === 'alch' && inR(alc.fbRect)) || ((bag.sell || bag.store) && inR(bag.svR))) return;      // an empty place on the chef, a drink's well or the furnace's bubble: nothing there to pick up, and the backpack stays open (MELO 2026-11-29)
@@ -3803,7 +3804,7 @@ cv.addEventListener('pointerdown', e => { if ($('langMenu').classList.contains('
 $('leave').addEventListener('click', () => mode === 'stall' ? leaveStall() : leaveTower());
 $('enter').addEventListener('click', () => { if (nearDoor) goDoor(nearDoor); });
 $('bag').addEventListener('click', () => { $('bag').classList.remove('gain'); { const sk = document.getElementById('skt'); if (sk) sk.remove(); }      // one panel at a time      // the glow was there to be tapped: once it is, the button is as it always is (MELO 2026-11-17)
-  bag.open = !bag.open; bag.sell = bag.store = false; bag.sel = bag.selAt = null; bag.pick = null; if (bag.open) bagStop(); if (bag.open && mode === 'alch' && !save.forge) bag.forge = true;       /* anywhere in the room (MELO 2026-11-27): the backpack, the furnace and its bubble all open together, as the coffee house box does */      /* opened beside the furnace: things can be dropped into it */ chime(bag.open ? 74 : 62, 0, .12, .8); });
+  bag.open = !bag.open; bag.sell = bag.store = false; bag.sel = bag.selAt = null; bag.pick = null; bag.forge = false; if (bag.open) bagStop();      /* the backpack alone, not the furnace with it (MELO 2026-11-29) */      /* opened beside the furnace: things can be dropped into it */ chime(bag.open ? 74 : 62, 0, .12, .8); });
 $('bclose').addEventListener('click', () => { bag.open = false; bag.drag = null; chime(62, 0, .1, .8); });
 cv.addEventListener('pointermove', e => { if (bag.open) bagMove(e.clientX, e.clientY); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(ev, () => { if (bag.open) bagUp(); });
