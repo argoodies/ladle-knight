@@ -2366,7 +2366,7 @@ const ORES = ['stone'], MATW = { stone: 30, topaz: 8, sapph: 6, ruby: 6, diam: 3
   MATC = { stone: [150, 144, 136], topaz: [252, 192, 56], sapph: [56, 108, 236], ruby: [230, 36, 70], diam: [226, 246, 255] },
   MATP = { stone: 1, topaz: 3, sapph: 4, ruby: 4, diam: 6 },      // what each sells for in the coffee house
   BASIC = Object.keys(WPN), CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift'],
-  lootPick = () => pick(CHARMS.concat(BASIC, Object.keys(MATFX))), chestPick = lootPick,      // the chest and the vortex demon (MELO 2026-11-28): any charm, weapon or ore, all plain (white), all as likely; no flowers
+  lootPick = () => pick(pick([BASIC, CHARMS, Object.keys(MATFX)])), chestPick = lootPick,      // the chest and the vortex demon: a weapon, a charm or an ore shard, a third each, then any of that kind alike (MELO 2026-11-29; all plain (white), no flowers)
   FORGE = [];      // no recipes: the furnace takes what you put in (MELO 2026-11-27)
 for (const m in MATC) ITEMS0[m + '1'] = ITEMS0[m + '2'] = 'mat';
 function matPick() { let r = Math.random() * Object.values(MATW).reduce((a, b) => a + b, 0); for (const k in MATW) { r -= MATW[k]; if (r < 0) return k; } return 'stone'; }
