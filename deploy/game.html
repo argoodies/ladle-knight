@@ -2556,6 +2556,7 @@ function drawForgeBubble(t, pad, c, p, dg) {      // over the furnace (MELO 2026
   const F = AHIT.furnace; alc.fbRect = alc.fslotR = null; if (!F) return; const L = S(), live = bag.open && bag.forge, FS = save.fslots = (save.fslots || []).filter(Boolean), s = F[2] / .85, busy = save.forge && !forgeReady(), n = busy ? 0 : FS.length;
   alc.fHot = 0;      // the furnace no longer lights up for a thing held over it: things go into its bubble's places (MELO 2026-11-28)
   if (live) bag.fbox = null; if (save.forge && !busy) return;      // ready: the piece shows over the furnace by itself
+  if (!live && !busy && !n) return;      // nothing in it and the backpack shut: no bubble at all (MELO 2026-11-29)
   const fs = clamp(s * .3, 12.5, 15), SL = 26, GP = 6, ic = SL + GP; ctx.font = FONT(fs, true); const cw = busy ? ctx.measureText(L.forging).width + 22 : (live ? 4 : Math.max(1, n)) * SL + ((live ? 4 : Math.max(1, n)) - 1) * GP + 16, bh = busy ? fs * 1.38 + 12 : SL + 14;      // not yet lit: always four little square places, the size of the drink wells (MELO 2026-11-28)
   const bx = Math.round(clamp(F[0] - cw / 2, 8, W - cw - 8)), by = Math.round(Math.max(12, F[1] - s * 1.0 - 8 - bh)); alc.fbRect = [bx, by, bx + cw, by + bh + 8];
   const tx = clamp(F[0], bx + 19, bx + cw - 19); glassBubble(bx, by, cw, bh, 12, tx);      // dark frosted glass like the backpack, its tail too, pointing down at the furnace
