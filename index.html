@@ -2461,13 +2461,27 @@ function storeMove(d, to) {      // into the chest, out of it, or from one of it
   const id = d.id, ST = save.store = save.store || {}, SP = save.storePos = save.storePos || {}, sl = storeSlabs(), no = () => chime(57, 0, .08, .6), P0 = save.bagPos = save.bagPos || {};
   if (isStore(d.from)) { const k = +d.from.slice(1), n = storeN(id); if (!n) return no();
     if (isStore(to)) { const j = +to.slice(1); if (j !== k) { const o = sl[j]; SP[id] = j; if (o) SP[o] = k; saveNow(); knock(); } return; }
+    if (WEAR.includes(to)) {      // straight onto the chef or into a drink's place: one of it comes out; whatever was worn there goes into the chest, into this place if it is left empty (MELO 2026-11-29)
+      if (slotKind(to) !== ITEMS[id]) return no(); if (otherWorn(to, id)) { toastSay(S().oneEach); return no(); }
+      const prev = have(save.equip[to]) ? save.equip[to] : null; if (prev === id) return no();
+      if (prev && !ST[prev] && n > 1 && sl.indexOf(null) < 0) { toastSay(S().storeFull); return no(); }
+      ST[id] = n - 1; save.cards[id] = cardN(id) + 1; save[id] = true; save.equip[to] = id;
+      if (prev) { save.cards[prev] = cardN(prev) - 1; ST[prev] = (ST[prev] || 0) + 1; if (SP[prev] == null) SP[prev] = n <= 1 ? k : sl.indexOf(null); if (n <= 1) delete SP[id]; if (rest(prev) <= 0 && P0[prev] != null && !have(prev)) delete P0[prev]; }
+      else if (n <= 1) delete SP[id];
+      if (!(ST[id] > 0)) delete ST[id]; saveNow(); knock(); wornNow(to, id); return; }
     if (typeof to === 'number') { if (rest(id) <= 0 && BAGN - looseN() < 1) { toastSay(S().bagFull); return no(); }
       const slabs = bagSlabs(); save.cards[id] = cardN(id) + n; save[id] = true; delete ST[id]; delete SP[id]; if (P0[id] == null && !slabs[to]) P0[id] = to; saveNow(); knock(); return; }
     return no(); }
   if (!isStore(to) || id === 'coin') return no();
   const n = typeof d.from === 'number' ? rest(id) : WEAR.includes(d.from) && save.equip[d.from] === id ? 1 : 0; if (n <= 0) return no();
   if (!ST[id] && sl.indexOf(null) < 0) { toastSay(S().storeFull); return no(); }
-  const j = +to.slice(1); save.cards[id] = cardN(id) - n; if (WEAR.includes(d.from)) save.equip[d.from] = null; ST[id] = (ST[id] || 0) + n; if (SP[id] == null) SP[id] = !sl[j] ? j : sl.indexOf(null);
+  const j = +to.slice(1), o = sl[j];
+  if (WEAR.includes(d.from) && o && o !== id && ITEMS[o] === slotKind(d.from) && !otherWorn(d.from, o)) {      // from the chef onto something that could be worn there: the two change places
+    const m = storeN(o); if (!ST[id] && m > 1 && sl.indexOf(null) < 0) { toastSay(S().storeFull); return no(); }
+    save.cards[id] = cardN(id) - 1; ST[id] = (ST[id] || 0) + 1; save.cards[o] = cardN(o) + 1; save[o] = true; save.equip[d.from] = o;
+    if (m <= 1) { delete ST[o]; delete SP[o]; if (SP[id] == null) SP[id] = j; } else { ST[o] = m - 1; if (SP[id] == null) SP[id] = sl.indexOf(null); }
+    if (rest(id) <= 0) delete P0[id]; saveNow(); knock(); wornNow(d.from, o); return; }
+  save.cards[id] = cardN(id) - n; if (WEAR.includes(d.from)) save.equip[d.from] = null; ST[id] = (ST[id] || 0) + n; if (SP[id] == null) SP[id] = !sl[j] ? j : sl.indexOf(null);
   if (rest(id) <= 0) delete P0[id]; if (!have(id)) { save[id] = false; if (bag.sel === id) bag.sel = bag.selAt = null; }
   saveNow(); knock(); }
 function bagSlabs() {
@@ -2541,7 +2555,8 @@ function capsule(x, y, w, h, rr, main) {      // the tray the backpack's things 
 }
 function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6, false);      // the backpack open: the fight's top bar shows too, hearts with the drink on the left and the charm on the right (MELO 2026-11-21)
       // the backpack (MELO 2026-11-18): no page of its own, a wide bubble dropping from its button; what you wear on the left (weapon, charm, drink, top to bottom), what you carry on the right. Things are moved by dragging, a tap only shows what a thing is; in the coffee house a thing dragged onto the shipping box is sold
-  if (mode === 'bar') bag.sell = true;      // in the coffee house again (MELO 2026-11-29; was the ramen shop) there is only the one backpack: the selling one, its box open beside it (MELO 2026-11-18)
+  if (mode === 'bar') bag.sell = true;      // in the coffee house again (MELO 2026-11-29; was the ramen shop)
+  if (mode === 'stall') bag.store = true;      // in the ramen shop the backpack always opens with the chest's panel (MELO 2026-11-29) there is only the one backpack: the selling one, its box open beside it (MELO 2026-11-18)
   if (!bag.shown) { const c = BAGAT === 'chef' && bag.chefAt, w = bag.wait || (bag.wait = { t: last, ch: null }), still = !c || (w.ch && Math.hypot(c[0] - w.ch[0], c[1] - w.ch[1]) < .5); w.ch = c ? [c[0], c[1]] : null;
     if (!still && last - w.t < 800) { bag.hits = []; bag.spots = []; bag.box = null; bag.gearAt = {}; bag.tagAt = null; return; } }      /* opened as the chef walks: nothing comes up until he has quite stopped (the step he was on, finished), then the backpack and what he wears open once, where he stands (MELO 2026-11-23: it shook as he settled) */
   const opened = !bag.shown; bag.shown = true;      /* just opened: it was closed when last drawn. Not a gap in time: one slow frame on a phone (the first opening measures the icons) made it open twice (MELO 2026-11-23) */
@@ -2584,7 +2599,7 @@ function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6
   drawGear(t); const y0 = by + pad + c / 2, gx = bx + pad + c / 2;
   for (let n = 0; n < slabs.length; n++) well(gx + (n % 4) * p, y0 + Math.floor(n / 4) * p, slabs[n], n);      // what you carry
   if (stO) { const ss = storeSlabs(), keep = Object.assign({}, BAGL); Object.assign(BAGL, WOODL); try { capsule(px, by, BW, SHt, c * WELLR + pad * .7);      // the chest's panel in wood, not the backpack's plum (MELO 2026-11-29)
-      ctx.save(); ctx.beginPath(); bagPath(ctx, px, by, BW, SHt, c * WELLR + pad * .7, c * WELLR + pad * .7); ctx.clip(); ctx.fillStyle = css([150, 104, 70], .55); ctx.fill(); for (let k = 1; k < 4; k++) { const yy = by + pad - 3 + k * p; ctx.fillStyle = css([60, 36, 22], .35); ctx.fillRect(px, yy, BW, 1); } ctx.restore();      // its boards: a warm wood over the blur, the seams between the rows
+      ctx.save(); ctx.beginPath(); bagPath(ctx, px, by, BW, SHt, c * WELLR + pad * .7, c * WELLR + pad * .7); ctx.clip(); for (let k = 1; k < 4; k++) { const yy = by + pad - 3 + k * p; ctx.fillStyle = css([60, 36, 22], .25); ctx.fillRect(px, yy, BW, 1); } ctx.restore();      // frosted glass as the backpack's, only tinted wood (MELO 2026-11-29); faint seams between the rows
       for (let n = 0; n < STOREN; n++) well(px + pad + c / 2 + (n % 4) * p, y0 + Math.floor(n / 4) * p, ss[n], 's' + n); } finally { Object.assign(BAGL, keep); } }      // what is kept in the chest
   for (const k in bag.drinkAt || {}) { const [dx, dy] = bag.drinkAt[k], id = have(save.equip[k]) ? save.equip[k] : null; spots.push([dx, dy, k]); if (id) hits.push([dx - 19, dy - 19, id, k, 38]); }      // the two drink wells by the hearts (MELO 2026-11-28)
   for (const k in bag.gearAt || {}) { const [gx2, gy2, r] = bag.gearAt[k], id = have(save.equip[k]) ? save.equip[k] : null; spots.push([gx2, gy2, k]); if (id) hits.push([gx2 - gc / 2, gy2 - gc / 2, id, k, gc]); }      // the places on the chef: drop a thing there to put it on, drag it off to take it off
