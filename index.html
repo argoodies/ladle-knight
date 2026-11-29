@@ -2254,7 +2254,7 @@ function drawHud(hp, max = 6, live = true) {      // live: in a fight (the drink
 let hudWellY = {}, hudDrink = [], hudDrinkWob = -1e9, hudDrinkWobK = null, hudDrinkT = -1;
 function hudTap(x, y) { if (last - hudDrinkT > 120) return false; const h = hudDrink.find(h => Math.hypot(x - h[0], y - h[1]) < 22); if (!h) return false; playDrink(h[2], h); return true; }      // a drink by the hearts tapped, anywhere the hearts show
 const hpNow = () => mode === 'church' ? church.hp : clamp(save.hp ?? 6, 1, 6);      // the hearts last from scene to scene (MELO 2026-11-28): a fall leaves one; a drink in the coffee house gives one back
-function barSip() { const h = clamp(save.hp ?? 6, 1, 6); if (h < 6) { save.hp = h + 1; saveNow(); chime(76, .2, .1); chime(83, .32, .1); } }      // where the card sits on the fight's top bar, so a tap can play it
+function barSip() { if (healUp(6, 1)) { chime(76, .2, .1); chime(83, .32, .1); } }      // a free drink in the coffee house: one heart, reddening in as a bought drink's do (MELO 2026-11-29)      // where the card sits on the fight's top bar, so a tap can play it
 function gemPassive(e) {      // the forged blades, on a parry: the ruby may set the foe alight, the sapphire chill it slow (MELO 2026-11-27)
   const w = wpn(), c = church; if (e.hp <= 0 || e.inv) return;
   if (Math.random() < stat('freeze') / 100) { e.frz = 3; c.fx.push({ k: 'frost', x: e.x, y: e.y, t: 0, T: .6 }); sfx(1760, .4, .08, 'sine'); sfx(2640, .5, .05, 'sine', .05); }
@@ -2923,7 +2923,7 @@ function churchIgnite() {      // the torch is lit: the fight is on. Round 1 ope
 }
 function churchRest() {      // the gift is taken (MELO 2026-11-24; it was the visitor's thanks): the good soul and the chest are gone, you are whole again, the floor is clean, and the lights and the torch go out
   const c = church; for (const n of c.npcs.concat(c.chest || [])) c.fx.push({ k: 'poof', x: n.x, y: n.y, t: 0, T: .55, c: [255, 244, 214] });
-  Object.assign(c, { freeze: 0, bonus: false, npcs: [], chest: null, fly: null, say: null, done: false, torchOn: false, hp: 6, stains: [], tier: Math.min(TIERS, c.tier + 1) }); churchBanner(S().lightTorch, 5); noise(.4, .25, 900, 200);
+  Object.assign(c, { freeze: 0, bonus: false, npcs: [], chest: null, fly: null, say: null, done: false, torchOn: false, stains: [], tier: Math.min(TIERS, c.tier + 1) }); churchBanner(S().lightTorch, 5); noise(.4, .25, 900, 200);
 }
 function leaveChurch() {      // back in the tower room (MELO 2026-11-27): by the circle beside the flower girl, or waking up there after a fall; the circle he opened fades
   saveNow();
@@ -3133,8 +3133,11 @@ function clearOfBody(spots, kind, also) {      // the first of these spots where
   const rect = (k, x, y) => k === 'chest' ? box([-.34, .34].flatMap(dx => [-.44, .44].flatMap(dy => [0, .9].map(z => sc(x + dx, y + dy, z))))) : (q => [q[0] - .35, q[1] - 1.15, q[0] + .4, q[1] + .12])(sc(x + .14, y + .14));
   const bodies = church.foes.filter(f => f.corpse).map(f => { const q = sc(f.x, f.y); return [q[0] - .4, q[1] - .5, q[0] + 2.05, q[1] + .2]; }).concat(CANDLES.map(([x, y]) => box([-.16, .16].flatMap(d => [sc(x + d, y + d), sc(x + d, y - d, 1.75), sc(x - d, y + d, 1.75)])))), hit = (r, o, m = .1) => r[0] < o[2] + m && o[0] < r[2] + m && r[1] < o[3] + m && o[1] < r[3] + m;
   return spots.find(([x, y]) => { const r = rect(kind, x, y); return !bodies.some(o => hit(r, o)) && !(also && hit(r, rect('chest', also[0], also[1]), -.1)); }) || spots[0]; }
+function healUp(to, n = to) {      // hearts won back, as a drink does it (MELO 2026-11-29): the new ones start as light and slowly redden
+  const c = church, inC = mode === 'church', hp = inC ? c.hp : clamp(save.hp ?? 6, 1, 6), h1 = Math.min(to, hp + n); if (hp <= 0 || h1 <= hp) return false;
+  c.healFrom = hp; if (inC) c.hp = h1; save.hp = Math.min(6, h1); saveNow(); c.heal = 0; c.healAt = null; return true; }
 function churchCleared() {      // the fight is over: the lights come up and a chest stands before the cross; one of the good folk, picked at random, takes shape once it has been opened
-  const c = church; if (c.done) return; if ((c.cleared || 0) < c.tier) { c.cleared = c.tier; c.clearT = T; }      // one more candlestick starts giving off bubbles; the last round won, they all go (MELO 2026-11-24)
+  const c = church; if (c.done) return; if (healUp(6)) { chime(76, .3, .12); chime(83, .42, .12); chime(88, .54, .12); }      // a round won: the hearts filled at once, not when the next round starts (MELO 2026-11-29) if ((c.cleared || 0) < c.tier) { c.cleared = c.tier; c.clearT = T; }      // one more candlestick starts giving off bubbles; the last round won, they all go (MELO 2026-11-24)
   if (c.tier === TIERS && !c.storyDone) { if (!c.story) { hushAll(); c.story = { i: -1, t: -5 };      // a moment to see it fall, then the dark
  c.fight = false; c.bannerT = 0; churchClear(); bell(98, .16); } return; }      // the last round won: the church goes dark, and the drawing whirlwind's story plays first
   c.done = true; c.fight = false; churchClear(); bell(196, .14); bell(293.7, .08);
