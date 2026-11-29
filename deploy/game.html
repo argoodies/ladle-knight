@@ -1054,19 +1054,9 @@ function drawBar(t) {
       circ(hx + f * k * .03, hy + k * .05, k * .025, pink);      // a tiny nose
       c.mouth = [hx + f * k * .06, hy + k * .13]; c.hold = [c.mouth[0] + f * k * .1, c.mouth[1]]; c.fishR = k * .26; if (E >= 0 && E < .7) drawFish(c.hold[0], c.hold[1], c.fishR);      /* held in its mouth, then gone in one gulp */
       BARHIT.cat = [q[0], q[1] - k * .4, s * .45]; c.at = [hx, hy]; } }); }
-  { const per = Math.floor(G.t / HALF), up = per % 2 === 0 && bar.taken !== per, jt = jig('wobTable', 0); const TY = 3.5; { const tq = P(.5, TY, .5); BARHIT.table = [tq[0], tq[1], s * .5]; }      /* the table and the rack changed corners (MELO 2026-11-29): the table, and the selling box on it, in the far-left corner */      // a little round table by the door, bare: a tap just rocks it (the iced coffee to take away stands at the left end of the counter, below)
-    objs.push({ k: .55 + TY, d: () => { footRound(v, .5, TY, 0, .16); v.disc(.5, TY, 0, .16, .04, [96, 66, 54]); v.box(.46 + jt, TY - .04, .04, .08, .08, .4, [110, 76, 60]); v.disc(.5 + jt, TY, .44, .36, .06, [176, 124, 90]); drawShipBox(v, .5 + jt, TY, .5, { rt: true });      /* a lower table (MELO 2026-11-29: was .72 high), so the box's bubble sits clear of the chef's words */      /* facing the way the door does, into the room (MELO 2026-11-29) */      // the selling box on it again (MELO 2026-11-29)
-    } }); }
-  const RY = .5; BARHIT.rack = []; { const q = P(.3, RY, .65); BARHIT.rack.push([q[0], q[1], s * .5]); }      // the rack itself too, not just its cups
-  objs.push({ k: .3 + RY, d: () => {      // a little three-tier rack in the corner by the door (MELO 2026-11-29: changed corners with the table), empty cups on every tier: coffee cups by day, glasses by night (MELO 2026-11-29)
-    const x0 = .08, x1 = .5, y0 = RY - .38, y1 = RY + .38, Ht = 1.3, bt = .035, WD = [150, 104, 72], WL = [176, 126, 88];
-    v.box(x0, y0, 0, x1 - x0, bt, Ht, WD);      // the far side board
-    v.box(x0, y0, 0, .02, y1 - y0, Ht, mix(WD, [40, 26, 20], .3));      // its back, against the wall
-    for (const [k, z] of [.03, .46, .89].entries()) { v.box(x0, y0 + bt, z, x1 - x0, y1 - y0 - 2 * bt, bt, WL);      // a tier
-      for (const y of [[], [RY - .08], [RY - .2, RY + .04]][k]) {      /* the top tier two, the middle one, the bottom none (MELO 2026-11-29: the first tier is the top one) */ const c = P(x1 - .2, y + jig('wobRack', y * 9 + k * 2.3), z + bt); BARHIT.rack.push([c[0], c[1] - s * .1, s * .3]);      // each the empty cup left on the counter when a drink is finished (MELO 2026-11-29); tapped, they rattle, each out of step, as the wall shelf's do
-        alpha(1 - nn, () => emptyCup(c, s, false)); alpha(nn, () => emptyCup(c, s, true)); } }
-    v.box(x0, y0 + bt, Ht - bt, x1 - x0, y1 - y0 - 2 * bt, bt, WL);      // its top
-    v.box(x0, y1 - bt, 0, x1 - x0, bt, Ht, WD); } });      // the near side board
+  { const jt = jig('wobTable', 0), TY = .5; { const tq = P(.5, TY, .5); BARHIT.table = [tq[0], tq[1], s * .5]; }      /* the little rack is gone (MELO 2026-11-29): the table, as high as it first was and bare, stands in its place by the door; a tap just rocks it */
+    objs.push({ k: .55 + TY, d: () => { footRound(v, .5, TY, 0, .16); v.disc(.5, TY, 0, .16, .04, [96, 66, 54]); v.box(.46 + jt, TY - .04, .04, .08, .08, .62, [110, 76, 60]); v.disc(.5 + jt, TY, .66, .36, .06, [176, 124, 90]); } }); }
+  { const BX = .32, BY = 3.62; objs.push({ k: BX + BY + .1, d: () => { footRound(v, BX, BY, 0, .17); drawShipBox(v, BX, BY, 0, { rt: true }); } }); }      // the selling box straight on the floor in the far-left corner (MELO 2026-11-29), facing into the room
   // you
   if (storyHook) storyHook(v, objs, K, t, 'bar');      // the story's people, when the coffee house is the stage
   if (!storyHook) objs.push({ k: bar.x + bar.y, d: () => { const q = P(bar.x, bar.y), hop = bar.path.length ? Math.abs(Math.sin(t * 11)) * s * .08 : 0;
