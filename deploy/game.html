@@ -1446,7 +1446,7 @@ function shopPath(from, to) {
   if (!shopBlocked(to[0], to[1]) && clear(out[out.length - 1], to)) out.push(to);
   return out.slice(1);
 }
-const SHOP_DOOR = [1.5, SHOPY - .25];      // CIR: the magic circle to the church, on the floor in the far left corner (MELO 2026-11-27)      // the steps out are in front of the bottom row's second tile (MELO 2026-11-14; were in the middle of the front edge)
+const SHOP_DOOR = [1.5, SHOPY - .25], SHOP_IN = [1.5, SHOPY - .5];      // CIR: the magic circle to the church, on the floor in the far left corner (MELO 2026-11-27)      // the steps out are in front of the bottom row's second tile (MELO 2026-11-14; were in the middle of the front edge)
 // tap an object in the shop
 const HIT = {};
 function stallPick(x, y) {
@@ -1492,7 +1492,7 @@ function dump() {
 }
 function enterStall() {
   mode = 'stall'; $('leave').style.display = 'block'; $('zoom').style.display = 'none'; $('enter').style.display = 'none';
-  setHold(null); stall.pend = null; stall.leaving = false; Object.assign(stall.owner, { x: SHOP_DOOR[0], y: SHOP_DOOR[1], tx: 2.4, ty: 1.2, ptx: null, path: null }); stall.spawn = 3; stall.moved = false; stall.toldWalk = false; stall.done = false; stall.sinceSelf = 0; stall.myBowl = null; stall.eatT = 0; SHIP.wait = false; SHIP.sayT = 0; fade = 1; chime(67, 0, .16); chime(74, .1, .16); chime(79, .2, .16); refreshUI();
+  setHold(null); stall.pend = null; stall.leaving = false; Object.assign(stall.owner, { x: SHOP_DOOR[0], y: SHOP_DOOR[1], tx: SHOP_IN[0], ty: SHOP_IN[1], ptx: null, path: null });      /* in at the door he stops just inside it (MELO 2026-11-29; was on to the counter) */ stall.spawn = 3; stall.moved = false; stall.toldWalk = false; stall.done = false; stall.sinceSelf = 0; stall.myBowl = null; stall.eatT = 0; SHIP.wait = false; SHIP.sayT = 0; fade = 1; chime(67, 0, .16); chime(74, .1, .16); chime(79, .2, .16); refreshUI();
 }
 function leaveStall() {
   $('leave').classList.remove('hint');
@@ -1511,7 +1511,7 @@ function updateStall(dt) {
     while (o.path && o.path.length && step > 0) { const [px, py] = o.path[0], d = Math.hypot(px - o.x, py - o.y); if (d <= step) { o.x = px; o.y = py; o.path.shift(); step -= d; } else { o.x += (px - o.x) / d * step; o.y += (py - o.y) / d * step; step = 0; } }
     if (s.leaving && !(o.path && o.path.length)) { s.leaving = false; leaveStall(); return; }
     if (s.pend && !(o.path && o.path.length)) { const p = s.pend; s.pend = null; if (p === 'dump') dump(); else if (p === 'bar') barTap(); else if (p.startsWith('serve')) serve(+p[5]); else if (p === 'board' && !s.hold) { s.board = true; s.needSettle = true; s.tip = null; s.drag = null; chime(62, 0, .14, 1); chime(69, .08, .1, 1); } } }
-  if (!s.moved && (s.owner.tx !== 2.4 || s.owner.ty !== 1.2)) s.moved = true;      // sent somewhere else than where he walks in to: he has moved
+  if (!s.moved && (s.owner.tx !== SHOP_IN[0] || s.owner.ty !== SHOP_IN[1])) s.moved = true;      // sent somewhere else than where he steps in to: he has moved
   if (s.moved && s.sinceSelf < 3 && !s.myBowl && !s.done && s.seats.every(c => !c) && (s.spawn -= dt) < 0) {      /* no customers until the chef has moved at least once in here (MELO 2026-11-29) */ spawnCustomer(); s.spawn = 1.4; refreshUI(); }      // one customer at a time: the next comes in only after the last has gone
   if (s.hungryDue && s.seats.every(c => !c)) { s.hungryDue = false; if (!s.myBowl && !s.done) { s.ownSay = S().hungry; s.ownSayT = 4; } }      // "time to make one for myself" only once the third customer has eaten and gone (MELO 2026-11-16; was said the moment the third bowl was served)
   if (s.ownSayT > 0) s.ownSayT -= dt; if (SHIP.sayT > 0) SHIP.sayT -= dt;
