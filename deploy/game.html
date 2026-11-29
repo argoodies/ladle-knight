@@ -2339,7 +2339,7 @@ const STACK = id => !!ITEMS[id], cardN = id => id === 'coin' ? (save.coins || 0)
       rest = id => Math.max(0, cardN(id) - wornN(id));      // everything stacks now (MELO 2026-11-18; only drinks did): save.cards[id] is how many you hold, the one worn included; rest: how many of it lie loose in the backpack
 const have = id => cardN(id) > 0, owned = () => Object.keys(ITEMS).concat('coin').filter(have),      // coins in the backpack: never worn (no ITEMS kind) and never sold
       wearing = id => have(id) && wornN(id) > 0,
-      BAGN = 8, looseN = () => owned().filter(id => rest(id) > 0).length,      // the backpack holds eight stacks, no more (MELO 2026-11-28)
+      BAGN = 12, looseN = () => owned().filter(id => rest(id) > 0).length,      // the backpack holds twelve stacks, no more (4×3, MELO 2026-11-29)
       wouldWear = id => { const k = ITEMS[id]; if (!k || k === 'mat' || (k === 'acc' && wornN(id))) return false; return (k === 'acc' ? ACCS : k === 'drink' ? DRINKSL : [k]).some(sl => !save.equip[sl] || !have(save.equip[sl])); },
       roomFor = ids => { let free = BAGN - looseN(); const seen = new Set(); for (const id of ids) { if (id === 'coin' || rest(id) > 0 || seen.has(id)) continue; if (wouldWear(id)) continue; seen.add(id); if (--free < 0) return false; } return true; },      // whether these all fit: a stack already there or a free place to wear it costs no room
       give = id => { if (!roomFor([id])) return false; save.cards[id] = cardN(id) + 1; save[id] = true; autoEquip(id); return true; },
@@ -2440,9 +2440,9 @@ function drawItem0(id, x, y, r) {
     else { const big = w.form === 'spear' ? .82 : w.form === 'bow' ? .95 : w.form === 'dagger' ? 1.4 : w.form === 'claw' ? 1.15 : w.len > 1.1 ? .95 : w.len < .9 ? 1.2 : 1.05; drawW(w, x + r * (w.form === 'spear' ? .34 : .12), y + r * (w.form === 'spear' ? .62 : .3), r * big, 1, w.form === 'spear' ? -.72 : -.6); } }
   else { const w = WPN[id] || {}; drawKnife(x, y, r, 1, w.col || [226, 232, 244]); if (w.gem) circ(x - r * .2, y + r * .1, r * .13, w.gem); }
 }
-// Where each thing you carry lies: save.bagPos[id] = slab 0..7, four across and two down (MELO 2026-11-18); a third row only if more than eight kinds lie loose at once, so nothing is ever hidden; taking a thing off when the eight places are full is simply refused (MELO 2026-11-18). Things you own but have never placed take the first free slab.
+// Where each thing you carry lies: save.bagPos[id] = slab 0..11, four across and three down (MELO 2026-11-29); taking a thing off when the twelve places are full is simply refused (MELO 2026-11-18). Things you own but have never placed take the first free slab.
 function bagSlabs() {
-  const P0 = save.bagPos = save.bagPos || {}, loose = owned().filter(id => rest(id) > 0), N = BAGN,      /* two rows of four, and that is all it holds (MELO 2026-11-28) */ out = Array(N).fill(null);
+  const P0 = save.bagPos = save.bagPos || {}, loose = owned().filter(id => rest(id) > 0), N = BAGN,      /* three rows of four, and that is all it holds (MELO 2026-11-29) */ out = Array(N).fill(null);
   for (const id of Object.keys(P0)) if (!loose.includes(id)) delete P0[id];
   for (const id of loose) if (P0[id] != null && P0[id] >= 0 && P0[id] < N && !out[P0[id]]) out[P0[id]] = id; else delete P0[id];
   for (const id of loose) if (P0[id] == null) { const k = out.indexOf(null); if (k < 0) break; out[k] = id; P0[id] = k; }
@@ -2520,7 +2520,7 @@ function drawBag(t) { drawHud(hpNow(), mode === 'church' && church.bonus ? 7 : 6
   bag.drawnAt = last;      // the backpack just opened (not drawn the frame before): its tag gives its two turns (MELO 2026-11-18)
   const L = S(), hits = bag.hits = [], spots = bag.spots = [], has = owned(), dg = bag.drag && bag.drag.moved ? bag.drag : null;
   const top0 = (() => { const r = $('bag').getBoundingClientRect(); return r.height ? [r.right, r.top, r.bottom] : [56, 12, 56]; })();      // the backpack button's right edge, top and foot
-  const slabs = bagSlabs(), rows = 2, pad = GEARPD, p = Math.round(Math.min(64, (W - 70) / 7)), c = p - GEARPD,      /* its edge as far from the tiles as they are from each other, and both as the gear capsules' padding (MELO 2026-11-19), all on whole pixels */ BW = 2 * pad + 4 * p - GEARPD, desc = null,      // four across, in the middle of the screen, level with its button's top if it clears it (MELO 2026-11-18), so the gear capsule fits beside it (MELO 2026-11-18)      // no description in the bubble: a tap and the chef says what it is (MELO 2026-11-18)
+  const slabs = bagSlabs(), rows = 3, pad = GEARPD, p = Math.round(Math.min(64, (W - 70) / 7)), c = p - GEARPD,      /* its edge as far from the tiles as they are from each other, and both as the gear capsules' padding (MELO 2026-11-19), all on whole pixels */ BW = 2 * pad + 4 * p - GEARPD, desc = null,      // four across, in the middle of the screen, level with its button's top if it clears it (MELO 2026-11-18), so the gear capsule fits beside it (MELO 2026-11-18)      // no description in the bubble: a tap and the chef says what it is (MELO 2026-11-18)
     BH = pad * 2 + rows * p - GEARPD + (desc ? 34 + desc.length * 19 : 0);      // with more than one page, a row of dots under the tiles      // what you wear is not here but on the chef (drawWorn)
   const foot = (() => { if (sabPx == null) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(d); sabPx = parseFloat(getComputedStyle(d).paddingBottom) || 0; d.remove(); } return H - 18 - sabPx; })(),      /* clear of the home bar */
     ch = BAGAT === 'chef' && bag.chefAt, key = [W, H, mode, BW, BH, !!ch].join(), L0 = bag.lay;
