@@ -10533,12 +10533,12 @@ const ITEMS0 = {
     sword: 'weapon',
     twinsword: 'weapon',
     greatsword: 'weapon',
+    staff: 'weapon',
+    greatstaff: 'weapon',
     ironaxe: 'weapon',
     greataxe: 'weapon',
     shorthammer: 'weapon',
     heavyhammer: 'weapon',
-    staff: 'weapon',
-    greatstaff: 'weapon',
     claw: 'weapon',
     twinclaw: 'weapon',
     dagger: 'weapon',
@@ -10892,12 +10892,12 @@ const WPN = {
   sword: { form: 'sword', cd: 0.36 },
   twinsword: { form: 'sword', cd: 0.4, twin: 1, len: 0.9 } /* the greatsword made a pair of swords (MELO 2026-11-28) */,
   greatsword: { form: 'sword', cd: 0.36, cut: 1.4, parry: 2, len: 1.3, wid: 1.4, col: [210, 220, 238] }, // the sleeve sword made a greatsword (MELO 2026-11-30): long and broad, the long sword's speed, harder
+  staff: { form: 'staff', cd: 0.48, cut: 2.2 },
+  greatstaff: { form: 'staff', cd: 0.48, cut: 2.6, heavy: 1, col: [150, 156, 172] }, // staves, blunt (MELO 2026-11-30): a knife's reach, a little harder than a knife and slower, quicker and softer than a hammer; the axes between the staves and the hammers, in hit and in speed (MELO 2026-11-30): staves 11-13 / 9-8, axes 15-18 / 7-6, hammers 20-24 / 5-4; no weapon knocks back further (MELO 2026-11-30)
   ironaxe: { form: 'axe', cd: 0.6, cut: 3, col: [168, 174, 190] },
   greataxe: { form: 'axe', cd: 0.6, cut: 3.6, big: 1.08, dbl: 1, col: [200, 208, 224] },
   shorthammer: { form: 'hammer', cd: 0.84, cut: 4, col: [150, 152, 170] },
   heavyhammer: { form: 'hammer', cd: 0.84, cut: 4.8, big: 1.3, col: [120, 122, 142] },
-  staff: { form: 'staff', cd: 0.48, cut: 2.2 },
-  greatstaff: { form: 'staff', cd: 0.48, cut: 2.6, heavy: 1, col: [150, 156, 172] }, // staves, blunt (MELO 2026-11-30): a knife's reach, a little harder than a knife and slower, quicker and softer than a hammer; the axes between the staves and the hammers, in hit and in speed (MELO 2026-11-30): staves 11-13 / 9-8, axes 15-18 / 7-6, hammers 20-24 / 5-4; no weapon knocks back further (MELO 2026-11-30)
   claw: { form: 'claw', cd: 0.26, col: [226, 232, 244] },
   twinclaw: { form: 'claw', cd: 0.29, twin: 1, col: [226, 232, 244] },
   dagger: { form: 'dagger', cd: 0.2, parry: 2 },
@@ -10922,12 +10922,12 @@ const WNAME = {
     sword: '长剑',
     twinsword: '双剑',
     greatsword: '巨剑',
+    staff: '长棍',
+    greatstaff: '巨棍',
     ironaxe: '铁斧',
     greataxe: '巨斧',
     shorthammer: '短锤',
     heavyhammer: '重锤',
-    staff: '长棍',
-    greatstaff: '巨棍',
     claw: '利爪',
     twinclaw: '双爪',
     dagger: '短匕首',
@@ -10946,12 +10946,12 @@ const WNAME = {
     sword: '長劍',
     twinsword: '雙劍',
     greatsword: '巨劍',
+    staff: '長棍',
+    greatstaff: '巨棍',
     ironaxe: '鐵斧',
     greataxe: '巨斧',
     shorthammer: '短錘',
     heavyhammer: '重錘',
-    staff: '長棍',
-    greatstaff: '巨棍',
     claw: '利爪',
     twinclaw: '雙爪',
     dagger: '短匕首',
@@ -10970,12 +10970,12 @@ const WNAME = {
     sword: 'Long Sword',
     twinsword: 'Twin Swords',
     greatsword: 'Greatsword',
+    staff: 'Long Staff',
+    greatstaff: 'Great Staff',
     ironaxe: 'Iron Axe',
     greataxe: 'Great Axe',
     shorthammer: 'Short Hammer',
     heavyhammer: 'Heavy Hammer',
-    staff: 'Long Staff',
-    greatstaff: 'Great Staff',
     claw: 'Claw',
     twinclaw: 'Twin Claws',
     dagger: 'Short Dagger',
@@ -10988,7 +10988,7 @@ const WNAME = {
 };
 function wDesc(id, L) {
   // a plain weapon says only what it is (MELO 2026-11-28): speed, hit and parry are for the player to feel
-  const d = Math.max(1, Math.round((WPN[id].cut || 1) * DMGK)) + (WPN[id].twin ? '×2' : ''); // a pair: each blade's damage, times two (MELO 2026-11-30)
+  const d = Math.max(1, Math.round((WPN[id].cut || 1) * DMGK));
   return L === 'en'
     ? `Attack damage ${d}. ${wSpd(id, 0, L).replace('a', 'A')}.`
     : (L === 'hans' ? `攻击伤害${d}。` : `攻擊傷害${d}。`) +
@@ -10997,17 +10997,13 @@ function wDesc(id, L) {
 } // and its damage, the plain hit's (MELO 2026-11-28)
 const wDmg = (b, mt, L) => {
   const d = Math.max(1, Math.round((WPN[b].cut || 1) * DMGK * (1 + mt / 100)));
-  return (
-    (L === 'en' ? 'attack damage ' : L === 'hans' ? '攻击伤害' : '攻擊傷害') +
-    (mt > 0 ? mark('s', d) : d) +
-    (WPN[b].twin ? '×2' : '')
-  ); // its number in iron's colour only when iron is in it (MELO 2026-11-30)
+  return (L === 'en' ? 'attack damage ' : L === 'hans' ? '攻击伤害' : '攻擊傷害') + (mt > 0 ? mark('s', d) : d); // its number in iron's colour only when iron is in it (MELO 2026-11-30)
 }; // a forged weapon's damage, iron worked in
 const KNIFECD = 0.42,
   DMGK = 5 /* every weapon's damage, and fire's, sparks' and lightning's, five times what it was (MELO 2026-11-30) */,
   wSpd = (b, h, L) => {
     const v = Math.round(((10 * KNIFECD) / (WPN[b].cd || KNIFECD)) * (1 + Math.min(100, h) / 100));
-    return (L === 'en' ? 'attack speed ' : '攻速') + (h > 0 ? mark('d', v) : v); // in amethyst's only when amethyst is in it
+    return (L === 'en' ? 'attack speed ' : '攻速') + (h > 0 ? mark('d', v) : v) + (WPN[b].twin ? '×2' : ''); // in amethyst's only when amethyst is in it; a pair strikes twice each time, so its speed ×2 (MELO 2026-11-30)
   }; // attack speed against the kitchen knife's 10 (MELO 2026-11-30): swings a second over the knife's, amethyst worked in
 for (const l in STR) {
   const T = STR[l].items;

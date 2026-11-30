@@ -100,8 +100,8 @@ function forge(id,ms,l){var F=D.F,T=D.L[l],k=D.kind[id],acc=k==='acc'&&D.acc[id]
   function put(x,r){if(r[0]!==r[1])dice=true;parts.push(X[x][1].replace('{v}',show(r)))}
   if(acc){var B=F.BASEFX[id]||{},keys=Object.keys(B);kinds.forEach(function(x){if(keys.indexOf(x)<0)keys.push(x)});
     keys.forEach(function(x){var r=x in A?rng(x):[0,0],b=B[x]||0,cap=F.CHANCE.indexOf(x)>=0?100:999;put(x,[Math.min(cap,b+r[0]),Math.min(cap,b+r[1])])});name=base}
-  else{var mt=('might' in A)?rng('might'):[0,0],c=F.cut[id]||1,d=[Math.max(1,Math.round(c*(1+mt[0]/100))),Math.max(1,Math.round(c*(1+mt[1]/100)))];if(d[0]!==d[1])dice=true;parts.push(T.dmg.replace('{v}',(mt[1]>0?'\u000es'+show(d)+'\u000f':show(d))+(F.twin[id]?'×2':'')));
-    var hs=('haste' in A)?rng('haste'):[0,0],b0=10*F.KNIFECD/(F.cd[id]||F.KNIFECD),sp=[Math.round(b0*(1+Math.min(100,hs[0])/100)),Math.round(b0*(1+Math.min(100,hs[1])/100))];if(sp[0]!==sp[1])dice=true;parts.push(T.spd.replace('{v}',hs[1]>0?'\u000ed'+show(sp)+'\u000f':show(sp)));
+  else{var mt=('might' in A)?rng('might'):[0,0],c=F.cut[id]||1,d=[Math.max(1,Math.round(c*(1+mt[0]/100))),Math.max(1,Math.round(c*(1+mt[1]/100)))];if(d[0]!==d[1])dice=true;parts.push(T.dmg.replace('{v}',mt[1]>0?'\u000es'+show(d)+'\u000f':show(d)));
+    var hs=('haste' in A)?rng('haste'):[0,0],b0=10*F.KNIFECD/(F.cd[id]||F.KNIFECD),sp=[Math.round(b0*(1+Math.min(100,hs[0])/100)),Math.round(b0*(1+Math.min(100,hs[1])/100))];if(sp[0]!==sp[1])dice=true;parts.push(T.spd.replace('{v}',(hs[1]>0?'\u000ed'+show(sp)+'\u000f':show(sp))+(F.twin[id]?'×2':'')));
     kinds.forEach(function(x){if(x!=='might'&&x!=='haste')put(x,rng(x))});
     var role=kinds.length>=3&&F.ROLE3[mins.slice(0,3).sort().join()];
     name=role?T.role.replace('{r}',role[l==='hans'?0:l==='hant'?1:2]).replace('{n}',base):kinds.map(function(x){return X[x][0]}).filter(function(w){return base.indexOf(w)<0}).map(function(w){return w+T.sp}).join('')+base}
