@@ -50,7 +50,7 @@ for l in L:
   s = s[:head] + '\n' + widget(l) + s[b:]
 
 data = {'kind': D['kind'], 'acc': D['acc'], 'mats': MATS, 'items': D['items'], 'L': {l: {k: v for k, v in L[l].items() if k not in ('h2', 'ex', 'item', 'c', 'g')} for l in L},
-        'words': WORDS, 'tint': {'ruby': [236, 40, 72], 'topaz': [255, 196, 40], 'sapph': [48, 110, 255], 'diam': [150, 225, 255], 'stone': [120, 112, 104]}}
+        'words': WORDS, 'tint': {'ruby': [236, 40, 72], 'topaz': [255, 196, 40], 'sapph': [48, 110, 255], 'diam': [255, 255, 255], 'stone': [120, 112, 104]}}
 CSS = '''<style id="dexcss">
 .dex{margin:12px 0 6px;background:rgba(255,255,255,.06);border-radius:16px;padding:14px}
 .dx-sel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -82,7 +82,7 @@ function paint(cv,id,cols){icon(id,function(im){var x=cv.getContext('2d'),W=cv.w
   var a=document.createElement('canvas');a.width=a.height=W;var ac=a.getContext('2d');ac.drawImage(im,p,p,S,S);
   var b=document.createElement('canvas');b.width=b.height=W;var bc=b.getContext('2d');bc.drawImage(a,0,0);bc.globalCompositeOperation='color';
   var g=bc.createLinearGradient(W*.2,W*.2,W*.8,W*.8);cols.forEach(function(c,i){g.addColorStop(i/cols.length,rgb(c));g.addColorStop((i+1)/cols.length,rgb(c))});
-  bc.fillStyle=g;bc.fillRect(0,0,W,W);bc.globalCompositeOperation='destination-in';bc.drawImage(a,0,0);x.drawImage(b,0,0)})}
+  bc.fillStyle=g;bc.fillRect(0,0,W,W);var wh=function(c){return c.join()==='255,255,255'};if(cols.some(wh)){bc.globalCompositeOperation='screen';var w=bc.createLinearGradient(W*.2,W*.2,W*.8,W*.8);cols.forEach(function(c,i){var s='rgba(255,255,255,'+(wh(c)?.6:0)+')';w.addColorStop(i/cols.length,s);w.addColorStop((i+1)/cols.length,s)});bc.fillStyle=w;bc.fillRect(0,0,W,W)}bc.globalCompositeOperation='destination-in';bc.drawImage(a,0,0);x.drawImage(b,0,0)})}
 function setup(box){var l=box.getAttribute('data-l'),T=D.L[l],it=D.items[l],si=box.querySelector('.dx-i'),cs=[].slice.call(box.querySelectorAll('.dx-c')),cv=box.querySelector('canvas'),
   nm=box.querySelector('.dx-name'),q=box.querySelector('.dx-q'),ds=box.querySelector('.dx-desc'),fx=box.querySelector('.dx-fx'),hn=box.querySelector('.dx-hint');
   function fill(sel,list,val,on){sel.innerHTML='';[''].concat(list).forEach(function(m){var o=document.createElement('option');o.value=m;o.textContent=m?T.mats[m]:(on?T.none:'—');sel.appendChild(o)});sel.value=list.indexOf(val)>=0?val:'';sel.disabled=!on;sel.parentNode.classList.toggle('off',!on)}

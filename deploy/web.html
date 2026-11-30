@@ -1116,7 +1116,7 @@ const WORDC = {
     ruby: [214, 36, 60],
     topaz: [196, 132, 0],
     sapph: [36, 92, 228],
-    diam: [22, 150, 196],
+    diam: [255, 255, 255],
     stone: [128, 106, 84],
   },
   WORDS = {
@@ -1240,6 +1240,14 @@ function sayBubble(x, topY, txt, fs, al, maxw, avoid) {
       let j = i + 1;
       while (j < l.length && lc[j] === lc[i]) j++;
       const s = l.slice(i, j);
+      if (lc[i] === WORDC.diam) {
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(2, fs * 0.16);
+        ctx.strokeStyle = css([96, 104, 124], al);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.strokeText(s, x0, yy);
+      } /* diamond's words in white, ringed in grey so they stand on the pale bubble (MELO 2026-11-30) */
       text(s, x0, yy, fs, lc[i] || [50, 36, 70], al, 'left', true);
       x0 += ctx.measureText(s).width;
       i = j;
@@ -11164,7 +11172,7 @@ const AFXMAT = {
     ruby: [236, 40, 72],
     topaz: [255, 196, 40],
     sapph: [48, 110, 255],
-    diam: [150, 225, 255],
+    diam: [255, 255, 255],
     stone: [120, 112, 104],
   },
   TINTED = new Map();
@@ -11210,6 +11218,17 @@ function drawTinted(id, x, y, r, cols) {
     }); // two or three minerals: a band of each along it, not blended into one
     cc.fillStyle = g;
     cc.fillRect(0, 0, c.width, c.height);
+    if (cols.includes(TINTC.diam)) {
+      cc.globalCompositeOperation = 'screen';
+      const w = cc.createLinearGradient(c.width * 0.2, c.width * 0.2, c.width * 0.8, c.width * 0.8);
+      cols.forEach((col, i) => {
+        const a = col === TINTC.diam ? 0.6 : 0;
+        w.addColorStop(i / cols.length, css([255, 255, 255], a));
+        w.addColorStop((i + 1) / cols.length, css([255, 255, 255], a));
+      });
+      cc.fillStyle = w;
+      cc.fillRect(0, 0, c.width, c.height);
+    } /* diamond is white, not cyan (MELO 2026-11-30): its band drained of colour, then lightened */
     cc.globalCompositeOperation = 'destination-in'; // only where the picture is
     cc.drawImage(a, 0, 0);
     if (TINTED.size > 300) TINTED.clear();
