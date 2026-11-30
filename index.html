@@ -409,7 +409,7 @@ const STR = {
       useSay: { coffee: '恢复了生命。' },
       items: {
         coffee: ['咖啡', '可以恢复3点生命。'],
-        recall: ['回城之石', '点一下回到小镇。'],
+        recall: ['回城之石', '点一下回到小镇。不能锻造，也不能卖。'],
         coin: ['金币', '钱。'],
         twin: ['双刀', '每次攻击连砍两刀，弹刀时每刀造成3点伤害。'],
         doom: ['安眠项链', '弹刀时20%概率让敌人眩晕。'],
@@ -680,7 +680,7 @@ const STR = {
       useSay: { coffee: '恢復了生命。' },
       items: {
         coffee: ['咖啡', '可以恢復3點生命。'],
-        recall: ['回城之石', '點一下回到小鎮。'],
+        recall: ['回城之石', '點一下回到小鎮。不能鍛造，也不能賣。'],
         coin: ['金幣', '錢。'],
         twin: ['雙刀', '每次攻擊連砍兩刀，彈刀時每刀造成3點傷害。'],
         doom: ['安眠項鍊', '彈刀時20%機率讓敵人眩暈。'],
@@ -964,7 +964,7 @@ const STR = {
       useSay: { coffee: 'Hearts restored.' },
       items: {
         coffee: ['Iced Coffee', 'Restores 3 hearts.'],
-        recall: ['Recall Stone', 'Tap it to return to town.'],
+        recall: ['Recall Stone', 'Tap it to return to town. It cannot be forged or sold.'],
         coin: ['Coin', 'Money.'],
         twin: ['Twin Blades', 'Every attack cuts twice; parries deal 3 damage a cut.'],
         doom: ['Slumber Necklace', 'Parries have a 20% chance to daze the foe.'],
@@ -7317,7 +7317,7 @@ function drawStall(t) {
     const q = P(st.owner.x, st.owner.y),
       k = s * 1.15;
     floorClip(floorOf(v, [[0, 0, X, Y, 0]]));
-    ell(q[0], q[1], 0.36 * k, 0.1 * k, [20, 12, 40], 0.3);
+    if (!recallHid()) ell(q[0], q[1], 0.36 * k, 0.1 * k, [20, 12, 40], 0.3); // gone with him into the recall's puff (MELO 2026-11-30)
     ctx.restore();
   } // the chef's shadow, on the floor before any furniture, so the stove and the tables cover it where they stand in front of it (it lay across their sides, MELO 2026-11-14)
   // stove with the noodle pot and the soup pot
@@ -7429,6 +7429,7 @@ function drawStall(t) {
   chefPt = [op[0], op[1] - s * 0.9];
   if (bag.open) drawWorn(op[0], op[1], K); // where coins fly to; with the backpack open, where the worn things show beside him
   const drawOwner = () => {
+    if (recallHid()) return; // gone into the recall's puff, and whatever he held with him
     st.lit = lerp(
       st.lit || 0,
       clamp((1.0 - Math.hypot(st.owner.x - LAMP_XY[0], st.owner.y - LAMP_XY[1])) / 0.3 + 0.5),
@@ -9749,16 +9750,19 @@ function drawHammer(x, y, r, a = 1, rot = -0.6, col = [150, 152, 170], hl = 0.7,
   ctx.fillRect(-r * 0.1, -B * 0.9, r * 0.2, r * 0.07);
   ctx.restore();
 }
+let ghostNow = false; // drawing an empty place's outline
 function drawRecall(x, y, r) {
   // the recall stone (MELO 2026-11-30): a crystal, white and see-through all over, a yellow light inside it
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(0.18);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.15);
-  g.addColorStop(0, css([255, 226, 120], 0.55));
-  g.addColorStop(1, css([255, 226, 120], 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4); // its light on what is round it
+  if (!ghostNow) {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.15);
+    g.addColorStop(0, css([255, 226, 120], 0.55));
+    g.addColorStop(1, css([255, 226, 120], 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+  } // its light on what is round it
   const T = [0, -r * 1.02],
     L1 = [-r * 0.5, -r * 0.42],
     R1 = [r * 0.5, -r * 0.42],
@@ -9780,7 +9784,7 @@ function drawRecall(x, y, r) {
   core.addColorStop(0.55, css([255, 214, 90], 0.45));
   core.addColorStop(1, css([255, 214, 90], 0));
   ctx.fillStyle = core;
-  ctx.fillRect(-r, -r, r * 2, r * 2); // the yellow light inside
+  if (!ghostNow) ctx.fillRect(-r, -r, r * 2, r * 2); // the yellow light inside
   face([T, L1, M1], [255, 255, 255], 0.55); // the facets: lit from the upper left
   face([T, M1, R1], [255, 255, 255], 0.22);
   face([L1, M1, M2, L2], [255, 255, 255], 0.28);
@@ -10200,10 +10204,7 @@ function drawHud(hp, max = 6, live = true) {
       } /* the same square capsule and place as the gear's, no longer a round well (MELO 2026-11-29) */
       if (!id || gearDrag(k)) drawGhost(k === 'recall' ? 'recall' : 'coffee', dx, HCk, 26 * 0.28);
     }
-    if (!id || gearDrag(k)) {
-      if (!bag.open && k === 'recall') drawGhost('recall', dx, HCk, 26 * 0.28, 0.3);
-      continue;
-    } // the recall stone's place, empty: its outline, the backpack closed too (MELO 2026-11-30)
+    if (!id || gearDrag(k)) continue; // empty: nothing over the hearts; its outline shows only in its well, the backpack open (MELO 2026-11-30)
     if (k !== 'recall') glow(dx, HCk, 16, [255, 230, 170], pulse);
     if (hp === 1 && c.fight && k !== 'recall') {
       const t = performance.now() / 1000,
@@ -11342,8 +11343,12 @@ function drawGhost(id, x, y, r, a = 0.13) {
           mc.arc(h + Math.cos(q) * (rx + r * 0.1), h + Math.sin(q) * (rx + r * 0.1), s2, 0, TAU);
           mc.fill();
         }
-      } else drawItem(id, S / 2, S / 2, r);
+      } else {
+        ghostNow = true; // an outline of the thing itself, not of any light round it (MELO 2026-11-30: the recall stone's)
+        drawItem(id, S / 2, S / 2, r);
+      }
     } finally {
+      ghostNow = false;
       ctx = real;
     } /* 'cross': the Guardian Cross's own cross, without its shield */
     mc.setTransform(1, 0, 0, 1, 0, 0);
@@ -11779,6 +11784,7 @@ function storeMove(d, to) {
     sl = storeSlabs(b),
     no = () => chime(57, 0, 0.08, 0.6),
     P0 = (save.bagPos = save.bagPos || {});
+  if (b === 'v' && isStore(to) && !sellable(id)) return no(); // the recall stone never goes in the selling box (MELO 2026-11-30)
   if (id === 'coin' && !(isStore(d.from) && isStore(to))) {
     // coins go as one heap, all of them at once, in and out of the chest and the selling box (MELO 2026-11-29)
     if (isStore(d.from) && typeof to === 'number') {
@@ -12916,7 +12922,8 @@ function pickOk(pk, place) {
   if (place === pk.from) return false;
   if (place === 'fz') return fzOk({ id, from: pk.from, moved: true }) && !save.forge;
   if (typeof place === 'number') return true;
-  if (isStore(place)) return !(id === 'coin' && place[0] === 'v') && !(isStore(pk.from) && pk.from[0] !== place[0]); // coins into the chest, never the selling box (MELO 2026-11-29)
+  if (isStore(place))
+    return !((id === 'coin' || !sellable(id)) && place[0] === 'v') && !(isStore(pk.from) && pk.from[0] !== place[0]); // coins into the chest, never the selling box (MELO 2026-11-29)
   if (WEAR.includes(place)) return slotKind(place) === k;
   return false;
 }
@@ -13096,6 +13103,7 @@ const fzOk = d =>
   !!d &&
   d.moved &&
   d.id !== 'coin' &&
+  d.id !== 'recall' &&
   ITEMS[d.id] !== 'drink' &&
   /* coins never into the furnace (MELO 2026-11-29) */ (typeof d.from === 'number'
     ? rest(d.id) > 0
@@ -13167,6 +13175,7 @@ function bagUp() {
       if (
         save.forge ||
         kind === 'drink' ||
+        id === 'recall' /* the recall stone is never forged (MELO 2026-11-30) */ ||
         !(fromBag ? rest(id) > 0 : fromGear ? save.equip[d.from] === id : fromF && FS[+d.from.slice(1)] === id)
       ) {
         chime(57, 0, 0.08, 0.6);
