@@ -364,6 +364,7 @@ const STR = {
       lightTorch: '点燃火把，进入战斗。',
       towerGo: '我带你去看看塔顶的风景。',
       towerDone: '谢谢。',
+      towerReady: '我想你已经做好准备。',
       guardSave: '十字架替我挡住了！',
       oneEach: '同样的饰品只能戴一个。',
       healSave: '耳环把伤害变成了治疗！',
@@ -635,6 +636,7 @@ const STR = {
       lightTorch: '點燃火把，進入戰鬥。',
       towerGo: '我帶你去看看塔頂的風景。',
       towerDone: '謝謝。',
+      towerReady: '我想你已經做好準備。',
       guardSave: '十字架替我擋住了！',
       oneEach: '同樣的飾品只能戴一個。',
       healSave: '耳環把傷害變成了治療！',
@@ -919,6 +921,7 @@ const STR = {
       lightTorch: 'Light the torch to begin the fight.',
       towerGo: 'Let me show you the view from the top.',
       towerDone: 'Thank you.',
+      towerReady: "I think you're ready.",
       guardSave: 'The cross took that one for me!',
       oneEach: 'I can only wear one of each charm.',
       healSave: 'The earring turned that into healing!',
@@ -5729,11 +5732,18 @@ const stall = {
   nope: null,
   nopeT: 0,
 };
-const SAVEKEY = 'ramen_117_1365';
+const SAVEKEY = 'ramen_0117_1372';
 try {
-  ['ctramen', 'ctramen_t', 'ramen_v2', 'ramen_v2_t', 'ramen_117', 'ramen_117_t'].forEach(k =>
-    localStorage.removeItem(k),
-  );
+  [
+    'ctramen',
+    'ctramen_t',
+    'ramen_v2',
+    'ramen_v2_t',
+    'ramen_117',
+    'ramen_117_t',
+    'ramen_117_1365',
+    'ramen_117_1365_t',
+  ].forEach(k => localStorage.removeItem(k));
 } catch (e) {} // a fresh key for 0.1.17 (MELO 2026-11-28, still 0.1), and again with the recall stone (MELO 2026-11-30: ends 117_1365): old saves are simply left behind and cleared away, never read
 const save = JSON.parse(
   localStorage.getItem(SAVEKEY) || '{"coins":100,"served":0,"cards":{"knife":1,"facet":1,"recall":1}}',
@@ -5741,7 +5751,7 @@ const save = JSON.parse(
 const has = () => false;
 const HALF = 180,
   G = { n: 1, w: 0, late: false, t: HALF }; // a first game opens at night; after that the game opens at the hour it was left at
-const TKEY = 'ramen_117_1365_t',
+const TKEY = 'ramen_0117_1372_t',
   HOUR = HALF / 12;
 let savedHour = -1; // the game's time is kept once each game hour (15 s), at the start of that hour (MELO 2026-11-14)
 {
@@ -8439,7 +8449,8 @@ function enterTower() {
     say: null,
     circle: false,
     warpT: 0,
-    dark: 0,
+    dark: 0, // every visit starts afresh: the torch burning, the circle unlit (MELO 2026-11-30)
+    talked: false, // spoken to on this visit: his sparkle is gone until you come in again (MELO 2026-11-30)
   });
   tw.tx = tw.x;
   tw.ty = tw.y;
@@ -8537,12 +8548,12 @@ function updateTower(dt) {
     if (pd === 'exit') return leaveTower();
     if (pd === 'talk' && !tw.msay) {
       tw.say = null;
-      tw.msay = { text: S().towerGo, t: 1.3, go: true };
+      tw.talked = true;
+      tw.msay = tw.circle ? { text: S().towerReady, t: 2.6 } : { text: S().towerGo, t: 1.3, go: true };
       chime(62, 0, 0.12);
       chime(69, 0.14, 0.1);
-    } // he takes you up by day or by night
+    } // he takes you up by day or by night; with the circle lit, he only sees you are ready (MELO 2026-11-30)
     if (pd === 'circle' && tw.circle) {
-      tw.circle = false;
       [67, 74, 79, 86].forEach((m, i) => chime(m, 0.08 * i, 0.12));
       return enterChurch();
     }
@@ -8728,8 +8739,22 @@ function drawTowerRoom(t) {
       });
       tw.HIT.man = [q[0], q[1] - K * 0.7];
       tw.manAt = q;
+      if (!tw.talked) {
+        const y = q[1] - K * 1.95 - Math.abs(Math.sin(t * 3)) * s * 0.12,
+          r = s * 0.11;
+        glow(q[0], y, r * 4, [255, 236, 170], 0.7);
+        poly(
+          [
+            [q[0], y - r * 1.3],
+            [q[0] + r, y],
+            [q[0], y + r * 1.3],
+            [q[0] - r, y],
+          ],
+          [255, 236, 170],
+        );
+      }
     },
-  }); // no sparkle over his head any more (MELO 2026-11-28)
+  }); // a sparkle over his head until you speak to him on this visit (MELO 2026-11-30)
   objs.push({
     k: tw.x + tw.y + 0.01,
     d: () => {
@@ -8847,7 +8872,14 @@ const LN = 4,
   lib = { x: 1.4, y: 3.5, path: [], step: 0, say: '', sayT: 0, pending: null },
   LHIT = {};
 let lv = new View(0, 0, 40);
-const libBlocked = (i, j) => i < 0 || j < 0 || i >= LN || j >= LN || j === 0; // the shelves fill the back row
+const libBlocked = (i, j) => i < 0 || j < 0 || i >= LN || j >= LN || j === 0 || (i === 3 && (j === 1 || j === 2)); // the shelves fill the back row; a little table two cells long at the far right (MELO 2026-11-30)
+const ownsRecall = () =>
+  cardN('recall') > 0 ||
+  !!(save.store || {}).recall ||
+  !!(save.sellBox || {}).recall ||
+  (save.fslots || []).includes('recall') ||
+  Object.values(GND.by).some(L => L.some(g => g.id === 'recall')) ||
+  flyers.some(f => f.id === 'recall'); // anywhere at all: the backpack, his hand, its well, the chest, the selling box, the furnace, any floor this run, or on its way to him
 function lbfs(from, to) {
   const q = [from],
     prev = new Map([[key(from[0], from[1]), null]]);
@@ -8907,7 +8939,7 @@ function enterLib() {
   mode = 'lib';
   $('zoom').style.display = 'none';
   fade = 1;
-  Object.assign(lib, { x: 1.4, y: 3.5, path: [], say: '', sayT: 0, pending: null });
+  Object.assign(lib, { x: 1.4, y: 3.5, path: [], say: '', sayT: 0, pending: null, stone: !ownsRecall() }); // no recall stone anywhere: one waits on the little table, in case it was lost (MELO 2026-11-30)
   chime(62, 0, 0.12);
   chime(69, 0.14, 0.1);
 }
@@ -8923,7 +8955,59 @@ function leaveLib() {
   chime(74, 0, 0.14);
   chime(67, 0.12, 0.14);
 }
+function libWob(k, ph, f) {
+  // a tapped book rocks for a moment, silently, as the alchemist's does (MELO 2026-11-30)
+  const now = performance.now(),
+    o = 0.035 * clamp(1 - (now - ((lib.wob || {})[k] ?? -1e9)) / 650) * Math.sin(now / 22 + ph);
+  if (!o) return f();
+  const a = lv.P(0, 0, 0),
+    b = lv.P(0, o, 0);
+  ctx.save();
+  ctx.translate(b[0] - a[0], b[1] - a[1]);
+  try {
+    f();
+  } finally {
+    ctx.restore();
+  }
+}
 function libTap(x, y) {
+  const st = LHIT.stone;
+  if (lib.stone && st && Math.hypot(x - st[0], y - st[1]) < st[2]) {
+    if (!roomFor(['recall'])) {
+      lib.say = S().bagFull;
+      lib.sayT = 2.4;
+      chime(57, 0, 0.08, 0.6);
+      return;
+    }
+    lib.stone = false;
+    give('recall');
+    saveNow();
+    bagGlow();
+    chime(74, 0, 0.08, 0.6);
+    flyers.push({
+      id: 'recall',
+      a: [st[0], st[1]],
+      to: () => heroPt() || [st[0], st[1]],
+      t: 0,
+      d: 0.45,
+      delay: 0,
+      r: 14,
+      arc: 36,
+      done: () => {
+        lib.say = S().got(S().items.recall[0]);
+        lib.sayT = 2.4;
+        chime(84, 0, 0.06, 0.5);
+      },
+    });
+    return;
+  } // the recall stone on the little table: a tap and it is his
+  for (const k of ['red', 'blue']) {
+    const h = LHIT[k];
+    if (h && Math.hypot(x - h[0], y - h[1]) < h[2]) {
+      (lib.wob = lib.wob || {})[k] = performance.now();
+      return;
+    }
+  } // the books: a tap rocks them, without a sound
   const e = LHIT.exit;
   if (e && Math.hypot(x - e[0], y - e[1]) < e[2]) {
     libGo([1, 3], 'exit');
@@ -8938,13 +9022,13 @@ function libTap(x, y) {
     })
   ) {
     const [gx] = lv.inv(x, y + lv.s * 1.2);
-    libGo([clamp(Math.floor(gx), 0, 3), 1], 'shelf');
+    libGo([clamp(Math.floor(gx), 0, 2), 1], 'shelf'); // the right end of the row before it is the table's now
     return;
   }
   const [gx, gy] = lv.inv(x, y),
     c = [Math.floor(gx), Math.floor(gy)];
   if (!libBlocked(c[0], c[1])) libGo(c, null);
-  else if (c[1] === 0 && c[0] >= 0 && c[0] < LN) libGo([c[0], 1], 'shelf'); // the strip of floor at the shelf's foot: that is the shelf too
+  else if (c[1] === 0 && c[0] >= 0 && c[0] < LN) libGo([Math.min(c[0], 2), 1], 'shelf'); // the strip of floor at the shelf's foot: that is the shelf too
 }
 function drawLib(t) {
   TK = tod4n(G.n, 0.5, 0.58, 0.74, 0.73);
@@ -9116,6 +9200,41 @@ function drawLib(t) {
     ctx.restore();
   }
   shaftFn();
+  const table = () => {
+      // a little table at the room's far right, two cells long, as the alchemist's (MELO 2026-11-30: moved from the left wall); two books on it, and a recall stone when he has none
+      const X = 3,
+        Y = -1;
+      v.box(X + 0.15, Y + 2.25, 0, 0.7, 1.5, 0.62, [132, 92, 74]);
+      v.box(X + 0.08, Y + 2.18, 0.62, 0.84, 1.64, 0.08, [178, 128, 98]);
+      libWob('red', 0, () => {
+        v.box(X + 0.28, Y + 2.4, 0.7, 0.32, 0.44, 0.07, [176, 58, 64]);
+        v.box(X + 0.3, Y + 2.42, 0.77, 0.28, 0.4, 0.02, [242, 232, 212]);
+      }); // a red book lying open, as on the alchemist's table; a tap rocks it as hers does (MELO 2026-11-30)
+      {
+        const m = P(X + 0.44, Y + 2.62, 0.75);
+        LHIT.red = [m[0], m[1], s * 0.34];
+      }
+      LHIT.stone = null;
+      libWob('blue', 2, () => {
+        v.box(X + 0.3, Y + 3.1, 0.7, 0.3, 0.42, 0.025, [70, 96, 168]);
+        v.box(X + 0.3, Y + 3.115, 0.725, 0.285, 0.39, 0.05, [236, 226, 204]);
+        v.box(X + 0.3, Y + 3.1, 0.775, 0.3, 0.42, 0.025, [70, 96, 168]); // a blue one, shut: its covers and the pages between
+        if (lib.stone) {
+          const q = P(X + 0.45, Y + 3.31, 0.8),
+            r = s * 0.26,
+            y = q[1] - r * 0.95 - Math.sin(t * 2) * s * 0.03;
+          ell(q[0], q[1], r * 0.7, r * 0.26, [40, 24, 30], 0.25);
+          drawRecall(q[0], y, r);
+          LHIT.stone = [q[0], y, s * 0.6];
+        } // the recall stone on it rocks with it
+      });
+      {
+        const m = P(X + 0.45, Y + 3.31, 0.8);
+        LHIT.blue = [m[0], m[1], s * 0.34];
+      }
+    },
+    behind = lib.x < 3.1 && lib.y < 3.1 && lib.y > 0.9; // the chef on its far side: the table stands in front of him
+  if (!behind) table();
   {
     const c = [];
     for (const x of [0.5, 3.8]) for (const y of [0.05, 0.65]) for (const z of [0, 2.5]) c.push(P(x, y, z)); // the shelf's tap area is its own outline on screen (it was a rectangle reaching over the floor in front: MELO 2026-11-17)
@@ -9164,6 +9283,7 @@ function drawLib(t) {
     drawKit(op[0], op[1] - hop, K);
     drawWorn(op[0], op[1] - hop, K);
   } /* as in the coffee house (MELO 2026-11-28) */
+  if (behind) table();
   if (lib.sayT > 0)
     sayBubble(op[0], op[1] - K * 1.5, lib.say, clamp(s * 0.3, 12.5, 15), clamp(lib.sayT * 2), Math.min(W * 0.62, 250));
   TK = 0;
