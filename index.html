@@ -9562,69 +9562,71 @@ function drawHeld(x, y, K, hide1, hide2) {
       X = hx + K * 0.04 + sn * gy,
       Y = hy - c * gy; /* held as the kitchen knife is held */
     const cols = uqCols(save.equip.weapon),
-      dw = (X, Y) =>
-        cols.length
-          ? drawTinted(
-              baseOf(save.equip.weapon),
-              X,
-              Y,
-              r,
-              cols,
-              (cx, cy, rr) => drawW(w, cx, cy, rr, 1, rot, hl),
-              'held',
-            )
+      half = k =>
+        !w.twin || cols.length < 2
+          ? cols
+          : k
+            ? cols.slice(Math.floor(cols.length / 2))
+            : cols.slice(0, Math.ceil(cols.length / 2)),
+      dw = (X, Y, cs = cols) =>
+        cs.length
+          ? drawTinted(baseOf(save.equip.weapon), X, Y, r, cs, (cx, cy, rr) => drawW(w, cx, cy, rr, 1, rot, hl), 'held')
           : drawW(w, X, Y, r, 1, rot, hl); /* a forged one in his hand in its colours too (MELO 2026-11-30) */
-    if (!hide1) dw(X, Y);
+    /* a pair: the picture's colours shared out between the hands as its two blades wear them, the first colours in the hand on the left, the last in the one on the right (MELO 2026-11-30) */
+    if (!hide1) dw(X, Y, half(1));
     if (w.twin && !hide2) {
       ctx.save();
       ctx.translate(x - (X - x), Y);
       ctx.scale(-1, 1);
-      dw(0, 0);
+      dw(0, 0, half(0));
       ctx.restore();
     }
     return;
   } /* a pair: the other in the other hand, mirrored */
+  const cols = uqCols(save.equip.weapon),
+    half = k =>
+      !w.twin || cols.length < 2
+        ? cols
+        : k
+          ? cols.slice(Math.floor(cols.length / 2))
+          : cols.slice(0, Math.ceil(cols.length / 2)),
+    blade = (ox, oy, k, sg, c) =>
+      poly(
+        [
+          [ox, oy - k * 0.14],
+          [ox + sg * k * 0.17, oy - k * 0.16],
+          [ox + sg * k * 0.2, oy - k * 0.5],
+          [ox + sg * k * 0.06, oy - k * 0.52],
+        ],
+        c,
+      ),
+    put = (ox, sg, c, cs) => {
+      line(
+        [
+          [ox, hy],
+          [ox + sg * K * 0.04, hy - K * 0.14],
+        ],
+        [110, 80, 70],
+        Math.max(2, K * 0.07),
+      ); // the handle as it is
+      if (cs.length)
+        drawTinted(
+          baseOf(save.equip.weapon) + (sg < 0 ? '<' : '>'),
+          ox,
+          hy - K * 0.3,
+          K / 3,
+          cs,
+          (cx, cy, rr) => blade(cx, cy + rr * 0.9, rr * 3, sg, c),
+          'held',
+        );
+      else blade(ox, hy, K, sg, c);
+    }; /* the kitchen knife and the twin blades too, the blade in its forged colours, one in each hand as the picture shares them out (MELO 2026-11-30) */
   if (!hide1) {
     if (sl) glow(hx + K * 0.1, hy - K * 0.3, K * 0.5, [150, 140, 255], 0.8);
-    line(
-      [
-        [hx, hy],
-        [hx + K * 0.04, hy - K * 0.14],
-      ],
-      [110, 80, 70],
-      Math.max(2, K * 0.07),
-    );
-    poly(
-      [
-        [hx, hy - K * 0.14],
-        [hx + K * 0.17, hy - K * 0.16],
-        [hx + K * 0.2, hy - K * 0.5],
-        [hx + K * 0.06, hy - K * 0.52],
-      ],
-      col,
-    );
+    put(hx, 1, col, half(1));
     if (w.gem) circ(hx + K * 0.03, hy - K * 0.14, K * 0.035, w.gem);
   }
-  if (w.twin && !hide2) {
-    const gx = x - K * 0.3;
-    line(
-      [
-        [gx, hy],
-        [gx - K * 0.04, hy - K * 0.14],
-      ],
-      [110, 80, 70],
-      Math.max(2, K * 0.07),
-    );
-    poly(
-      [
-        [gx, hy - K * 0.14],
-        [gx - K * 0.17, hy - K * 0.16],
-        [gx - K * 0.2, hy - K * 0.5],
-        [gx - K * 0.06, hy - K * 0.52],
-      ],
-      w.col ? mix(w.col, [90, 90, 140], 0.12) : [206, 212, 230],
-    );
-  }
+  if (w.twin && !hide2) put(x - K * 0.3, -1, w.col ? mix(w.col, [90, 90, 140], 0.12) : [206, 212, 230], half(0));
 }
 function drawSword(
   x,
