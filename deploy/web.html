@@ -10139,8 +10139,11 @@ function drawKit(x, y, K, hide1, hide2) {
 function drawHud(hp, max = 6, live = true) {
   // live: in a fight (the drink can be tapped, so it glows); with the backpack open the same bar shows, still      // across the top during a fight: the hearts (a seventh, golden, when you came in fed), the charm worn, and a card if one is held
   const HY = $('top').getBoundingClientRect().top + 18; // level with the first row of corner buttons, right at the top of the safe area (MELO 2026-11-16; was 73 on every screen)
+  const hk = clamp(1 - (performance.now() - hudHeartT) / 650); // tapped: the hearts rattle a moment, each out of step with the next, as the ramen shop's jars do (MELO 2026-11-30)
+  hudHearts = [W / 2 - ((max - 1) / 2) * 22 - 11, W / 2 + ((max - 1) / 2) * 22 + 11, HY + 1];
   for (let i = 0; i < max; i++) {
-    const gold = i === 6;
+    const gold = i === 6,
+      jx = hk > 0 ? 1.8 * hk * Math.sin(performance.now() / 22 + i * 1.9) : 0;
     const hc = gold ? [255, 204, 110] : [236, 96, 110],
       hw =
         church.heal != null && church.healFrom != null && i >= church.healFrom && i < hp
@@ -10148,7 +10151,7 @@ function drawHud(hp, max = 6, live = true) {
           : 0;
     if (hw > 0) glow(W / 2 + (i - (max - 1) / 2) * 22, HY + 1, 13, [255, 236, 170], 0.6 * hw);
     drawHeart(
-      W / 2 + (i - (max - 1) / 2) * 22,
+      W / 2 + (i - (max - 1) / 2) * 22 + jx,
       HY + 1,
       7.5,
       i < hp ? mix(hc, [255, 244, 200], hw) : [70, 58, 100],
@@ -10342,8 +10345,14 @@ function recallGo() {
   saveNow();
   recallSay = 0.5; // said once the town shows through
 }
+let hudHearts = null, // [left, right, y] of the row of hearts as last drawn
+  hudHeartT = -1e9; // when they were last tapped
 function hudTap(x, y) {
   if (last - hudDrinkT > 120) return false;
+  if (hudHearts && x > hudHearts[0] && x < hudHearts[1] && Math.abs(y - hudHearts[2]) < 16) {
+    hudHeartT = performance.now();
+    return true;
+  } // the hearts only rattle, without a sound
   const h = hudDrink.find(h => Math.hypot(x - h[0], y - h[1]) < 22);
   if (!h) return false;
   if (h[2] === 'recall') recallHome(h);
