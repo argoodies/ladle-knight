@@ -1119,31 +1119,32 @@ const WORDC = {
     diam: [140, 64, 210],
     stone: [104, 104, 108],
   },
-  /* amethyst (once diamond) purple, everything of speed purple; iron dark grey (MELO 2026-11-30) */ WORDS = {
-    hans: {
-      ruby: '火花 烈焰 点燃',
-      topaz: '雷霆 雷劈 眩晕',
-      sapph: '霜环 寒冰 冰冻',
-      diam: '迅捷 攻速 疾风 移动速度 速度',
-      stone: '强力 伤害 守护 格挡',
+  /* amethyst (once diamond) purple, everything of speed purple; iron dark grey (MELO 2026-11-30); 伤害 and 攻速 are not coloured words, their numbers coloured only when a mineral is in them (mark) */ WORDS =
+    {
+      hans: {
+        ruby: '火花 烈焰 点燃',
+        topaz: '雷霆 雷劈 眩晕',
+        sapph: '霜环 寒冰 冰冻',
+        diam: '迅捷 疾风 移动速度 速度',
+        stone: '强力 守护 格挡',
+      },
+      hant: {
+        ruby: '火花 烈焰 點燃',
+        topaz: '雷霆 雷劈 眩暈',
+        sapph: '霜環 寒冰 冰凍',
+        diam: '迅捷 疾風 移動速度 速度',
+        stone: '強力 守護 格擋',
+      },
+      en: {
+        ruby: 'Sparking|sparks|Blazing|alight',
+        topaz: 'Thundering|lightning|Dazing|daze',
+        sapph: 'Frosty|frost ring|Icy|freeze',
+        diam: 'Swift-striking|Swift|faster|(?<![Aa]ttack )[Ss]peed',
+        stone: 'Mighty|Guarding|block',
+      },
     },
-    hant: {
-      ruby: '火花 烈焰 點燃',
-      topaz: '雷霆 雷劈 眩暈',
-      sapph: '霜環 寒冰 冰凍',
-      diam: '迅捷 攻速 疾風 移動速度 速度',
-      stone: '強力 傷害 守護 格擋',
-    },
-    en: {
-      ruby: 'Sparking|sparks|Blazing|alight',
-      topaz: 'Thundering|lightning|Dazing|daze',
-      sapph: 'Frosty|frost ring|Icy|freeze',
-      diam: 'Swift-striking|attack speed|Swift|faster|[Ss]peed',
-      stone: 'Mighty|damage|Guarding|block',
-    },
-  },
   WORDRE = {};
-function wordCols(txt) {
+function wordCols(txt, from = 0) {
   // a colour for each character of what a thing is: its powers' words in their mineral's colour, the rest none
   const L = LANG in WORDS ? LANG : 'hans';
   if (!WORDRE[L]) {
@@ -1158,18 +1159,60 @@ function wordCols(txt) {
     const w = R.m.find(e => new RegExp('^(?:' + e[0] + ')$').test(h[0]));
     if (w) out.fill(WORDC[w[1]], h.index, h.index + h[0].length);
   }
+  out.fill(null, 0, from); // the name before from takes no colour, nor lends one to the numbers after it (MELO 2026-11-30)
+  return numCols(txt, out);
+}
+function numCols(txt, out) {
+  // and the numbers that go with them (MELO 2026-11-30): in each clause that has a coloured word, its numbers, a
+  // chance's % and a die's range with them, take that word's colour (攻击伤害1: the 1; 15%概率点燃: the 15%)
+  const re = /(?:[^；;。，,.：:]|\.(?=\d))+/g; // a full stop ends a clause, a decimal point does not
+  for (const c of txt.matchAll(re)) {
+    const s = c.index,
+      e = s + c[0].length,
+      col = out.slice(s, e).find(Boolean);
+    if (!col) continue;
+    for (const n of c[0].matchAll(/\+?🎲?\d+(?:\.\d+)?(?:~\d+(?:\.\d+)?)?%?/gu))
+      out.fill(col, s + n.index, s + n.index + n[0].length);
+  }
   return out;
+}
+// a number marked to be coloured whatever words are round it: \u000e, s (iron) or d (amethyst), the number, \u000f
+const mark = (k, v) => '\u000e' + k + v + '\u000f';
+function unmark(txt) {
+  const force = [];
+  let o = '';
+  for (let i = 0; i < txt.length; i++) {
+    if (txt[i] !== '\u000e') {
+      o += txt[i];
+      continue;
+    }
+    const k = txt[i + 1],
+      j = txt.indexOf('\u000f', i);
+    for (const ch of txt.slice(i + 2, j)) {
+      force[o.length] = k === 's' ? WORDC.stone : WORDC.diam;
+      o += ch;
+    }
+    i = j;
+  }
+  return [o, force];
 }
 const qHead = (id, name) => '\u0005' + name + '\u0006'; // the name ends at \u0006: only what follows it, the description, is coloured (MELO 2026-11-30)
 function sayBubble(x, topY, txt, fs, al, maxw, avoid) {
   // avoid: [[x0, y0, x1, y1], …] on screen the bubble must keep clear of (the coffee house's open box, the backpack: MELO 2026-11-22)
   ctx.font = FONT(fs, true);
-  let cols = null;
+  let cols = null,
+    force = null;
   txt = String(txt);
+  if (txt.includes('\u000e')) [txt, force] = unmark(txt);
   if (txt[0] === '\u0005') {
     const e = Math.max(0, txt.indexOf('\u0006') - 1);
     txt = txt.slice(1).replace('\u0006', '');
-    cols = wordCols(txt).fill(null, 0, e);
+    cols = wordCols(txt, e);
+    if (force) force.splice(0, 2);
+  }
+  if (force) {
+    cols = cols || new Array(txt.length).fill(null);
+    force.forEach((c, i) => c && (cols[i] = c));
   }
   const lh = fs * 1.38,
     lay = mw => {
@@ -10703,7 +10746,9 @@ for (const l in STR) {
       if (k in o) return o[k];
       const u = save.uq && save.uq[k];
       if (!u || !o[u.b]) return undefined;
-      const X = STR[L].afx,
+      /* each power a sentence of its own, not ; between them (MELO 2026-11-30) */
+      const sentence = t => (L === 'en' ? t[0].toUpperCase() + t.slice(1) + '.' : t + '。'),
+        X = STR[L].afx,
         adj = u.a.map(([k2]) => X[k2] && X[k2][0]).filter(w => w && !o[u.b][0].includes(w)),
         /* no 守护守护十字架: a word the name already has is not said twice (MELO 2026-11-28) */ role =
           u.a.length >= 3 &&
@@ -10718,7 +10763,8 @@ for (const l in STR) {
           o[u.b][0],
           Object.keys(A)
             .map(k2 => (X[k2] ? X[k2][1](Math.min(CHANCE.includes(k2) ? 100 : 999, A[k2])) : ''))
-            .join(L === 'en' ? '; ' : '；') + (L === 'en' ? '.' : '。'),
+            .map(sentence)
+            .join(L === 'en' ? ' ' : ''),
         ];
       } /* a forged charm keeps its name, only blue, its own power made stronger (MELO 2026-11-28) */
       const wp = !!WPN[u.b],
@@ -10730,16 +10776,21 @@ for (const l in STR) {
                   u.a.reduce((n, [k2, v]) => n + (k2 === 'might' ? v : 0), 0),
                   L,
                 ),
+                wSpd(
+                  u.b,
+                  u.a.reduce((n, [k2, v]) => n + (k2 === 'haste' ? v : 0), 0),
+                  L,
+                ),
               ]
             : []
         ).concat(
-          u.a.filter(([k2]) => X[k2] && !(wp && k2 === 'might')).map(([k2, v]) => X[k2][1](v)),
-        ); /* a weapon: its damage first, iron already in it (MELO 2026-11-28) */
+          u.a.filter(([k2]) => X[k2] && !(wp && (k2 === 'might' || k2 === 'haste'))).map(([k2, v]) => X[k2][1](v)),
+        ); /* a weapon: its damage first, iron already in it (MELO 2026-11-28); then its attack speed, amethyst already in it (MELO 2026-11-30) */
       return [
         role
           ? role + (L === 'en' ? "'s " : '') + o[u.b][0]
           : adj.map(w => w + (L === 'en' ? ' ' : '')).join('') + o[u.b][0],
-        ds.join(L === 'en' ? '; ' : '；') + (L === 'en' ? '.' : '。'),
+        ds.map(sentence).join(L === 'en' ? ' ' : ''),
       ];
     },
   });
@@ -10916,15 +10967,23 @@ const WNAME = {
 function wDesc(id, L) {
   // a plain weapon says only what it is (MELO 2026-11-28): speed, hit and parry are for the player to feel
   const n = WNAME[L][id],
-    d = Math.max(1, Math.round(WPN[id].cut || 1));
+    d = Math.max(1, Math.round((WPN[id].cut || 1) * DMGK));
   return L === 'en'
-    ? (WPN[id].twin ? 'A pair of ' : /^[AEIOU]/.test(n) ? 'An ' : 'A ') + n + `; attack damage ${d}.`
-    : '一把' + n + (L === 'hans' ? `，攻击伤害${d}。` : `，攻擊傷害${d}。`);
+    ? (WPN[id].twin ? 'A pair of ' : /^[AEIOU]/.test(n) ? 'An ' : 'A ') +
+        n +
+        `. Attack damage ${d}. ${wSpd(id, 0, L).replace('a', 'A')}.`
+    : '一把' + n + '。' + (L === 'hans' ? `攻击伤害${d}。` : `攻擊傷害${d}。`) + wSpd(id, 0, L) + '。';
 } // and its damage, the plain hit's (MELO 2026-11-28)
 const wDmg = (b, mt, L) => {
-  const d = Math.max(1, Math.round((WPN[b].cut || 1) * (1 + mt / 100)));
-  return L === 'en' ? `attack damage ${d}` : (L === 'hans' ? '攻击伤害' : '攻擊傷害') + d; // 攻击伤害: only 伤害 in iron's colour (MELO 2026-11-30)
+  const d = Math.max(1, Math.round((WPN[b].cut || 1) * DMGK * (1 + mt / 100)));
+  return (L === 'en' ? 'attack damage ' : L === 'hans' ? '攻击伤害' : '攻擊傷害') + (mt > 0 ? mark('s', d) : d); // its number in iron's colour only when iron is in it (MELO 2026-11-30)
 }; // a forged weapon's damage, iron worked in
+const KNIFECD = 0.42,
+  DMGK = 5 /* every weapon's damage, and fire's, sparks' and lightning's, five times what it was (MELO 2026-11-30) */,
+  wSpd = (b, h, L) => {
+    const v = Math.round(((10 * KNIFECD) / (WPN[b].cd || KNIFECD)) * (1 + Math.min(100, h) / 100));
+    return (L === 'en' ? 'attack speed ' : '攻速') + (h > 0 ? mark('d', v) : v); // in amethyst's only when amethyst is in it
+  }; // attack speed against the kitchen knife's 10 (MELO 2026-11-30): swings a second over the knife's, amethyst worked in
 for (const l in STR) {
   const T = STR[l].items;
   for (const k of ['sleep', 'rubyknife', 'sapphsword', 'topazknife', 'diamsword', 'agatesword', 'turqtwin'])
@@ -13262,8 +13321,8 @@ const MINIONS = ['ass'],
   TIERS = 5,
   SUCKR = 99,
   SUCKVIS = 6,
-  MINHP = 3,
-  BOSSHP = 100,
+  MINHP = 30,
+  BOSSHP = 500 /* numbers made bigger (MELO 2026-11-30): a small foe 30, a boss (Imp, Advocate, whirlwind) 500; the kitchen knife hits 10 */,
   HEIRHP = 30; // a small foe takes three plain cuts, a boss a hundred; every hit on you, the boss's too, costs one heart
 const TORCH = [8, CW / 2]; // the torch in the middle of the floor: lighting it starts a fight
 const CANDLES = [
@@ -15313,7 +15372,7 @@ function churchDamage(e, n) {
     c.passes > 0 &&
     c.adv &&
     c.adv.hp > 0 &&
-    e.hp - n <= 10 &&
+    e.hp - n <= BOSSHP / 10 &&
     !c.foes.some(f => f !== e && f.kind === 'imp' && f.hp > 0)
   ) {
     // round 6: rather than die, the last Imp kills itself and the Advocate takes up its blade
@@ -15397,7 +15456,9 @@ function churchStrike(e, parry) {
     e,
     Math.max(
       1,
-      Math.round((parry ? (wpn().cut || 1) * 3 + stat('parry') : (wpn().cut || 1) + Math.min(3, stat('cut'))) * mt),
+      Math.round(
+        (parry ? (wpn().cut || 1) * 3 + stat('parry') : (wpn().cut || 1) + Math.min(3, stat('cut'))) * DMGK * mt,
+      ),
     ),
   );
   /* whole numbers only, rounded (MELO 2026-11-28) */ /* every parry three times the weapon's plain hit (MELO 2026-11-28) */ /* iron: plain hits and parries both times a factor (MELO 2026-11-28) */ /* every blade's parry is 3 now, the Facet Knife's 2 (MELO 2026-11-22) */ if (
@@ -15413,7 +15474,7 @@ function churchStrike(e, parry) {
   if (!parry && !shut && e.hp > 0 && Math.random() < stat('spark') / 100) {
     c.fx.push({ k: 'spark', x: e.x, y: e.y, t: 0, T: 0.55 });
     ignite(0.9);
-    /* the sound of something catching fire (MELO 2026-11-20) */ churchDamage(e, 8);
+    /* the sound of something catching fire (MELO 2026-11-20) */ churchDamage(e, 8 * DMGK);
   } /* sparks 8, was 5 (MELO 2026-11-28) */
   if (!parry && !shut && Math.random() < stat('frostring') / 100) {
     c.fx.push({ k: 'frostring', x: e.x, y: e.y, t: 0, T: 0.7, R: 2, hit: [] });
@@ -15431,7 +15492,7 @@ function churchStrike(e, parry) {
       sfx(90, 0.4, 0.3, 'sawtooth');
       const sp = z.spin;
       z.spin = 0;
-      churchDamage(z, 15);
+      churchDamage(z, 15 * DMGK);
       /* lightning 15, was 10 (MELO 2026-11-28) */ if (z.hp > 0) z.spin = sp;
     }
   } // the Doomsday Necklace: lightning on one foe at random, whatever it is doing
@@ -15983,7 +16044,7 @@ function updateChurch(dt) {
       if ((e.burnT -= dt) <= 1e-6) {
         e.burnT += 1;
         e.burnN--;
-        churchDamage(e, 2);
+        churchDamage(e, 2 * DMGK);
       }
     } // the Fire Blade: alight for five seconds, two points of life lost every second (MELO 2026-11-28: was one)
   c.foes = c.foes.filter(e => e.hp > 0 || e.dead > 0 || e.corpse);
@@ -17477,7 +17538,7 @@ function drawChurch(t, dt) {
               r = k * 0.14;
             star4(sx, sy, r);
           } // dizzy: three little stars wheel round its head
-        if (e.hp > 0 && !(e.app > 0) && e.max > 2 && (big || e.hp < e.max)) {
+        if (e.hp > 0 && !(e.app > 0) && e.max > MINHP && (big || e.hp < e.max)) {
           const bw = k * (big ? 0.9 : 0.6),
             bh = Math.max(3, k * 0.08),
             bx = x - bw / 2,
@@ -17491,7 +17552,7 @@ function drawChurch(t, dt) {
         }
         if (open) {
           const g = k * (0.17 + 0.03 * pulse),
-            gy = y - k * (top + (e.max > 2 ? 0.28 : 0.03));
+            gy = y - k * (top + (e.max > MINHP ? 0.28 : 0.03));
           glow(x, gy, g * 2.4, Y, 0.8);
           poly(
             [
@@ -19652,7 +19713,7 @@ if (location.hash) {
         p.y = p.ty = my + 0.4;
         p.sw = 0.1;
         p.sa = -2.2; // round one: the two assassins are down, the whirlwind is tearing about
-        c.foes = [foe('whirl', 8.6, my - 1.5, { spin: 2, turn: 1, hp: 64, ax: 0.8, ay: 0.6, hit: 0.1 })];
+        c.foes = [foe('whirl', 8.6, my - 1.5, { spin: 2, turn: 1, hp: BOSSHP * 0.64, ax: 0.8, ay: 0.6, hit: 0.1 })];
       } else {
         c.foes = [];
         c.done = true;
