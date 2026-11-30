@@ -445,7 +445,7 @@ const STR = {
         topaz: ['黄宝石', '珍贵的宝石，可以用来锻造武器。'],
         sapph: ['蓝宝石', '珍贵的宝石，可以用来锻造武器。'],
         ruby: ['红宝石', '珍贵的宝石，可以用来锻造武器。'],
-        diam: ['钻石', '最珍贵的宝石，可以用来锻造武器。'],
+        diam: ['紫水晶', '最珍贵的宝石，可以用来锻造武器。'],
       },
       welcome: '欢迎来玩一分钟染。',
       night: '天黑请闭眼。',
@@ -714,7 +714,7 @@ const STR = {
         topaz: ['黃寶石', '珍貴的寶石，可以用來鍛造武器。'],
         sapph: ['藍寶石', '珍貴的寶石，可以用來鍛造武器。'],
         ruby: ['紅寶石', '珍貴的寶石，可以用來鍛造武器。'],
-        diam: ['鑽石', '最珍貴的寶石，可以用來鍛造武器。'],
+        diam: ['紫水晶', '最珍貴的寶石，可以用來鍛造武器。'],
       },
       welcome: '歡迎來玩一分鐘染。',
       night: '天黑請閉眼。',
@@ -996,7 +996,7 @@ const STR = {
         topaz: ['Topaz', 'A precious stone for forging weapons.'],
         sapph: ['Sapphire', 'A precious stone for forging weapons.'],
         ruby: ['Ruby', 'A precious stone for forging weapons.'],
-        diam: ['Diamond', 'The most precious stone for forging weapons.'],
+        diam: ['Amethyst', 'The most precious stone for forging weapons.'],
       },
       welcome: 'Welcome to moment puzzle.',
       night: 'Night falls. Close your eyes.',
@@ -1116,30 +1116,30 @@ const WORDC = {
     ruby: [214, 36, 60],
     topaz: [196, 132, 0],
     sapph: [36, 92, 228],
-    diam: [150, 152, 162],
-    stone: [88, 86, 86],
+    diam: [140, 64, 210],
+    stone: [104, 104, 108],
   },
-  /* diamond light grey, iron dark grey: no ring round the letters (MELO 2026-11-30) */ WORDS = {
+  /* amethyst (once diamond) purple, everything of speed purple; iron dark grey (MELO 2026-11-30) */ WORDS = {
     hans: {
       ruby: '火花 烈焰 点燃',
       topaz: '雷霆 雷劈 眩晕',
       sapph: '霜环 寒冰 冰冻',
-      diam: '迅捷 攻速 疾风 移动速度',
-      stone: '强力 伤害增加 守护 格挡',
+      diam: '迅捷 攻速 疾风 移动速度 速度',
+      stone: '强力 伤害 守护 格挡',
     },
     hant: {
       ruby: '火花 烈焰 點燃',
       topaz: '雷霆 雷劈 眩暈',
       sapph: '霜環 寒冰 冰凍',
-      diam: '迅捷 攻速 疾風 移動速度',
-      stone: '強力 傷害增加 守護 格擋',
+      diam: '迅捷 攻速 疾風 移動速度 速度',
+      stone: '強力 傷害 守護 格擋',
     },
     en: {
       ruby: 'Sparking|sparks|Blazing|alight',
       topaz: 'Thundering|lightning|Dazing|daze',
       sapph: 'Frosty|frost ring|Icy|freeze',
-      diam: 'Swift-striking|attack speed|Swift|faster',
-      stone: 'Mighty|damage \\+|Guarding|block',
+      diam: 'Swift-striking|attack speed|Swift|faster|[Ss]peed',
+      stone: 'Mighty|damage|Guarding|block',
     },
   },
   WORDRE = {};
@@ -1160,15 +1160,16 @@ function wordCols(txt) {
   }
   return out;
 }
-const qHead = (id, name) => '\u0005' + name;
+const qHead = (id, name) => '\u0005' + name + '\u0006'; // the name ends at \u0006: only what follows it, the description, is coloured (MELO 2026-11-30)
 function sayBubble(x, topY, txt, fs, al, maxw, avoid) {
   // avoid: [[x0, y0, x1, y1], …] on screen the bubble must keep clear of (the coffee house's open box, the backpack: MELO 2026-11-22)
   ctx.font = FONT(fs, true);
   let cols = null;
   txt = String(txt);
   if (txt[0] === '\u0005') {
-    txt = txt.slice(1);
-    cols = wordCols(txt);
+    const e = Math.max(0, txt.indexOf('\u0006') - 1);
+    txt = txt.slice(1).replace('\u0006', '');
+    cols = wordCols(txt).fill(null, 0, e);
   }
   const lh = fs * 1.38,
     lay = mw => {
@@ -10924,7 +10925,7 @@ const ORES = ['stone'],
     topaz: [252, 192, 56],
     sapph: [56, 108, 236],
     ruby: [230, 36, 70],
-    diam: [226, 246, 255],
+    diam: [168, 92, 236] /* amethyst, once a diamond (MELO 2026-11-30) */,
   },
   MATP = { stone: 1, topaz: 3, sapph: 4, ruby: 4, diam: 6 }, // what each sells for in the coffee house
   BASIC = Object.keys(WPN),
@@ -11164,7 +11165,7 @@ const AFXMAT = {
     ruby: [236, 40, 72],
     topaz: [255, 196, 40],
     sapph: [48, 110, 255],
-    diam: [255, 255, 255],
+    diam: [150, 70, 230],
     stone: [120, 112, 104],
   },
   TINTED = new Map();
@@ -11177,6 +11178,34 @@ function uqCols(id) {
     if (m && !ms.includes(m)) ms.push(m);
   }
   return ms.map(m => TINTC[m]);
+}
+function metalMask(a, mk) {
+  // only the metal takes the minerals' colours (MELO 2026-11-30): the blades, heads and points, drawn in greys and
+  // silvers; the handles' wood, the gold of a guard, a charm's own colour stay as they are. Grey is what has no colour
+  const m = mk(),
+    mc = m.getContext('2d'),
+    d = a.getContext('2d').getImageData(0, 0, a.width, a.height),
+    p = d.data,
+    bb = [1e9, 1e9, -1, -1];
+  for (let i = 0; i < p.length; i += 4) {
+    const hi = Math.max(p[i], p[i + 1], p[i + 2]),
+      lo = Math.min(p[i], p[i + 1], p[i + 2]),
+      s = hi ? (hi - lo) / hi : 1;
+    p[i + 3] *= clamp((0.4 - s) / 0.15, 0, 1);
+    if (p[i + 3] > 128) {
+      const q = i / 4,
+        x = q % a.width,
+        y = (q / a.width) | 0;
+      bb[0] = Math.min(bb[0], x);
+      bb[1] = Math.min(bb[1], y);
+      bb[2] = Math.max(bb[2], x);
+      bb[3] = Math.max(bb[3], y);
+    }
+  } // greyer than a quarter, all of it; more coloured than four tenths, none
+  mc.putImageData(d, 0, 0);
+  if (bb[2] < bb[0]) bb.splice(0, 4, 0, 0, a.width, a.height);
+  m.bb = bb; // where the metal lies: the colours' bands run across it alone, so none of them falls on the handle
+  return m;
 }
 function drawTinted(id, x, y, r, cols) {
   const dpr = devicePixelRatio || 1,
@@ -11199,30 +11228,30 @@ function drawTinted(id, x, y, r, cols) {
     } finally {
       ctx = real;
     }
-    c = mk();
-    const cc = c.getContext('2d');
+    const t = mk(),
+      cc = t.getContext('2d'),
+      mask =
+        ITEMS0[id] === 'acc' && id !== 'guard'
+          ? Object.assign(a, { bb: [0, 0, a.width, a.height] })
+          : metalMask(
+              a,
+              mk,
+            ); /* the charms are all metal: the whole of them; the cross's own cross is not, its shield is (MELO 2026-11-30) */
     cc.drawImage(a, 0, 0);
-    cc.globalCompositeOperation = 'color'; // its colour from the minerals, its light and shade its own
-    const g = cc.createLinearGradient(c.width * 0.2, c.width * 0.2, c.width * 0.8, c.width * 0.8);
+    cc.globalCompositeOperation = id === 'swift' ? 'multiply' : 'color'; // its colour from the minerals, its light and shade its own; the earring is white, too light to take a colour that way, so it is dyed (MELO 2026-11-30)
+    const g = cc.createLinearGradient(...mask.bb);
     cols.forEach((col, i) => {
       g.addColorStop(i / cols.length, css(col));
       g.addColorStop((i + 1) / cols.length, css(col));
     }); // two or three minerals: a band of each along it, not blended into one
     cc.fillStyle = g;
-    cc.fillRect(0, 0, c.width, c.height);
-    if (cols.includes(TINTC.diam)) {
-      cc.globalCompositeOperation = 'screen';
-      const w = cc.createLinearGradient(c.width * 0.2, c.width * 0.2, c.width * 0.8, c.width * 0.8);
-      cols.forEach((col, i) => {
-        const a = col === TINTC.diam ? 0.6 : 0;
-        w.addColorStop(i / cols.length, css([255, 255, 255], a));
-        w.addColorStop((i + 1) / cols.length, css([255, 255, 255], a));
-      });
-      cc.fillStyle = w;
-      cc.fillRect(0, 0, c.width, c.height);
-    } /* diamond is white, not cyan (MELO 2026-11-30): its band drained of colour, then lightened */
-    cc.globalCompositeOperation = 'destination-in'; // only where the picture is
-    cc.drawImage(a, 0, 0);
+    cc.fillRect(0, 0, t.width, t.height);
+    cc.globalCompositeOperation = 'destination-in'; // only where the picture is metal
+    cc.drawImage(mask, 0, 0);
+    c = mk();
+    const fc = c.getContext('2d');
+    fc.drawImage(a, 0, 0);
+    fc.drawImage(t, 0, 0); // the wood, the gold, the gems as they were; the metal recoloured over them
     if (TINTED.size > 300) TINTED.clear();
     TINTED.set(key, c);
   }
