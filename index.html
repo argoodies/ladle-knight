@@ -11096,34 +11096,83 @@ function drawGhost(id, x, y, r, a = 0.13) {
   ctx.restore();
 }
 function drawItem(id, x, y, r) {
-  const u = save.uq && save.uq[id];
+  const cols = uqCols(id);
   id = baseOf(id);
   const o = id === 'coffee' ? [0, 0] : itemOff(id);
-  /* the iced coffee goes by its cup alone, not the box round it and its straw (MELO 2026-11-28) */ drawItem0(
-    id,
-    x - o[0] * r,
-    y - o[1] * r,
-    r,
-  );
-  if (u) qualStar(x + r * 0.95, y - r * 0.95, r * 0.42, u.q); // a blue, gold or green piece: a star of its colour on its corner (MELO 2026-11-30)
+  /* the iced coffee goes by its cup alone, not the box round it and its straw (MELO 2026-11-28) */
+  if (cols.length) return drawTinted(id, x - o[0] * r, y - o[1] * r, r, cols);
+  drawItem0(id, x - o[0] * r, y - o[1] * r, r);
 }
-function qualStar(x, y, R, q) {
-  const col = q > 2 ? [110, 220, 130] : q > 1 ? [255, 206, 84] : [110, 165, 255];
-  ctx.save();
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5,
-      rr = i % 2 ? R * 0.45 : R;
-    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+// A piece with powers takes the colours of the five minerals those powers come from (MELO 2026-11-30): its whole picture
+// is recoloured, its light and shade kept; with two or three powers of different minerals, their colours run across it.
+const AFXMAT = {
+    flame: 'ruby',
+    spark: 'ruby',
+    thunder: 'topaz',
+    stun: 'topaz',
+    freeze: 'sapph',
+    frostring: 'sapph',
+    haste: 'diam',
+    speed: 'diam',
+    might: 'stone',
+    block: 'stone',
+  }, // only the minerals' powers: a piece gets powers only at the furnace, and a charm only its own mineral's (ACCMAT)
+  TINTC = {
+    ruby: [236, 40, 72],
+    topaz: [255, 196, 40],
+    sapph: [48, 110, 255],
+    diam: [150, 225, 255],
+    stone: [120, 112, 104],
+  },
+  TINTED = new Map();
+function uqCols(id) {
+  const u = save.uq && save.uq[id];
+  if (!u || !u.a) return [];
+  const ms = [];
+  for (const [k] of u.a) {
+    const m = AFXMAT[k];
+    if (m && !ms.includes(m)) ms.push(m);
   }
-  ctx.closePath();
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(1, R * 0.28);
-  ctx.strokeStyle = 'rgba(255,255,255,.9)';
-  ctx.stroke();
-  ctx.fillStyle = css(col);
-  ctx.fill();
-  ctx.restore();
+  return ms.map(m => TINTC[m]);
+}
+function drawTinted(id, x, y, r, cols) {
+  const dpr = devicePixelRatio || 1,
+    S = Math.ceil(r * 5),
+    key = id + '|' + Math.round(r * 4) + '|' + dpr + '|' + cols.join(';');
+  let c = TINTED.get(key);
+  if (!c) {
+    const mk = () => {
+        const m = document.createElement('canvas');
+        m.width = m.height = Math.ceil(S * dpr);
+        return m;
+      },
+      a = mk(),
+      ac = a.getContext('2d'),
+      real = ctx;
+    ac.scale(dpr, dpr);
+    ctx = ac;
+    try {
+      drawItem0(id, S / 2, S / 2, r);
+    } finally {
+      ctx = real;
+    }
+    c = mk();
+    const cc = c.getContext('2d');
+    cc.drawImage(a, 0, 0);
+    cc.globalCompositeOperation = 'color'; // its colour from the minerals, its light and shade its own
+    const g = cc.createLinearGradient(c.width * 0.2, c.width * 0.2, c.width * 0.8, c.width * 0.8);
+    cols.forEach((col, i) => {
+      g.addColorStop(i / cols.length, css(col));
+      g.addColorStop((i + 1) / cols.length, css(col));
+    }); // two or three minerals: a band of each along it, not blended into one
+    cc.fillStyle = g;
+    cc.fillRect(0, 0, c.width, c.height);
+    cc.globalCompositeOperation = 'destination-in'; // only where the picture is
+    cc.drawImage(a, 0, 0);
+    if (TINTED.size > 300) TINTED.clear();
+    TINTED.set(key, c);
+  }
+  ctx.drawImage(c, x - S / 2, y - S / 2, S, S);
 }
 function drawItem0(id, x, y, r) {
   if (id === 'coin') {
