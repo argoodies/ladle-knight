@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HS = '/root/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell'
 OUT = os.environ.get('OUT', '/dev/shm/botc/shots7')
 LOC = {'hans': 'zh-Hans', 'hant': 'zh-Hant', 'en': 'en-US'}
-COMMON = "window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; }, 250);"  # 0.1.17: an iced coffee in the drink well in every shot (MELO 2026-11-30)
+COMMON = "window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; save.cards.recall = 1; save.equip.recall = 'recall'; }, 250);"  # 0.1.17: an iced coffee in the drink well in every shot (MELO 2026-11-30)
 SCENES_ALL = {
  1: """setTimeout(() => { enterStall(); fade = 0; const want = { chili: 2, cilantro: 2, beef: true };      /* 0.1.17 (MELO 2026-11-30): chili twice, cilantro and beef, all in the bowl, the pot left empty */      // the drunk orders a plain beef noodle, the shortest way he can say it
       let text = orderText(want); for (let k = 0; k < 80; k++) { const t2 = orderText(want); if (t2.length < text.length) text = t2; }
