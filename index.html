@@ -9518,12 +9518,25 @@ function drawHeld(x, y, K, hide1, hide2) {
       sn = Math.sin(rot),
       X = hx + K * 0.04 + sn * gy,
       Y = hy - c * gy; /* held as the kitchen knife is held */
-    if (!hide1) drawW(w, X, Y, r, 1, rot, hl);
+    const cols = uqCols(save.equip.weapon),
+      dw = (X, Y) =>
+        cols.length
+          ? drawTinted(
+              baseOf(save.equip.weapon),
+              X,
+              Y,
+              r,
+              cols,
+              (cx, cy, rr) => drawW(w, cx, cy, rr, 1, rot, hl),
+              'held',
+            )
+          : drawW(w, X, Y, r, 1, rot, hl); /* a forged one in his hand in its colours too (MELO 2026-11-30) */
+    if (!hide1) dw(X, Y);
     if (w.twin && !hide2) {
       ctx.save();
       ctx.translate(x - (X - x), Y);
       ctx.scale(-1, 1);
-      drawW(w, 0, 0, r, 1, rot, hl);
+      dw(0, 0);
       ctx.restore();
     }
     return;
@@ -11139,8 +11152,8 @@ function drawGhost(id, x, y, r, a = 0.13) {
   ctx.drawImage(c, x - S / 2, y - S / 2, S, S);
   ctx.restore();
 }
-function drawItem(id, x, y, r) {
-  const cols = uqCols(id);
+function drawItem(id, x, y, r, cols = uqCols(id)) {
+  // cols: the forged colours, its own if it is a forged piece; given for one not yet made (the furnace's finished piece)
   id = baseOf(id);
   const o = id === 'coffee' ? [0, 0] : itemOff(id);
   /* the iced coffee goes by its cup alone, not the box round it and its straw (MELO 2026-11-28) */
@@ -11171,9 +11184,11 @@ const AFXMAT = {
   TINTED = new Map();
 function uqCols(id) {
   const u = save.uq && save.uq[id];
-  if (!u || !u.a) return [];
+  return u && u.a ? afxCols(u.a) : [];
+}
+function afxCols(a) {
   const ms = [];
-  for (const [k] of u.a) {
+  for (const [k] of a) {
     const m = AFXMAT[k];
     if (m && !ms.includes(m)) ms.push(m);
   }
@@ -11207,10 +11222,13 @@ function metalMask(a, mk) {
   m.bb = bb; // where the metal lies: the colours' bands run across it alone, so none of them falls on the handle
   return m;
 }
-function drawTinted(id, x, y, r, cols) {
+function drawTinted(id, x, y, r, cols, paint, tag = '') {
+  // paint(cx, cy, r): how to draw it, if not as its picture (the weapon in the chef's hand); drawn once at a size to the
+  // half pixel, kept, and laid down scaled to the size wanted
   const dpr = devicePixelRatio || 1,
-    S = Math.ceil(r * 5),
-    key = id + '|' + Math.round(r * 4) + '|' + dpr + '|' + cols.join(';');
+    rq = Math.max(1, Math.round(r * 2) / 2),
+    S = Math.ceil(rq * (paint ? 7 : 5)),
+    key = id + '|' + tag + '|' + rq + '|' + dpr + '|' + cols.join(';');
   let c = TINTED.get(key);
   if (!c) {
     const mk = () => {
@@ -11224,7 +11242,8 @@ function drawTinted(id, x, y, r, cols) {
     ac.scale(dpr, dpr);
     ctx = ac;
     try {
-      drawItem0(id, S / 2, S / 2, r);
+      if (paint) paint(S / 2, S / 2, rq);
+      else drawItem0(id, S / 2, S / 2, rq);
     } finally {
       ctx = real;
     }
@@ -11255,7 +11274,8 @@ function drawTinted(id, x, y, r, cols) {
     if (TINTED.size > 300) TINTED.clear();
     TINTED.set(key, c);
   }
-  ctx.drawImage(c, x - S / 2, y - S / 2, S, S);
+  const k = (S * r) / rq;
+  ctx.drawImage(c, x - k / 2, y - k / 2, k, k);
 }
 function drawItem0(id, x, y, r) {
   if (id === 'coin') {
@@ -18707,7 +18727,8 @@ function drawAlch(t) {
         q[0],
         q[1] - s * 0.2,
         s * 0.28,
-      );
+        save.forge.out.a ? afxCols(save.forge.out.a) : [],
+      ); /* the finished piece in the colours it will have (MELO 2026-11-30) */
     }
   } // a finished blade waits on the furnace, glowing
   if (!(bag.open && bag.forge)) drawForgeBubble(t, GEARPD, bag.cell || 48, (bag.cell || 48) + GEARPD, null); // what is in the furnace, shown over it always
