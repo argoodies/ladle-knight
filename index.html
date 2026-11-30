@@ -9295,11 +9295,11 @@ function drawKnifeFlat(x, y, r, rot) {
   drawKnife(0, 0, r, 1);
   ctx.restore();
 } // the knife lying on the floor, foreshortened
-function drawKnife(x, y, r, a = 1, blade = [226, 232, 244]) {
-  // the kitchen knife, as a picture
+function drawKnife(x, y, r, a = 1, blade = [226, 232, 244], rot = -0.6) {
+  // the kitchen knife, as a picture (rot: how it leans; in the hand, nearly upright)
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(-0.6);
+  ctx.rotate(rot);
   ctx.globalAlpha *= a;
   ctx.fillStyle = css(blade);
   rrect(-r * 0.25, -r * 0.95, r * 0.8, r * 1.15, r * 0.1);
@@ -9590,43 +9590,39 @@ function drawHeld(x, y, K, hide1, hide2) {
         : k
           ? cols.slice(Math.floor(cols.length / 2))
           : cols.slice(0, Math.ceil(cols.length / 2)),
-    blade = (ox, oy, k, sg, c) =>
-      poly(
-        [
-          [ox, oy - k * 0.14],
-          [ox + sg * k * 0.17, oy - k * 0.16],
-          [ox + sg * k * 0.2, oy - k * 0.5],
-          [ox + sg * k * 0.06, oy - k * 0.52],
-        ],
-        c,
-      ),
-    put = (ox, sg, c, cs) => {
-      line(
-        [
-          [ox, hy],
-          [ox + sg * K * 0.04, hy - K * 0.14],
-        ],
-        [110, 80, 70],
-        Math.max(2, K * 0.07),
-      ); // the handle as it is
+    kr = K * 0.3,
+    kRot = 0.3, // leaning out, its edge toward the foes, as the twin blades used to (MELO 2026-11-30)
+    knifeAt = (ox, sg, c, cs) => {
+      const gx = -0.07 * kr,
+        gy = 0.6 * kr,
+        dx = -(Math.cos(kRot) * gx - Math.sin(kRot) * gy),
+        dy = -(Math.sin(kRot) * gx + Math.cos(kRot) * gy); // the knife placed so its handle is in the hand
+      ctx.save();
+      ctx.translate(ox, hy - K * 0.07); // held a little higher (MELO 2026-11-30)
+      ctx.scale(sg, 1);
       if (cs.length)
         drawTinted(
           baseOf(save.equip.weapon) + (sg < 0 ? '<' : '>'),
-          ox,
-          hy - K * 0.3,
-          K / 3,
+          dx,
+          dy,
+          kr,
           cs,
-          (cx, cy, rr) => blade(cx, cy + rr * 0.9, rr * 3, sg, c),
-          'held',
+          (cx, cy, rr) => drawKnife(cx, cy, rr, 1, c, kRot),
+          'heldk',
         );
-      else blade(ox, hy, K, sg, c);
-    }; /* the kitchen knife and the twin blades too, the blade in its forged colours, one in each hand as the picture shares them out (MELO 2026-11-30) */
+      else drawKnife(dx, dy, kr, 1, c, kRot);
+      ctx.restore();
+    }; /* the kitchen knife and the twin blades in the hand as in their picture (MELO 2026-11-30): the pair leaning apart, each edge outward (the left one mirrored), the left with the picture's first colours, the right its last */
+  if (w.twin) {
+    if (!hide2) knifeAt(x - K * 0.3, -1, [226, 232, 244], half(0));
+    if (!hide1) knifeAt(hx, 1, [206, 212, 230], half(1));
+    return;
+  }
   if (!hide1) {
     if (sl) glow(hx + K * 0.1, hy - K * 0.3, K * 0.5, [150, 140, 255], 0.8);
-    put(hx, 1, col, half(1));
+    knifeAt(hx, 1, col, cols);
     if (w.gem) circ(hx + K * 0.03, hy - K * 0.14, K * 0.035, w.gem);
   }
-  if (w.twin && !hide2) put(x - K * 0.3, -1, w.col ? mix(w.col, [90, 90, 140], 0.12) : [206, 212, 230], half(0));
 }
 function drawSword(
   x,
