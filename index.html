@@ -10918,12 +10918,12 @@ function wDesc(id, L) {
   const n = WNAME[L][id],
     d = Math.max(1, Math.round(WPN[id].cut || 1));
   return L === 'en'
-    ? (WPN[id].twin ? 'A pair of ' : /^[AEIOU]/.test(n) ? 'An ' : 'A ') + n + `; damage ${d}.`
-    : '一把' + n + (L === 'hans' ? `，伤害${d}。` : `，傷害${d}。`);
+    ? (WPN[id].twin ? 'A pair of ' : /^[AEIOU]/.test(n) ? 'An ' : 'A ') + n + `; attack damage ${d}.`
+    : '一把' + n + (L === 'hans' ? `，攻击伤害${d}。` : `，攻擊傷害${d}。`);
 } // and its damage, the plain hit's (MELO 2026-11-28)
 const wDmg = (b, mt, L) => {
   const d = Math.max(1, Math.round((WPN[b].cut || 1) * (1 + mt / 100)));
-  return L === 'en' ? `damage ${d}` : (L === 'hans' ? '伤害' : '傷害') + d;
+  return L === 'en' ? `attack damage ${d}` : (L === 'hans' ? '攻击伤害' : '攻擊傷害') + d; // 攻击伤害: only 伤害 in iron's colour (MELO 2026-11-30)
 }; // a forged weapon's damage, iron worked in
 for (const l in STR) {
   const T = STR[l].items;
