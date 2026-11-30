@@ -8692,6 +8692,21 @@ function drawTowerRoom(t) {
       ctx.restore();
     }
     tw.HIT.circle = P(TCIR[0], TCIR[1]);
+    if (!tw.circle) {
+      const q = tw.HIT.circle,
+        y = q[1] - s * 0.55 - Math.abs(Math.sin(t * 3)) * s * 0.12,
+        r = s * 0.11;
+      glow(q[0], y, r * 4, [255, 236, 170], 0.7);
+      poly(
+        [
+          [q[0], y - r * 1.3],
+          [q[0] + r, y],
+          [q[0], y + r * 1.3],
+          [q[0] - r, y],
+        ],
+        [255, 236, 170],
+      );
+    } // a sparkle over the circle while it is unlit, every visit; lit, it is gone (MELO 2026-11-30)
   } // the magic circle in the middle of the floor (MELO 2026-11-27): always there as a faint trace; a tap lights it, another and you step in
   const objs = [];
   objs.push({
@@ -8737,22 +8752,8 @@ function drawTowerRoom(t) {
       });
       tw.HIT.man = [q[0], q[1] - K * 0.7];
       tw.manAt = q;
-      if (!tw.talked) {
-        const y = q[1] - K * 1.95 - Math.abs(Math.sin(t * 3)) * s * 0.12,
-          r = s * 0.11;
-        glow(q[0], y, r * 4, [255, 236, 170], 0.7);
-        poly(
-          [
-            [q[0], y - r * 1.3],
-            [q[0] + r, y],
-            [q[0], y + r * 1.3],
-            [q[0] - r, y],
-          ],
-          [255, 236, 170],
-        );
-      }
     },
-  }); // a sparkle over his head until you speak to him on this visit (MELO 2026-11-30)
+  }); // no sparkle over him (MELO 2026-11-30: it moved to the unlit circle)
   objs.push({
     k: tw.x + tw.y + 0.01,
     d: () => {
