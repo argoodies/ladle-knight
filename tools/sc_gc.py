@@ -15,7 +15,7 @@ A = [('own_ramen', 20, ('給自己做拉麵', '给自己做拉面', 'A Bowl for 
      ('forge_topaz2', 20, ('鍛造大黃寶石', '锻造大黄宝石', 'Forge a Large Topaz'), ('在熔爐裡鍛造出一顆大黃寶石。', '在熔炉里锻造出一颗大黄宝石。', 'Forge a large topaz in the furnace.')),
      ('forge_sapph2', 20, ('鍛造大藍寶石', '锻造大蓝宝石', 'Forge a Large Sapphire'), ('在熔爐裡鍛造出一顆大藍寶石。', '在熔炉里锻造出一颗大蓝宝石。', 'Forge a large sapphire in the furnace.')),
      ('forge_diam2', 20, ('鍛造大紫水晶', '锻造大紫水晶', 'Forge a Large Amethyst'), ('在熔爐裡鍛造出一顆大紫水晶。', '在熔炉里锻造出一颗大紫水晶。', 'Forge a large amethyst in the furnace.')),
-     ('forge_stone2', 20, ('鍛造大鐵石', '锻造大铁石', 'Forge a Large Ironstone'), ('在熔爐裡鍛造出一顆大鐵石。', '在熔炉里锻造出一颗大铁石。', 'Forge a large ironstone in the furnace.')),
+     ('forge_stone2', 20, ('鍛造大青石', '锻造大青石', 'Forge a Large Bluestone'), ('在熔爐裡鍛造出一顆大青石。', '在熔炉里锻造出一颗大青石。', 'Forge a large bluestone in the furnace.')),
      ('whirlwind_story2', 20, ('迷亂的漩渦二周目', '迷乱的漩涡二周目', 'The Whirlwind, Second Run'), ('第二次完成「迷亂的漩渦」。', '第二次完成「迷乱的漩涡」。', 'Complete "The Whirlwind" a second time.'))]
 def J(m, p, b=None, ok=(200, 201, 204)):
     st, tx = req(m, p, b); d = json.loads(tx) if tx.strip().startswith('{') else {}

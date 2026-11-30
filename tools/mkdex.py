@@ -11,21 +11,21 @@ s = open(F, encoding='utf-8').read()
 
 L = {
   'hant': dict(h2='圖鑑', item='物品', c=['鍛造礦物一', '鍛造礦物二', '鍛造礦物三'], none='無', g=['武器', '飾品', '礦石'],
-    mats={'ruby': '紅寶石', 'topaz': '黃寶石', 'sapph': '藍寶石', 'diam': '紫水晶', 'stone': '鐵石'},
+    mats={'ruby': '紅寶石', 'topaz': '黃寶石', 'sapph': '藍寶石', 'diam': '紫水晶', 'stone': '青石'},
     q=['原色', '一鍛造色', '二鍛造色', '三鍛造色'], acconly='{n}只認自己的礦石：{m}。', flower='鮮花放進熔爐會被燒掉，不能鍛造。',
     mat='礦石是鍛造的材料，本身不能鍛造。', pick='放入礦石，看看會鍛造出什麼。', dice='🎲 是鍛造時擲出的範圍：成品落在其中任意一點。', sure='沒有骰子：結果是確定的。',
     dmg='攻擊傷害{v}', spd='攻速{v}', sep='', end='。', role='{r}{n}', sp='',
     up='🎲{p}%煉成{a}，{q}%得到{b}。', sure100='一定煉成{a}。', top='已經是最大的，煉出來仍是{a}。', mix='🎲五種礦石隨機一種，各20%：{list}。',
     mixname=['隨機一種礦石碎', '隨機一種礦石塊', '隨機一種大礦石'], lsep='、', mdone='放進去的礦石會合成一塊。', mhint='至少再放一塊礦石：同色有機會升一級，混色隨機變成一種。'),
   'hans': dict(h2='图鉴', item='物品', c=['锻造矿物一', '锻造矿物二', '锻造矿物三'], none='无', g=['武器', '饰品', '矿石'],
-    mats={'ruby': '红宝石', 'topaz': '黄宝石', 'sapph': '蓝宝石', 'diam': '紫水晶', 'stone': '铁石'},
+    mats={'ruby': '红宝石', 'topaz': '黄宝石', 'sapph': '蓝宝石', 'diam': '紫水晶', 'stone': '青石'},
     q=['原色', '一锻造色', '二锻造色', '三锻造色'], acconly='{n}只认自己的矿石：{m}。', flower='鲜花放进熔炉会被烧掉，不能锻造。',
     mat='矿石是锻造的材料，本身不能锻造。', pick='放入矿石，看看会锻造出什么。', dice='🎲 是锻造时掷出的范围：成品落在其中任意一点。', sure='没有骰子：结果是确定的。',
     dmg='攻击伤害{v}', spd='攻速{v}', sep='', end='。', role='{r}{n}', sp='',
     up='🎲{p}%炼成{a}，{q}%得到{b}。', sure100='一定炼成{a}。', top='已经是最大的，炼出来仍是{a}。', mix='🎲五种矿石随机一种，各20%：{list}。',
     mixname=['随机一种矿石碎', '随机一种矿石块', '随机一种大矿石'], lsep='、', mdone='放进去的矿石会合成一块。', mhint='至少再放一块矿石：同色有机会升一级，混色随机变成一种。'),
   'en': dict(h2='Item guide', item='Item', c=['Forge mineral 1', 'Forge mineral 2', 'Forge mineral 3'], none='None', g=['Weapons', 'Charms', 'Minerals'],
-    mats={'ruby': 'Ruby', 'topaz': 'Topaz', 'sapph': 'Sapphire', 'diam': 'Amethyst', 'stone': 'Ironstone'},
+    mats={'ruby': 'Ruby', 'topaz': 'Topaz', 'sapph': 'Sapphire', 'diam': 'Amethyst', 'stone': 'Bluestone'},
     q=['Original colours', 'One forge colour', 'Two forge colours', 'Three forge colours'], acconly='The {n} takes only its own mineral: {m}.', flower='A flower in the furnace just burns: it can’t be forged.',
     mat='Minerals are what you forge with; they can’t be forged themselves.', pick='Put minerals in to see what comes out.', dice='🎲 marks a roll: the forged piece lands anywhere in that range.', sure='No dice: this comes out the same every time.',
     dmg='attack damage {v}', spd='attack speed {v}', sep=' ', end='.', role="{r}'s {n}", sp=' ',
@@ -57,7 +57,7 @@ for l in L:
   s = s[:head] + '\n' + widget(l) + s[b:]
 
 data = {'kind': D['kind'], 'acc': D['acc'], 'mats': MATS, 'items': D['items'], 'F': D['F'], 'L': {l: {k: v for k, v in L[l].items() if k not in ('h2', 'item', 'c', 'g')} for l in L},
-        'words': WORDS, 'tint': {'ruby': [236, 40, 72], 'topaz': [255, 196, 40], 'sapph': [48, 110, 255], 'diam': [150, 70, 230], 'stone': [120, 112, 104]}}
+        'words': WORDS, 'tint': {'ruby': [236, 40, 72], 'topaz': [255, 196, 40], 'sapph': [48, 110, 255], 'diam': [150, 70, 230], 'stone': [36, 172, 182]}}
 CSS = '''<style id="dexcss">
 .dex{margin:12px 0 6px;background:rgba(255,255,255,.06);border-radius:16px;padding:14px}
 .dx-sel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -80,13 +80,14 @@ function words(el,t,l){var force=[],o='';for(var i0=0;i0<t.length;i0++){if(t[i0]
   var re=new RegExp(ws.map(function(w){return w[0]}).join('|'),'g'),h,out=new Array(t.length).fill(null);
   while((h=re.exec(t))){var w=ws.filter(function(e){return new RegExp('^(?:'+e[0]+')$').test(h[0])})[0];if(w)out.fill(w[1],h.index,h.index+h[0].length)}
   var cr=/(?:[^；;。，,.]|\.(?=\d))+/g,c;while((c=cr.exec(t))){var s0=c.index,col=out.slice(s0,s0+c[0].length).filter(Boolean)[0];if(!col)continue;var nr=/\+?🎲?\d+(?:\.\d+)?(?:~\d+(?:\.\d+)?)?%?/gu,n;while((n=nr.exec(c[0])))out.fill(col,s0+n.index,s0+n.index+n[0].length)}
-  force.forEach(function(c,i){if(c)out[i]=c});el.textContent='';for(var i=0;i<t.length;){var j=i+1;while(j<t.length&&out[j]===out[i])j++;var part=t.slice(i,j);if(out[i]){var sp=document.createElement('span');sp.textContent=part;sp.style.color=out[i]==='stone'?'rgb(150,148,150)':lite(D.tint[out[i]]);el.appendChild(sp)}else el.appendChild(document.createTextNode(part));i=j}}
+  force.forEach(function(c,i){if(c)out[i]=c});el.textContent='';for(var i=0;i<t.length;){var j=i+1;while(j<t.length&&out[j]===out[i])j++;var part=t.slice(i,j);if(out[i]){var sp=document.createElement('span');sp.textContent=part;sp.style.color=lite(D.tint[out[i]]);el.appendChild(sp)}else el.appendChild(document.createTextNode(part));i=j}}
 var IMG={};
 function icon(id,cb){if(IMG[id])return cb(IMG[id]);var e=document.createElement('i');e.className='i-'+id;e.style.display='none';document.body.appendChild(e);var u=getComputedStyle(e).backgroundImage;e.remove();var m=/url\\(["']?(.*?)["']?\\)/.exec(u);if(!m)return;var im=new Image();im.onload=function(){IMG[id]=im;cb(im)};im.src=m[1]}
-function paint(cv,id,cols){var all=D.kind[id]==='acc'&&id!=='guard';icon(id,function(im){var x=cv.getContext('2d'),W=cv.width;x.clearRect(0,0,W,W);var p=W*.1,S=W-2*p;
+var TIPS={swift:function(u,v){return u>.72},guard:function(u,v){return u+1-v>1.68}};
+function paint(cv,id,cols){var all=D.kind[id]==='acc';icon(id,function(im){var x=cv.getContext('2d'),W=cv.width;x.clearRect(0,0,W,W);var p=W*.1,S=W-2*p;
   if(!cols.length){x.drawImage(im,p,p,S,S);return}
   var a=document.createElement('canvas');a.width=a.height=W;var ac=a.getContext('2d');ac.drawImage(im,p,p,S,S);
-  var mk=document.createElement('canvas');mk.width=mk.height=W;var mc=mk.getContext('2d'),dd=ac.getImageData(0,0,W,W),pp=dd.data,bb=[1e9,1e9,-1,-1];for(var i=0;i<pp.length;i+=4){var hi=Math.max(pp[i],pp[i+1],pp[i+2]),lo=Math.min(pp[i],pp[i+1],pp[i+2]),sa=hi?(hi-lo)/hi:1;if(!all)pp[i+3]*=Math.max(0,Math.min(1,(.4-sa)/.15));if(pp[i+3]>128){var qx=(i/4)%W,qy=(i/4/W)|0;bb=[Math.min(bb[0],qx),Math.min(bb[1],qy),Math.max(bb[2],qx),Math.max(bb[3],qy)]}}mc.putImageData(dd,0,0);if(bb[2]<bb[0])bb=[0,0,W,W];var b=document.createElement('canvas');b.width=b.height=W;var bc=b.getContext('2d');bc.drawImage(a,0,0);bc.globalCompositeOperation=id==='swift'?'multiply':'color';
+  var mk=document.createElement('canvas');mk.width=mk.height=W;var mc=mk.getContext('2d'),dd=ac.getImageData(0,0,W,W),pp=dd.data,bb=[1e9,1e9,-1,-1];var tip=TIPS[id],ab=[1e9,1e9,-1,-1];if(tip)for(var j=3;j<pp.length;j+=4)if(pp[j]>8){var jx=((j-3)/4)%W,jy=((j-3)/4/W)|0;ab=[Math.min(ab[0],jx),Math.min(ab[1],jy),Math.max(ab[2],jx),Math.max(ab[3],jy)]}for(var i=0;i<pp.length;i+=4){var hi=Math.max(pp[i],pp[i+1],pp[i+2]),lo=Math.min(pp[i],pp[i+1],pp[i+2]),sa=hi?(hi-lo)/hi:1;if(!all)pp[i+3]*=Math.max(0,Math.min(1,(.4-sa)/.15));if(tip&&!tip(((i/4)%W-ab[0])/(ab[2]-ab[0]||1),(((i/4/W)|0)-ab[1])/(ab[3]-ab[1]||1)))pp[i+3]=0;if(pp[i+3]>128){var qx=(i/4)%W,qy=(i/4/W)|0;bb=[Math.min(bb[0],qx),Math.min(bb[1],qy),Math.max(bb[2],qx),Math.max(bb[3],qy)]}}mc.putImageData(dd,0,0);if(bb[2]<bb[0])bb=[0,0,W,W];var b=document.createElement('canvas');b.width=b.height=W;var bc=b.getContext('2d');bc.drawImage(a,0,0);bc.globalCompositeOperation=id==='swift'||id==='guard'?'multiply':'color';
   var g=bc.createLinearGradient(bb[0],bb[1],bb[2],bb[3]);cols.forEach(function(c,i){g.addColorStop(i/cols.length,rgb(c));g.addColorStop((i+1)/cols.length,rgb(c))});
   bc.fillStyle=g;bc.fillRect(0,0,W,W);var wh=function(c){return c.join()==='255,255,255'};if(cols.some(wh)){bc.globalCompositeOperation='screen';var w=bc.createLinearGradient(bb[0],bb[1],bb[2],bb[3]);cols.forEach(function(c,i){var s='rgba(255,255,255,'+(wh(c)?.6:0)+')';w.addColorStop(i/cols.length,s);w.addColorStop((i+1)/cols.length,s)});bc.fillStyle=w;bc.fillRect(0,0,W,W)}bc.globalCompositeOperation='destination-in';bc.drawImage(mk,0,0);x.drawImage(a,0,0);x.drawImage(b,0,0)})}
 function grade(m){var t=/([12])$/.exec(m);return [m.replace(/[12]$/,''),t?+t[1]:0]}

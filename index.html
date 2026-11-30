@@ -301,7 +301,7 @@ const STR = {
         cut: ['沉重', v => `普通攻击额外造成${v}点伤害`],
         might: ['强力', v => `伤害增加${v}%`],
         haste: ['迅捷', v => `攻速增加${v}%`],
-        block: ['守护', v => `恶魔攻击时${v}%概率格挡伤害`],
+        block: ['守护', v => `被恶魔攻击时${v}%概率格挡伤害`],
         heal: ['治愈', v => `受到伤害时${v}%概率转为治疗`],
         speed: ['疾风', v => `移动速度加快${v}%`],
         sleep: ['安眠', v => `弹刀时${v}%概率让恶魔昏睡`],
@@ -418,19 +418,19 @@ const STR = {
         heavy: ['重刀', '弹刀造成3点伤害，击退距离加倍。'],
         facet: ['切面刀', '弹刀造成2点伤害。'],
         sleep: ['睡刀', '弹刀造成3点伤害，30%概率让恶魔昏睡3秒。'],
-        guard: ['守护十字架', '恶魔攻击时30%概率格挡伤害。'],
+        guard: ['守护十字架', '被恶魔攻击时30%概率格挡伤害。'],
         knife: ['菜刀', '弹刀造成3点伤害。'],
         sword: ['剑', '弹刀造成3点伤害。'],
-        hat: ['厨师帽', '恶魔攻击时5%概率格挡伤害。'],
+        hat: ['厨师帽', '被恶魔攻击时5%概率格挡伤害。'],
         body: ['厨师服', '受到伤害时5%概率转为治疗。'],
         glove: ['手套', '击退距离额外增加25%。'],
-        lcap: ['皮帽', '恶魔攻击时8%概率格挡伤害。'],
-        helm: ['钢盔', '恶魔攻击时12%概率格挡伤害。'],
-        horn: ['牛角盔', '恶魔攻击时10%概率格挡伤害；击退距离额外增加20%。'],
+        lcap: ['皮帽', '被恶魔攻击时8%概率格挡伤害。'],
+        helm: ['钢盔', '被恶魔攻击时12%概率格挡伤害。'],
+        horn: ['牛角盔', '被恶魔攻击时10%概率格挡伤害；击退距离额外增加20%。'],
         leather: ['皮甲', '受到伤害时8%概率转为治疗。'],
-        chain: ['锁子甲', '恶魔攻击时10%概率格挡伤害。'],
-        plate: ['铁甲', '恶魔攻击时15%概率格挡伤害。'],
-        shield: ['盾牌', '恶魔攻击时12%概率格挡伤害。'],
+        chain: ['锁子甲', '被恶魔攻击时10%概率格挡伤害。'],
+        plate: ['铁甲', '被恶魔攻击时15%概率格挡伤害。'],
+        shield: ['盾牌', '被恶魔攻击时12%概率格挡伤害。'],
         rubyknife: ['红宝石刀', '弹刀造成3点伤害，50%概率点燃敌人。'],
         sapphsword: ['蓝宝石剑', '弹刀造成3点伤害，50%概率冰冻敌人。'],
         topazknife: ['黄宝石刀', '弹刀造成4点伤害。'],
@@ -441,7 +441,7 @@ const STR = {
         iron: ['铁矿石', '可以用来锻造武器。'],
         silver: ['银矿石', '可以用来锻造武器。'],
         gold: ['金矿石', '可以用来锻造武器。'],
-        stone: ['铁石', '可以用来锻造武器。'],
+        stone: ['青石', '可以用来锻造武器。'],
         topaz: ['黄宝石', '珍贵的宝石，可以用来锻造武器。'],
         sapph: ['蓝宝石', '珍贵的宝石，可以用来锻造武器。'],
         ruby: ['红宝石', '珍贵的宝石，可以用来锻造武器。'],
@@ -570,7 +570,7 @@ const STR = {
         cut: ['沉重', v => `普通攻擊額外造成${v}點傷害`],
         might: ['強力', v => `傷害增加${v}%`],
         haste: ['迅捷', v => `攻速增加${v}%`],
-        block: ['守護', v => `惡魔攻擊時${v}%機率格擋傷害`],
+        block: ['守護', v => `被惡魔攻擊時${v}%機率格擋傷害`],
         heal: ['治癒', v => `受到傷害時${v}%機率轉為治療`],
         speed: ['疾風', v => `移動速度加快${v}%`],
         sleep: ['安眠', v => `彈刀時${v}%機率讓惡魔昏睡`],
@@ -687,19 +687,19 @@ const STR = {
         heavy: ['重刀', '彈刀造成3點傷害，擊退距離加倍。'],
         facet: ['切面刀', '彈刀造成2點傷害。'],
         sleep: ['睡刀', '彈刀造成3點傷害，30%機率讓惡魔昏睡3秒。'],
-        guard: ['守護十字架', '惡魔攻擊時30%機率格擋傷害。'],
+        guard: ['守護十字架', '被惡魔攻擊時30%機率格擋傷害。'],
         knife: ['菜刀', '彈刀造成3點傷害。'],
         sword: ['劍', '彈刀造成3點傷害。'],
-        hat: ['廚師帽', '惡魔攻擊時5%機率格擋傷害。'],
+        hat: ['廚師帽', '被惡魔攻擊時5%機率格擋傷害。'],
         body: ['廚師服', '受到傷害時5%機率轉為治療。'],
         glove: ['手套', '擊退距離額外增加25%。'],
-        lcap: ['皮帽', '惡魔攻擊時8%機率格擋傷害。'],
-        helm: ['鋼盔', '惡魔攻擊時12%機率格擋傷害。'],
-        horn: ['牛角盔', '惡魔攻擊時10%機率格擋傷害；擊退距離額外增加20%。'],
+        lcap: ['皮帽', '被惡魔攻擊時8%機率格擋傷害。'],
+        helm: ['鋼盔', '被惡魔攻擊時12%機率格擋傷害。'],
+        horn: ['牛角盔', '被惡魔攻擊時10%機率格擋傷害；擊退距離額外增加20%。'],
         leather: ['皮甲', '受到傷害時8%機率轉為治療。'],
-        chain: ['鎖子甲', '惡魔攻擊時10%機率格擋傷害。'],
-        plate: ['鐵甲', '惡魔攻擊時15%機率格擋傷害。'],
-        shield: ['盾牌', '惡魔攻擊時12%機率格擋傷害。'],
+        chain: ['鎖子甲', '被惡魔攻擊時10%機率格擋傷害。'],
+        plate: ['鐵甲', '被惡魔攻擊時15%機率格擋傷害。'],
+        shield: ['盾牌', '被惡魔攻擊時12%機率格擋傷害。'],
         rubyknife: ['紅寶石刀', '彈刀造成3點傷害，50%機率點燃敵人。'],
         sapphsword: ['藍寶石劍', '彈刀造成3點傷害，50%機率冰凍敵人。'],
         topazknife: ['黃寶石刀', '彈刀造成4點傷害。'],
@@ -710,7 +710,7 @@ const STR = {
         iron: ['鐵礦石', '可以用來鍛造武器。'],
         silver: ['銀礦石', '可以用來鍛造武器。'],
         gold: ['金礦石', '可以用來鍛造武器。'],
-        stone: ['鐵石', '可以用來鍛造武器。'],
+        stone: ['青石', '可以用來鍛造武器。'],
         topaz: ['黃寶石', '珍貴的寶石，可以用來鍛造武器。'],
         sapph: ['藍寶石', '珍貴的寶石，可以用來鍛造武器。'],
         ruby: ['紅寶石', '珍貴的寶石，可以用來鍛造武器。'],
@@ -992,7 +992,7 @@ const STR = {
         iron: ['Iron Ore', 'Used for forging weapons.'],
         silver: ['Silver Ore', 'Used for forging weapons.'],
         gold: ['Gold Ore', 'Used for forging weapons.'],
-        stone: ['Ironstone', 'Used for forging weapons.'],
+        stone: ['Bluestone', 'Used for forging weapons.'],
         topaz: ['Topaz', 'A precious stone for forging weapons.'],
         sapph: ['Sapphire', 'A precious stone for forging weapons.'],
         ruby: ['Ruby', 'A precious stone for forging weapons.'],
@@ -1117,7 +1117,7 @@ const WORDC = {
     topaz: [196, 132, 0],
     sapph: [36, 92, 228],
     diam: [140, 64, 210],
-    stone: [104, 104, 108],
+    stone: [0, 140, 150] /* bluestone, cyan (MELO 2026-11-30; was iron grey) */,
   },
   /* amethyst (once diamond) purple, everything of speed purple; iron dark grey (MELO 2026-11-30); 伤害 and 攻速 are not coloured words, their numbers coloured only when a mineral is in them (mark) */ WORDS =
     {
@@ -10764,7 +10764,7 @@ for (const l in STR) {
     const n = T[m][0],
       en =
         L ===
-        'en'; /* three grades (MELO 2026-11-28): 红宝石碎, 红宝石块, 大红宝石; 铁石碎, 铁石块, 大铁石 (铁石 again, MELO 2026-11-29) */
+        'en'; /* three grades (MELO 2026-11-28): 红宝石碎, 红宝石块, 大红宝石; 青石碎, 青石块, 大青石 (青石 since MELO 2026-11-30) */
     T[m + '1'] = [en ? n + ' Block' : n + (L === 'hans' ? '块' : '塊'), STR[L].finer];
     T[m + '2'] = [en ? 'Large ' + n : '大' + n, STR[L].finer];
     T[m] = [en ? n + ' Shard' : n + '碎', shard];
@@ -11014,7 +11014,7 @@ for (const l in STR) {
 const ORES = ['stone'],
   MATW = { stone: 30, topaz: 8, sapph: 6, ruby: 6, diam: 3 }, // how often each turns up when a foe drops something
   MATC = {
-    stone: [150, 144, 136],
+    stone: [64, 180, 188] /* bluestone, cyan (MELO 2026-11-30) */,
     topaz: [252, 192, 56],
     sapph: [56, 108, 236],
     ruby: [230, 36, 70],
@@ -11259,7 +11259,7 @@ const AFXMAT = {
     topaz: [255, 196, 40],
     sapph: [48, 110, 255],
     diam: [150, 70, 230],
-    stone: [120, 112, 104],
+    stone: [36, 172, 182] /* bluestone, cyan (MELO 2026-11-30) */,
   },
   TINTED = new Map();
 function uqCols(id) {
@@ -11302,6 +11302,44 @@ function metalMask(a, mk) {
   m.bb = bb; // where the metal lies: the colours' bands run across it alone, so none of them falls on the handle
   return m;
 }
+const TIPS = {
+  swift: (u, v) => u > 0.72, // the wing's tips, the right end (MELO 2026-11-30)
+  guard: (u, v) => u + 1 - v > 1.68, // the shield's top right corner (MELO 2026-11-30)
+}; // where a charm takes the minerals' colours, if not all over: u, v across and down its picture, 0 to 1
+function tipMask(a, mk, inTip) {
+  // the picture, only where inTip says, as metalMask gives the metal
+  const m = mk(),
+    mc = m.getContext('2d'),
+    d = a.getContext('2d').getImageData(0, 0, a.width, a.height),
+    p = d.data,
+    W = a.width,
+    ab = [1e9, 1e9, -1, -1],
+    bb = [1e9, 1e9, -1, -1];
+  for (let i = 3; i < p.length; i += 4)
+    if (p[i] > 8) {
+      const x = ((i - 3) / 4) % W,
+        y = ((i - 3) / 4 / W) | 0;
+      ab[0] = Math.min(ab[0], x);
+      ab[1] = Math.min(ab[1], y);
+      ab[2] = Math.max(ab[2], x);
+      ab[3] = Math.max(ab[3], y);
+    }
+  for (let i = 3; i < p.length; i += 4) {
+    const x = ((i - 3) / 4) % W,
+      y = ((i - 3) / 4 / W) | 0;
+    if (!inTip((x - ab[0]) / (ab[2] - ab[0] || 1), (y - ab[1]) / (ab[3] - ab[1] || 1))) p[i] = 0;
+    else if (p[i] > 128) {
+      bb[0] = Math.min(bb[0], x);
+      bb[1] = Math.min(bb[1], y);
+      bb[2] = Math.max(bb[2], x);
+      bb[3] = Math.max(bb[3], y);
+    }
+  }
+  mc.putImageData(d, 0, 0);
+  if (bb[2] < bb[0]) bb.splice(0, 4, 0, 0, W, a.height);
+  m.bb = bb;
+  return m;
+}
 function drawTinted(id, x, y, r, cols, paint, tag = '') {
   // paint(cx, cy, r): how to draw it, if not as its picture (the weapon in the chef's hand); drawn once at a size to the
   // half pixel, kept, and laid down scaled to the size wanted
@@ -11329,15 +11367,16 @@ function drawTinted(id, x, y, r, cols, paint, tag = '') {
     }
     const t = mk(),
       cc = t.getContext('2d'),
-      mask =
-        ITEMS0[id] === 'acc' && id !== 'guard'
+      mask = TIPS[id]
+        ? tipMask(a, mk, TIPS[id])
+        : ITEMS0[id] === 'acc'
           ? Object.assign(a, { bb: [0, 0, a.width, a.height] })
           : metalMask(
               a,
               mk,
-            ); /* the charms are all metal: the whole of them; the cross's own cross is not, its shield is (MELO 2026-11-30) */
+            ); /* the charms are all metal: the whole of them; the earring and the cross only at a tip (TIPS) */
     cc.drawImage(a, 0, 0);
-    cc.globalCompositeOperation = id === 'swift' ? 'multiply' : 'color'; // its colour from the minerals, its light and shade its own; the earring is white, too light to take a colour that way, so it is dyed (MELO 2026-11-30)
+    cc.globalCompositeOperation = id === 'swift' || id === 'guard' ? 'multiply' : 'color'; // its colour from the minerals, its light and shade its own; the earring and the shield are white or near it, too light to take a colour that way, so they are dyed (MELO 2026-11-30)
     const g = cc.createLinearGradient(...mask.bb);
     cols.forEach((col, i) => {
       g.addColorStop(i / cols.length, css(col));
