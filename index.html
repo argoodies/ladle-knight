@@ -9738,35 +9738,31 @@ function drawHammer(x, y, r, a = 1, rot = -0.6, col = [150, 152, 170], hl = 0.7,
   ctx.fillRect(-r * 0.1, -B * 0.9, r * 0.2, r * 0.07);
   ctx.restore();
 }
-function drawStaff(x, y, r, a = 1, rot = -0.6, col = [226, 232, 244], hl = 0.7, iron = 0) {
-  // a staff (MELO 2026-11-30): a long pole, blunt; the long staff wood capped with metal at both ends, the iron staff iron all through with leather wraps
+function drawStaff(x, y, r, a = 1, rot = -0.6, col = [226, 232, 244], hl = 0.7, heavy = 0) {
+  // a staff (MELO 2026-11-30): a long pole, blunt, wood with metal caps at both ends; the heavy staff's wood darker and thicker, its caps longer, an iron band round its middle (MELO 2026-11-30: less of it metal than all iron)
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
   ctx.globalAlpha *= a;
-  const w = r * (iron ? 0.2 : 0.18),
+  const w = r * (heavy ? 0.22 : 0.18),
     top = -r * 1.25,
-    bot = r * (hl + 0.25);
-  ctx.fillStyle = css(iron ? col : [150, 108, 76]);
+    bot = r * (hl + 0.25),
+    capH = r * (heavy ? 0.4 : 0.3);
+  ctx.fillStyle = css(heavy ? [112, 78, 58] : [150, 108, 76]);
   rrect(-w / 2, top, w, bot - top, w * 0.45);
   ctx.fill();
-  ctx.fillStyle = css(iron ? mix(col, [255, 255, 255], 0.35) : [176, 130, 94]);
+  ctx.fillStyle = css(heavy ? [138, 100, 74] : [176, 130, 94]);
   ctx.fillRect(-w / 2 + w * 0.18, top + w, w * 0.22, bot - top - w * 2);
-  const cap = iron ? mix(col, [40, 36, 70], 0.25) : col;
-  for (const [y0, h] of [
-    [top - r * 0.02, r * 0.3],
-    [bot - r * 0.28, r * 0.3],
-  ]) {
-    ctx.fillStyle = css(cap);
-    rrect(-w * 0.62, y0, w * 1.24, h, w * 0.4);
+  const ring = (y0, h) => {
+    ctx.fillStyle = css(col);
+    rrect(-w * 0.62, y0, w * 1.24, h, Math.min(w * 0.4, h / 2));
     ctx.fill();
-    ctx.fillStyle = css(mix(cap, [255, 255, 255], 0.3));
+    ctx.fillStyle = css(mix(col, [255, 255, 255], 0.3));
     ctx.fillRect(-w * 0.42, y0 + h * 0.15, w * 0.24, h * 0.7);
-  }
-  if (iron) {
-    ctx.fillStyle = css([110, 78, 58]);
-    for (const y0 of [-r * 0.2, -r * 0.08, r * 0.04]) ctx.fillRect(-w * 0.58, y0, w * 1.16, r * 0.07);
-  }
+  };
+  ring(top - r * 0.02, capH);
+  ring(bot + r * 0.02 - capH, capH);
+  if (heavy) ring((top + bot) / 2 - r * 0.07, r * 0.14);
   ctx.restore();
 }
 function drawClaw(x, y, r, a = 1, rot = -0.6, col = [226, 232, 244], hl = 0.7) {
@@ -9864,7 +9860,7 @@ function drawW(w, x, y, r, a = 1, rot = -0.6, hl) {
   else if (w.form === 'dagger') drawSword(x, y, r, a, rot, col, null, hl ?? 0.55, 0.56, 0.82, [176, 184, 204]);
   else if (w.form === 'axe') drawAxe(x, y, r, a, rot, col, hl ?? 0.7, w.big || 1, w.dbl);
   else if (w.form === 'hammer') drawHammer(x, y, r, a, rot, col, hl ?? 0.7, w.big || 1);
-  else if (w.form === 'staff') drawStaff(x, y, r, a, rot, col, hl ?? 0.7, w.iron);
+  else if (w.form === 'staff') drawStaff(x, y, r, a, rot, col, hl ?? 0.7, w.heavy);
   else if (w.form === 'claw') drawClaw(x, y, r, a, rot, col, hl ?? 0.7);
   else if (w.form === 'heavy') drawHeavy(x, y, r, a, rot, hl ?? 0.8);
   else if (w.form === 'facet') drawFacet(x, y, r, a, rot, hl ?? 0.85);
@@ -10542,7 +10538,7 @@ const ITEMS0 = {
     shorthammer: 'weapon',
     heavyhammer: 'weapon',
     staff: 'weapon',
-    ironstaff: 'weapon',
+    greatstaff: 'weapon',
     claw: 'weapon',
     twinclaw: 'weapon',
     dagger: 'weapon',
@@ -10889,19 +10885,19 @@ const have = id => cardN(id) > 0,
 // Knives all round; swords quick; axes hit hard; hammers slow and throw foes back; claws quicker; daggers quickest of all, but light.
 const WPN = {
   knife: { cut: 2 },
-  twin: { twin: 1, cd: 0.46 },
-  heavy: { cut: 2, kb: 2, form: 'heavy', cd: 0.5 },
-  facet: { cut: 2, parry: 2, form: 'facet' }, // a knife's hit a little harder than a sword's, softer than an axe's (MELO 2026-11-28); the twin blades strike twice, 1 each
+  twin: { twin: 1, cd: 0.46, cut: 1.4 }, // each blade 7: the pair stronger than the heavy blade (MELO 2026-11-30)
+  heavy: { cut: 2.4, form: 'heavy' }, // the heavy ones (重/巨) hit harder than their plain kin at the same speed, and knock back no further (MELO 2026-11-30)
+  facet: { cut: 1, parry: 2, form: 'facet' }, // damage 5 (MELO 2026-11-30) // a knife's hit a little harder than a sword's, softer than an axe's (MELO 2026-11-28); the twin blades strike twice, 1 each
   shortsword: { form: 'sword', cd: 0.3, len: 0.78 },
   sword: { form: 'sword', cd: 0.36 },
   twinsword: { form: 'sword', cd: 0.4, twin: 1, len: 0.9 } /* the greatsword made a pair of swords (MELO 2026-11-28) */,
-  greatsword: { form: 'sword', cd: 0.6, cut: 2.8, parry: 2, len: 1.3, wid: 1.4, col: [210, 220, 238] }, // the sleeve sword made a greatsword (MELO 2026-11-30): long and broad, a hard slow sword
+  greatsword: { form: 'sword', cd: 0.36, cut: 1.4, parry: 2, len: 1.3, wid: 1.4, col: [210, 220, 238] }, // the sleeve sword made a greatsword (MELO 2026-11-30): long and broad, the long sword's speed, harder
   ironaxe: { form: 'axe', cd: 0.6, cut: 3, col: [168, 174, 190] },
-  greataxe: { form: 'axe', cd: 0.7, cut: 3.6, big: 1.08, dbl: 1, col: [200, 208, 224] },
-  shorthammer: { form: 'hammer', cd: 0.84, cut: 4, kb: 2.5, col: [150, 152, 170] },
-  heavyhammer: { form: 'hammer', cd: 1.05, cut: 4.8, kb: 3.5, big: 1.3, col: [120, 122, 142] },
-  staff: { form: 'staff', cd: 0.48, cut: 2.2, kb: 1.5 },
-  ironstaff: { form: 'staff', cd: 0.55, cut: 2.6, kb: 2, iron: 1, col: [150, 156, 172] }, // staves, blunt (MELO 2026-11-30): a knife's reach, a little harder than a knife and slower, quicker and softer than a hammer; the axes between the staves and the hammers, in hit and in speed (MELO 2026-11-30): staves 11-13 / 9-8, axes 15-18 / 7-6, hammers 20-24 / 5-4
+  greataxe: { form: 'axe', cd: 0.6, cut: 3.6, big: 1.08, dbl: 1, col: [200, 208, 224] },
+  shorthammer: { form: 'hammer', cd: 0.84, cut: 4, col: [150, 152, 170] },
+  heavyhammer: { form: 'hammer', cd: 0.84, cut: 4.8, big: 1.3, col: [120, 122, 142] },
+  staff: { form: 'staff', cd: 0.48, cut: 2.2 },
+  greatstaff: { form: 'staff', cd: 0.48, cut: 2.6, heavy: 1, col: [150, 156, 172] }, // staves, blunt (MELO 2026-11-30): a knife's reach, a little harder than a knife and slower, quicker and softer than a hammer; the axes between the staves and the hammers, in hit and in speed (MELO 2026-11-30): staves 11-13 / 9-8, axes 15-18 / 7-6, hammers 20-24 / 5-4; no weapon knocks back further (MELO 2026-11-30)
   claw: { form: 'claw', cd: 0.26, col: [226, 232, 244] },
   twinclaw: { form: 'claw', cd: 0.29, twin: 1, col: [226, 232, 244] },
   dagger: { form: 'dagger', cd: 0.2, parry: 2 },
@@ -10914,7 +10910,7 @@ const WPN = {
   longspear: { form: 'spear', cd: 0.6, cut: 2, reach: 1.5 },
   ironspear: { form: 'spear', cd: 0.72, cut: 3, reach: 1.5, big: 1.3, col: [168, 174, 190] }, // spears (MELO 2026-11-28): a little softer than a knife, but they reach a cell and a half (MELO 2026-11-28; was two)
   longbow: { form: 'bow', cd: 0.38, cut: 1, parry: 2, reach: 4 },
-  heavybow: { form: 'bow', cd: 0.72, cut: 2, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] },
+  heavybow: { form: 'bow', cd: 0.38, cut: 1.4, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] },
 }; // bows: softer still, but they reach four; hammers, spears and bows hit a little harder (MELO 2026-11-29): hammers ~70-85%, spears ~70-90%, bows ~55% of the kitchen knife's damage a second
 const WNAME = {
   hans: {
@@ -10931,7 +10927,7 @@ const WNAME = {
     shorthammer: '短锤',
     heavyhammer: '重锤',
     staff: '长棍',
-    ironstaff: '铁棍',
+    greatstaff: '巨棍',
     claw: '利爪',
     twinclaw: '双爪',
     dagger: '短匕首',
@@ -10955,7 +10951,7 @@ const WNAME = {
     shorthammer: '短錘',
     heavyhammer: '重錘',
     staff: '長棍',
-    ironstaff: '鐵棍',
+    greatstaff: '巨棍',
     claw: '利爪',
     twinclaw: '雙爪',
     dagger: '短匕首',
@@ -10979,7 +10975,7 @@ const WNAME = {
     shorthammer: 'Short Hammer',
     heavyhammer: 'Heavy Hammer',
     staff: 'Long Staff',
-    ironstaff: 'Iron Staff',
+    greatstaff: 'Great Staff',
     claw: 'Claw',
     twinclaw: 'Twin Claws',
     dagger: 'Short Dagger',
@@ -10992,13 +10988,12 @@ const WNAME = {
 };
 function wDesc(id, L) {
   // a plain weapon says only what it is (MELO 2026-11-28): speed, hit and parry are for the player to feel
-  const n = WNAME[L][id],
-    d = Math.max(1, Math.round((WPN[id].cut || 1) * DMGK)) + (WPN[id].twin ? '×2' : ''); // a pair: each blade's damage, times two (MELO 2026-11-30)
+  const d = Math.max(1, Math.round((WPN[id].cut || 1) * DMGK)) + (WPN[id].twin ? '×2' : ''); // a pair: each blade's damage, times two (MELO 2026-11-30)
   return L === 'en'
-    ? (WPN[id].twin ? 'A pair of ' : /^[AEIOU]/.test(n) ? 'An ' : 'A ') +
-        n +
-        `. Attack damage ${d}. ${wSpd(id, 0, L).replace('a', 'A')}.`
-    : '一把' + n + '。' + (L === 'hans' ? `攻击伤害${d}。` : `攻擊傷害${d}。`) + wSpd(id, 0, L) + '。';
+    ? `Attack damage ${d}. ${wSpd(id, 0, L).replace('a', 'A')}.`
+    : (L === 'hans' ? `攻击伤害${d}。` : `攻擊傷害${d}。`) +
+        wSpd(id, 0, L) +
+        '。'; /* no "一把X。" before it (MELO 2026-11-30) */
 } // and its damage, the plain hit's (MELO 2026-11-28)
 const wDmg = (b, mt, L) => {
   const d = Math.max(1, Math.round((WPN[b].cut || 1) * DMGK * (1 + mt / 100)));
@@ -15457,8 +15452,8 @@ function churchStrike(e, parry) {
     : e.boss || e.dash > 0
       ? 0
       : 0.22; /* a parry throws every foe, the boss too, back .5 of a cell; the Knockback skill adds another .5 (MELO 2026-11-22) */
-  if ((wpn().kb || stat('knock')) && kb > 0) {
-    kb *= (wpn().kb || 1) * (1 + stat('knock') / 100);
+  if (stat('knock') && kb > 0) {
+    kb *= 1 + stat('knock') / 100; /* no weapon knocks back further, the heavy ones neither (MELO 2026-11-30) */
     sfx(70, 0.25, 0.35, 'triangle', 0.03);
   } /* the Heavy Blade: every knockback twice as far, the skill's extra included (MELO 2026-11-22), with a heavy thump; no streaks or dust */
   e.x = clamp(e.x + ((e.x - p.x) / d) * kb, Z[0], Z[1]);
