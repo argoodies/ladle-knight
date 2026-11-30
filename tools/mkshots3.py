@@ -15,13 +15,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HS = '/root/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell'
 OUT = os.environ.get('OUT', '/dev/shm/botc/shots7')
 LOC = {'hans': 'zh-Hans', 'hant': 'zh-Hant', 'en': 'en-US'}
-COMMON = "window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true;"
+COMMON = "window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; }, 250);"  # 0.1.17: an iced coffee in the drink well in every shot (MELO 2026-11-30)
 SCENES_ALL = {
- 1: """setTimeout(() => { enterStall(); fade = 0; const want = { chili: false, cilantro: false, beef: true };      // the drunk orders a plain beef noodle, the shortest way he can say it
+ 1: """setTimeout(() => { enterStall(); fade = 0; const want = { chili: 2, cilantro: 2, beef: true };      /* 0.1.17 (MELO 2026-11-30): chili twice, cilantro and beef, all in the bowl, the pot left empty */      // the drunk orders a plain beef noodle, the shortest way he can say it
       let text = orderText(want); for (let k = 0; k < 80; k++) { const t2 = orderText(want); if (t2.length < text.length) text = t2; }
       stall.seats = [null, { look: { kind: 'drunk', body: [226, 212, 186], hat: [44, 40, 56], name: '酒鬼' }, want, text, state: 'wait', t: 9, wait: 0, say: '', dish: null }, null]; stall.spawn = 999;
-      stall.bowl = Object.assign(emptyBowl(), { noodle: true, soup: true, beef: true }); stall.bowlAnim = {};
-      Object.assign(stall.owner, { x: SPOT.put[0], y: SPOT.put[1], tx: SPOT.put[0], ty: SPOT.put[1], ptx: null, path: null }); setHold('bowl'); stall.pot = 'cooking'; stall.potT = .9; cookT = () => 99; }, 300);""",
+      stall.bowl = Object.assign(emptyBowl(), { noodle: true, soup: true, beef: true, chili: true, chiliN: 2, cilantro: true, cilantroN: 2, seed: 548331319 }); stall.bowlAnim = {};
+      Object.assign(stall.owner, { x: SPOT.put[0], y: SPOT.put[1], tx: SPOT.put[0], ty: SPOT.put[1], ptx: null, path: null }); setHold('bowl'); stall.pot = 'empty'; }, 300);""",
  2: """setTimeout(() => { G.n = 1; G.t = HALF + 20; enterBar(); fade = 0; Object.assign(bar, { who: 'sailor', x: 2.5, y: 3.5, path: [] }); Object.assign(bar.cat, { x: .55, y: 2.3, tx: .55, ty: 2.3, sit: 999, face: 1 });
       setTimeout(() => { const k = BARHIT.keeper; if (k) cafeTap(k[0], k[1]); }, 300);
       setInterval(() => { bar.cat.meowT = 1.2; bar.cat.sit = 999; bar.keepSayT = bar.mySayT = bar.whoSayT = 0; }, 50); }, 300);""",

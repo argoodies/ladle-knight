@@ -8690,6 +8690,7 @@ function drawTowerRoom(t) {
     d: () => {
       const [x, y] = TTORCH,
         top = P(x, y, 1.5); // the torch: the only light there is
+      footSq(v, x, y, 0, 0.18, 0.18, 0.22 * dk); // out, it casts a shadow at its foot, as the church's cold torch does (MELO 2026-11-30)
       v.box(x - 0.18, y - 0.18, 0, 0.36, 0.36, 0.1, [150, 120, 90]);
       v.box(x - 0.05, y - 0.05, 0.1, 0.1, 0.1, 1.1, [120, 88, 70]);
       v.box(x - 0.2, y - 0.2, 1.2, 0.4, 0.4, 0.14, [176, 140, 96]);
