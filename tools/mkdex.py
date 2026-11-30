@@ -12,20 +12,26 @@ L = {
   'hant': dict(h2='圖鑑', ex='鍛造範例', item='物品', c=['鍛造色一', '鍛造色二', '鍛造色三'], none='無', g=['武器', '飾品', '礦石'],
     mats={'ruby': '紅寶石', 'topaz': '黃寶石', 'sapph': '藍寶石', 'diam': '鑽石', 'stone': '鐵石'},
     fx={'ruby': '彈刀時有機率點燃敵人。', 'topaz': '彈刀時有機率雷劈。', 'sapph': '彈刀時有機率冰凍敵人。', 'diam': '攻速增加。', 'stone': '傷害增加。'},
-    q=['白色', '藍色', '金色', '綠色'], accfx='本身的效果加強。', acconly='只認自己的礦石：{m}。', flower='鮮花放進熔爐會被燒掉，不能鍛造。',
+    q=['原色', '一鍛造色', '二鍛造色', '三鍛造色'], accfx='本身的效果加強。', acconly='只認自己的礦石：{m}。', flower='鮮花放進熔爐會被燒掉，不能鍛造。',
     mat='礦石是鍛造的材料，本身不能鍛造。', pick='選一種顏色的礦石。', more='還可以再加一種顏色。', full='三種顏色已滿。', same='每種顏色只算一次。'),
   'hans': dict(h2='图鉴', ex='锻造范例', item='物品', c=['锻造色一', '锻造色二', '锻造色三'], none='无', g=['武器', '饰品', '矿石'],
     mats={'ruby': '红宝石', 'topaz': '黄宝石', 'sapph': '蓝宝石', 'diam': '钻石', 'stone': '铁石'},
     fx={'ruby': '弹刀时有概率点燃敌人。', 'topaz': '弹刀时有概率雷劈。', 'sapph': '弹刀时有概率冰冻敌人。', 'diam': '攻速增加。', 'stone': '伤害增加。'},
-    q=['白色', '蓝色', '金色', '绿色'], accfx='本身的效果加强。', acconly='只认自己的矿石：{m}。', flower='鲜花放进熔炉会被烧掉，不能锻造。',
+    q=['原色', '一锻造色', '二锻造色', '三锻造色'], accfx='本身的效果加强。', acconly='只认自己的矿石：{m}。', flower='鲜花放进熔炉会被烧掉，不能锻造。',
     mat='矿石是锻造的材料，本身不能锻造。', pick='选一种颜色的矿石。', more='还可以再加一种颜色。', full='三种颜色已满。', same='每种颜色只算一次。'),
   'en': dict(h2='Item guide', ex='Forging examples', item='Item', c=['Forge colour 1', 'Forge colour 2', 'Forge colour 3'], none='None', g=['Weapons', 'Charms', 'Minerals'],
     mats={'ruby': 'Ruby', 'topaz': 'Topaz', 'sapph': 'Sapphire', 'diam': 'Diamond', 'stone': 'Ironstone'},
     fx={'ruby': 'a chance to set the foe alight when you parry.', 'topaz': 'a chance to call lightning when you parry.', 'sapph': 'a chance to freeze the foe when you parry.', 'diam': 'faster attacks.', 'stone': 'more damage.'},
-    q=['White', 'Blue', 'Gold', 'Green'], accfx='its own power grows.', acconly='takes only its own mineral: {m}.', flower='A flower in the furnace just burns: it can’t be forged.',
+    q=['Original colours', 'One forge colour', 'Two forge colours', 'Three forge colours'], accfx='its own power grows.', acconly='takes only its own mineral: {m}.', flower='A flower in the furnace just burns: it can’t be forged.',
     mat='Minerals are what you forge with; they can’t be forged themselves.', pick='Pick a mineral colour.', more='One more colour can go in.', full='Three colours: that’s the most.', same='Each colour counts once.'),
 }
 MATS = ['ruby', 'topaz', 'sapph', 'diam', 'stone']
+# the words of the minerals' powers, coloured in a description as in the game (MELO 2026-11-30): names no longer coloured
+WORDS = {
+  'hans': {'ruby': '火花 烈焰 点燃', 'topaz': '雷霆 雷劈 眩晕', 'sapph': '霜环 寒冰 冰冻', 'diam': '迅捷 攻速 疾风 移动速度', 'stone': '强力 伤害增加 守护 格挡'},
+  'hant': {'ruby': '火花 烈焰 點燃', 'topaz': '雷霆 雷劈 眩暈', 'sapph': '霜環 寒冰 冰凍', 'diam': '迅捷 攻速 疾風 移動速度', 'stone': '強力 傷害增加 守護 格擋'},
+  'en': {'ruby': 'Sparking|sparks|Blazing|alight', 'topaz': 'Thundering|lightning|Dazing|daze', 'sapph': 'Frosty|frost ring|Icy|freeze', 'diam': 'Swift-striking|attack speed|faster', 'stone': 'Mighty|more damage|Guarding|block'},
+}
 
 def esc(t): return t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
@@ -44,7 +50,7 @@ for l in L:
   s = s[:head] + '\n' + widget(l) + s[b:]
 
 data = {'kind': D['kind'], 'acc': D['acc'], 'mats': MATS, 'items': D['items'], 'L': {l: {k: v for k, v in L[l].items() if k not in ('h2', 'ex', 'item', 'c', 'g')} for l in L},
-        'tint': {'ruby': [236, 40, 72], 'topaz': [255, 196, 40], 'sapph': [48, 110, 255], 'diam': [150, 225, 255], 'stone': [120, 112, 104]}}
+        'words': WORDS, 'tint': {'ruby': [236, 40, 72], 'topaz': [255, 196, 40], 'sapph': [48, 110, 255], 'diam': [150, 225, 255], 'stone': [120, 112, 104]}}
 CSS = '''<style id="dexcss">
 .dex{margin:12px 0 6px;background:rgba(255,255,255,.06);border-radius:16px;padding:14px}
 .dx-sel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -61,10 +67,14 @@ CSS = '''<style id="dexcss">
 .dx-fx{margin:6px 0 0;padding-left:18px;font-size:14px}
 .dx-fx li{margin:2px 0}
 .dx-hint{font-size:13px;color:#ffe6aa;opacity:.85;margin-top:6px;min-height:1em}
-.dx-w{color:#f4ecdc}.dx-b{color:#8cb8ff}.dx-gd{color:#ffd36a}.dx-gr{color:#8ee6a0}
 </style>'''
 JS = '<script id="dexjs">\n(function(){var D=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ''';
 function rgb(c){return 'rgb('+c.join(',')+')'}
+function lite(c){return rgb(c.map(function(v){return Math.round(v*.55+255*.45)}))}
+function words(el,t,l){var W=D.words[l],ws=[];for(var m in W)W[m].split(l==='en'?'|':' ').forEach(function(w){ws.push([w,m])});ws.sort(function(a,b){return b[0].length-a[0].length});
+  var re=new RegExp(ws.map(function(w){return w[0]}).join('|'),'g'),i=0,h;el.textContent='';
+  while((h=re.exec(t))){el.appendChild(document.createTextNode(t.slice(i,h.index)));var sp=document.createElement('span'),w=ws.filter(function(e){return e[0]===h[0]})[0];sp.textContent=h[0];sp.style.color=lite(D.tint[w[1]]);el.appendChild(sp);i=h.index+h[0].length}
+  el.appendChild(document.createTextNode(t.slice(i)))}
 var IMG={};
 function icon(id,cb){if(IMG[id])return cb(IMG[id]);var e=document.createElement('i');e.className='i-'+id;e.style.display='none';document.body.appendChild(e);var u=getComputedStyle(e).backgroundImage;e.remove();var m=/url\\(["']?(.*?)["']?\\)/.exec(u);if(!m)return;var im=new Image();im.onload=function(){IMG[id]=im;cb(im)};im.src=m[1]}
 function paint(cv,id,cols){icon(id,function(im){var x=cv.getContext('2d'),W=cv.width;x.clearRect(0,0,W,W);var p=W*.1,S=W-2*p;
@@ -84,8 +94,8 @@ function setup(box){var l=box.getAttribute('data-l'),T=D.L[l],it=D.items[l],si=b
     else if(k==='acc'&&D.acc[id]){var m=D.acc[id];fill(cs[0],[m],picked[0]===m?m:'',true);fill(cs[1],[],'',false);fill(cs[2],[],'',false);hint=it[id][0]+(l==='en'?' ':'')+T.acconly.replace('{m}',T.mats[m])}
     else{cs.forEach(function(c){fill(c,[],'',false)});hint=k==='mat'?T.mat:T.flower}
     var cols=cs.map(function(c){return c.value}).filter(Boolean),qq=k==='acc'?(cols.length?1:0):cols.length;
-    nm.textContent=it[id][0];nm.className='dx-name '+['dx-w','dx-b','dx-gd','dx-gr'][qq];q.textContent=k==='mat'?'':T.q[qq];ds.textContent=it[id][1];
-    fx.innerHTML='';cols.forEach(function(m){var li=document.createElement('li');li.textContent=k==='acc'?T.mats[m]+(l==='en'?': ':'：')+T.accfx:T.mats[m]+(l==='en'?': ':'：')+T.fx[m];li.style.color=rgb(D.tint[m].map(function(v){return Math.round(v*.55+255*.45)}));fx.appendChild(li)});
+    words(nm,it[id][0],l);q.textContent=k==='mat'||k==='flower'?'':T.q[qq];words(ds,it[id][1],l);
+    fx.innerHTML='';cols.forEach(function(m){var li=document.createElement('li');var sp=document.createElement('span');sp.style.color='#f4ecdc';words(sp,T.mats[m]+(l==='en'?': ':'：')+(k==='acc'?T.accfx:T.fx[m]),l);li.appendChild(sp);li.style.color=lite(D.tint[m]);fx.appendChild(li)});
     hn.textContent=hint;paint(cv,id,cols.map(function(m){return D.tint[m]}));cv.classList.add('pop');setTimeout(function(){cv.classList.remove('pop')},180)}
   si.addEventListener('change',function(){update('item')});cs.forEach(function(c){c.addEventListener('change',function(){update('c')})});si.value='sword';update('item')}
 document.addEventListener('DOMContentLoaded',function(){[].forEach.call(document.querySelectorAll('.dex'),setup)})})();

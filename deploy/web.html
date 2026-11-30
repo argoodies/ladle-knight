@@ -276,7 +276,6 @@ const STR = {
       full: '吃饱了，出去走走吧。',
       circleSay: '角落里亮起了一个法阵……',
       finer: '锻造时效果更强。',
-      qual: ['', '蓝色品质。', '金色品质。', '绿色品质。'],
       forgeEmpty: '把要锻造的东西拖进熔炉',
       forgeBad: '这些放在一起做不出东西。',
       forgeNoCoin: '金币不够。',
@@ -546,7 +545,6 @@ const STR = {
       full: '吃飽了，出去走走吧。',
       circleSay: '角落裡亮起了一個法陣……',
       finer: '鍛造時效果更強。',
-      qual: ['', '藍色品質。', '金色品質。', '綠色品質。'],
       forgeEmpty: '把要鍛造的東西拖進熔爐',
       forgeBad: '這些放在一起做不出東西。',
       forgeNoCoin: '金幣不夠。',
@@ -829,7 +827,6 @@ const STR = {
       full: "I'm full. Time for a walk.",
       circleSay: 'A magic circle is glowing in the corner…',
       finer: 'Stronger when forged.',
-      qual: ['', 'Blue. ', 'Gold. ', 'Green. '],
       forgeEmpty: 'Drag things into the furnace',
       forgeBad: 'Those make nothing together.',
       forgeNoCoin: 'Not enough coins.',
@@ -1113,22 +1110,65 @@ function chefAvoid(cx, cy, K) {
   if (r.length) r.push([cx - K * 0.4, cy - K * 1.5, cx + K * 0.4, cy]);
   return r;
 }
-const QHEAD = { '\u0001': [46, 108, 226], '\u0002': [206, 144, 16], '\u0004': [34, 150, 74] }; // blue (one affix), gold (two), green (three: MELO 2026-11-28)      // a blue or a gold piece: its name, at the head of what is said, in its colour (MELO 2026-11-27)
-const qHead = (id, name) => {
-  const u = save.uq && save.uq[id];
-  return u && u.q ? (u.q > 2 ? '\u0004' : u.q > 1 ? '\u0002' : '\u0001') + name + '\u0003' : name;
-};
+// No blue, gold or green names any more: a piece's picture already wears its minerals' colours. What a thing is, said
+// in a bubble, starts with \u0005, and in it the words of the minerals' powers come in their mineral's colour (MELO 2026-11-30).
+const WORDC = {
+    ruby: [214, 36, 60],
+    topaz: [196, 132, 0],
+    sapph: [36, 92, 228],
+    diam: [22, 150, 196],
+    stone: [128, 106, 84],
+  },
+  WORDS = {
+    hans: {
+      ruby: '火花 烈焰 点燃',
+      topaz: '雷霆 雷劈 眩晕',
+      sapph: '霜环 寒冰 冰冻',
+      diam: '迅捷 攻速 疾风 移动速度',
+      stone: '强力 伤害增加 守护 格挡',
+    },
+    hant: {
+      ruby: '火花 烈焰 點燃',
+      topaz: '雷霆 雷劈 眩暈',
+      sapph: '霜環 寒冰 冰凍',
+      diam: '迅捷 攻速 疾風 移動速度',
+      stone: '強力 傷害增加 守護 格擋',
+    },
+    en: {
+      ruby: 'Sparking|sparks|Blazing|alight',
+      topaz: 'Thundering|lightning|Dazing|daze',
+      sapph: 'Frosty|frost ring|Icy|freeze',
+      diam: 'Swift-striking|attack speed|Swift|faster',
+      stone: 'Mighty|damage \\+|Guarding|block',
+    },
+  },
+  WORDRE = {};
+function wordCols(txt) {
+  // a colour for each character of what a thing is: its powers' words in their mineral's colour, the rest none
+  const L = LANG in WORDS ? LANG : 'hans';
+  if (!WORDRE[L]) {
+    const ws = [];
+    for (const m in WORDS[L]) for (const w of WORDS[L][m].split(L === 'en' ? '|' : ' ')) ws.push([w, m]);
+    ws.sort((a, b) => b[0].length - a[0].length);
+    WORDRE[L] = { re: new RegExp(ws.map(w => w[0]).join('|'), 'g'), m: ws };
+  }
+  const R = WORDRE[L],
+    out = new Array(txt.length).fill(null);
+  for (const h of txt.matchAll(R.re)) {
+    const w = R.m.find(e => new RegExp('^(?:' + e[0] + ')$').test(h[0]));
+    if (w) out.fill(WORDC[w[1]], h.index, h.index + h[0].length);
+  }
+  return out;
+}
+const qHead = (id, name) => '\u0005' + name;
 function sayBubble(x, topY, txt, fs, al, maxw, avoid) {
   // avoid: [[x0, y0, x1, y1], …] on screen the bubble must keep clear of (the coffee house's open box, the backpack: MELO 2026-11-22)
   ctx.font = FONT(fs, true);
-  let headN = 0,
-    headC = null;
+  let cols = null;
   txt = String(txt);
-  if (QHEAD[txt[0]] && txt.includes('\u0003')) {
-    headC = QHEAD[txt[0]];
-    const e = txt.indexOf('\u0003');
-    headN = e - 1;
-    txt = txt.slice(1, e) + txt.slice(e + 1);
+  if (txt[0] === '\u0005') {
+    txt = txt.slice(1);
+    cols = wordCols(txt);
   }
   const lh = fs * 1.38,
     lay = mw => {
@@ -1191,16 +1231,19 @@ function sayBubble(x, topY, txt, fs, al, maxw, avoid) {
   lines.forEach((l, k) => {
     const yy = by + 6 + lh * (k + 0.5),
       off = txt.indexOf(l, pos),
-      n = off < 0 ? 0 : clamp(headN - off, 0, l.length);
+      lc = cols && off >= 0 ? cols.slice(off, off + l.length) : null;
     if (off >= 0) pos = off + l.length;
-    if (!n) return text(l, bx + cw / 2, yy, fs, [50, 36, 70], al, 'center', true);
+    if (!lc || !lc.some(Boolean)) return text(l, bx + cw / 2, yy, fs, [50, 36, 70], al, 'center', true);
     ctx.font = FONT(fs, true);
-    const a = l.slice(0, n),
-      w = ctx.measureText(l).width,
-      wa = ctx.measureText(a).width,
-      x0 = bx + cw / 2 - w / 2;
-    text(a, x0, yy, fs, headC, al, 'left', true);
-    if (n < l.length) text(l.slice(n), x0 + wa, yy, fs, [50, 36, 70], al, 'left', true);
+    let x0 = bx + cw / 2 - ctx.measureText(l).width / 2;
+    for (let i = 0; i < l.length;) {
+      let j = i + 1;
+      while (j < l.length && lc[j] === lc[i]) j++;
+      const s = l.slice(i, j);
+      text(s, x0, yy, fs, lc[i] || [50, 36, 70], al, 'left', true);
+      x0 += ctx.measureText(s).width;
+      i = j;
+    } // the line in runs of one colour, each where it falls
   });
 }
 
