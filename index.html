@@ -379,9 +379,9 @@ const STR = {
       dropSay: n => `${n}放在地上了。`,
       gotCoins: n => `${n} 金币，我收下了。`,
       sellHi: '这是卖货箱。',
-      boxHi: '可以把东西放这里变卖。',
+      boxHi: '这是卖货箱。',
       chestHi: '可以储物。',
-      furnHi: '可以把东西放这里锻造。',
+      furnHi: '这是熔炉。',
       forgeHi: '这是熔炉。',
       coinSay: '金币可以用来投币换礼物。',
       noCoin: '现在没钱。',
@@ -648,9 +648,9 @@ const STR = {
       dropSay: n => `${n}放在地上了。`,
       gotCoins: n => `${n} 金幣，我收下了。`,
       sellHi: '這是賣貨箱。',
-      boxHi: '可以把東西放這裡變賣。',
+      boxHi: '這是賣貨箱。',
       chestHi: '可以儲物。',
-      furnHi: '可以把東西放這裡鍛造。',
+      furnHi: '這是熔爐。',
       forgeHi: '這是熔爐。',
       coinSay: '金幣可以用來投幣換禮物。',
       noCoin: '現在沒錢。',
@@ -930,9 +930,9 @@ const STR = {
       dropSay: n => `Left the ${n} on the floor.`,
       gotCoins: n => `${n} coin${n > 1 ? 's' : ''}. I will take it.`,
       sellHi: 'This is the selling box.',
-      boxHi: 'Put things in here to sell them.',
+      boxHi: 'This is the selling box.',
       chestHi: 'Things can be stored here.',
-      furnHi: 'Put things in here to forge them.',
+      furnHi: 'This is the furnace.',
       forgeHi: 'This is the furnace.',
       coinSay: 'Coins are for the gift machine.',
       noCoin: 'No money right now.',
@@ -12498,10 +12498,10 @@ function drawForgeBubble(t, pad, c, p, dg) {
     GP = 6,
     ic = SL + GP;
   ctx.font = FONT(fs, true);
-  const cw = busy
-      ? ctx.measureText(L.forging).width + 22
-      : (live ? 4 : Math.max(1, n)) * SL + ((live ? 4 : Math.max(1, n)) - 1) * GP + 16,
-    bh = busy ? fs * 1.38 + 12 : SL + 14; // not yet lit: always four little square places, the size of the drink wells (MELO 2026-11-28)
+  const nc = live ? 2 : Math.min(2, Math.max(1, n)),
+    nr = live ? 2 : Math.ceil(Math.max(1, n) / 2),
+    cw = busy ? ctx.measureText(L.forging).width + 22 : nc * SL + (nc - 1) * GP + 16,
+    bh = busy ? fs * 1.38 + 12 : nr * SL + (nr - 1) * GP + 14; // not yet lit: four little square places, two by two (MELO 2026-11-30; was a row of four), the size of the drink wells
   const bx = Math.round(clamp(F[0] - cw / 2, 8, W - cw - 8)),
     by = Math.round(Math.max(12, F[1] - s * 1.0 - 8 - bh));
   alc.fbRect = [bx, by, bx + cw, by + bh + 8];
@@ -12510,11 +12510,15 @@ function drawForgeBubble(t, pad, c, p, dg) {
   if (busy) text(L.forging, bx + cw / 2, by + bh / 2, fs, [255, 236, 190], 1, 'center', true);
   alc.fslotR = [];
   if (!busy)
-    for (let i = 0; i < 4; i++) alc.fslotR.push([bx + 8 + i * ic - GP / 2, by, bx + 8 + i * ic + SL + GP / 2, by + bh]);
+    for (let i = 0; i < 4; i++) {
+      const x0 = bx + 8 + (i % 2) * ic,
+        y0 = by + 7 + Math.floor(i / 2) * ic;
+      alc.fslotR.push([x0 - GP / 2, y0 - GP / 2, x0 + SL + GP / 2, y0 + SL + GP / 2]);
+    }
   if (!busy)
     for (let i = 0; i < 4; i++) {
-      const cx = bx + 8 + SL / 2 + i * ic,
-        cy = by + bh / 2,
+      const cx = bx + 8 + SL / 2 + (i % 2) * ic,
+        cy = by + 7 + SL / 2 + Math.floor(i / 2) * ic,
         id = FS[i],
         hot = dg && dg.over === 'fz' && dg.fi === i;
       if (live) {
@@ -18658,12 +18662,11 @@ function drawAlch(t) {
     });
     v.box(X1 - 0.07, 0.05, 0, 0.07, D, 2.3, [120, 82, 60]);
   } // the right-hand side board last: it stands in front of the shelves' ends and what is on them
-  // the furnace: stone, a glowing mouth, a pipe up through the ceiling
+  // the furnace: stone, a glowing mouth; no pipe up through the ceiling, too modern (MELO 2026-11-30)
   {
     const lg = c => mix(c, [255, 226, 160], 0.5 * (alc.fHot || 0));
     v.box(2.2, 0.05, 0, 1.5, 0.95, 1.5, lg([128, 116, 132]));
     v.box(2.38, 0.17, 1.5, 1.14, 0.72, 0.3, lg([116, 104, 120]));
-    v.box(2.82, 0.37, 1.8, 0.3, 0.3, Hh - 1.8, lg([92, 86, 100]));
   } // lit up with a thing held over it
   v.arch('L', [2.95, 1.0, 0.18], 0.72, 0.42, mix([120, 40, 30], FIRE, 0.55 + 0.45 * Math.min(1, roar + 0.4)));
   {
