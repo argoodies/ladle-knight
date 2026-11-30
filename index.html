@@ -309,7 +309,7 @@ const STR = {
         stun: ['眩晕', v => `弹刀时${v}%概率让敌人眩晕`],
       },
       alchHi: '厨师你好。',
-      recalled: '回城了。',
+      recalled: '回到小镇了。',
       alchBusy: h => `还要${h}小时。`,
       alchReady: n => `${n}，拿去。`,
       forgeGo: '锻造',
@@ -409,7 +409,7 @@ const STR = {
       useSay: { coffee: '恢复了生命。' },
       items: {
         coffee: ['咖啡', '可以恢复3点生命。'],
-        recall: ['回城之石', '点一下回到小镇。不能锻造，也不能卖。'],
+        recall: ['回城之石', '可以瞬间回到小镇。'],
         coin: ['金币', '钱。'],
         twin: ['双刀', '每次攻击连砍两刀，弹刀时每刀造成3点伤害。'],
         doom: ['安眠项链', '弹刀时20%概率让敌人眩晕。'],
@@ -580,7 +580,7 @@ const STR = {
         stun: ['眩暈', v => `彈刀時${v}%機率讓敵人眩暈`],
       },
       alchHi: '廚師你好。',
-      recalled: '回城了。',
+      recalled: '回到小鎮了。',
       alchBusy: h => `還要${h}小時。`,
       alchReady: n => `${n}，拿去。`,
       forgeGo: '鍛造',
@@ -680,7 +680,7 @@ const STR = {
       useSay: { coffee: '恢復了生命。' },
       items: {
         coffee: ['咖啡', '可以恢復3點生命。'],
-        recall: ['回城之石', '點一下回到小鎮。不能鍛造，也不能賣。'],
+        recall: ['回城之石', '可以瞬間回到小鎮。'],
         coin: ['金幣', '錢。'],
         twin: ['雙刀', '每次攻擊連砍兩刀，彈刀時每刀造成3點傷害。'],
         doom: ['安眠項鍊', '彈刀時20%機率讓敵人眩暈。'],
@@ -964,7 +964,7 @@ const STR = {
       useSay: { coffee: 'Hearts restored.' },
       items: {
         coffee: ['Iced Coffee', 'Restores 3 hearts.'],
-        recall: ['Recall Stone', 'Tap it to return to town. It cannot be forged or sold.'],
+        recall: ['Recall Stone', 'Takes you back to town in an instant.'],
         coin: ['Coin', 'Money.'],
         twin: ['Twin Blades', 'Every attack cuts twice; parries deal 3 damage a cut.'],
         doom: ['Slumber Necklace', 'Parries have a 20% chance to daze the foe.'],
@@ -10280,12 +10280,19 @@ let hudWellY = {},
   hudDrinkWob = -1e9,
   hudDrinkWobK = null,
   hudDrinkT = -1;
-let recallFx = null, // the recall under way: { t, at: [x, y] where the chef stood on the screen, K }
+let recallRing = null, // the ring from the tapped stone: { t, at }
+  recallFx = null, // the recall under way: { t, at: [x, y] where the chef stood on the screen, K }
   recallSay = 0; // seconds until he says he is back, once the town shows again
 const RECALL_T = 0.75; // a puff where he stood, the screen darkens, then the town brightens with him at the start (MELO 2026-11-30)
-function recallHome() {
-  // the recall stone (MELO 2026-11-30): from anywhere, back where a game starts in the town; no limit, no waiting
-  if (recallFx || mode === 'title' || (mode === 'church' && church.story)) return;
+function recallHome(at) {
+  // the recall stone (MELO 2026-11-30): back where a game starts in the town; no limit, no waiting. Only from the church: in the town and its buildings it just trembles
+  if (recallFx) return;
+  if (mode !== 'church' || church.story) {
+    hudDrinkWob = performance.now();
+    hudDrinkWobK = 'recall';
+    return;
+  }
+  if (at) recallRing = { t: 0, at: [at[0], at[1]] }; // the stone sends out one yellow ring, as a drink does (MELO 2026-11-30)
   const fresh = GND.me && GND.sc === mode && performance.now() - GND.seen < 500;
   recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: fresh ? GND.K : Math.min(W, H) * 0.08 };
   [72, 79, 86].forEach((m, i) => chime(m, 0.06 * i, 0.1));
@@ -10339,7 +10346,7 @@ function hudTap(x, y) {
   if (last - hudDrinkT > 120) return false;
   const h = hudDrink.find(h => Math.hypot(x - h[0], y - h[1]) < 22);
   if (!h) return false;
-  if (h[2] === 'recall') recallHome();
+  if (h[2] === 'recall') recallHome(h);
   else playDrink(h[2], h);
   return true;
 } // a drink by the hearts tapped, anywhere the hearts show
@@ -19131,6 +19138,15 @@ function frame(now) {
     ctx.fillRect(0, 0, W, H);
     fade -= dt * 1.6;
   }
+  if (recallRing && (recallRing.t += dt) < RING_T) {
+    const u = recallRing.t / RING_T,
+      v = 1 - (1 - u) * (1 - u);
+    ctx.beginPath();
+    ctx.arc(recallRing.at[0], recallRing.at[1], 10 + 26 * v, 0, TAU);
+    ctx.strokeStyle = css([255, 210, 100], 1 - u);
+    ctx.lineWidth = 3 * (1 - u) + 1;
+    ctx.stroke();
+  } else recallRing = null; // the same ring as a drink's, over the darkening too
   {
     const show = mode === 'title' || (mode === 'world' && zoomTarget > 0.5),
       lb = $('lang');
