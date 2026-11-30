@@ -15578,6 +15578,7 @@ function churchOpen() {
 }
 function bagGlow() {
   // a new thing in the backpack: its button glows as the chef says he has it (MELO 2026-11-17); if the button is hidden, there is no glow
+  if (bag.open) return; // the backpack already open: the thing is there to be seen, no glow (MELO 2026-11-30)
   const b = $('bag');
   b.classList.remove('gain');
   void b.offsetWidth;
