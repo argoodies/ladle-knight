@@ -9213,19 +9213,10 @@ function drawLib(t) {
         const m = P(X + 0.44, Y + 2.62, 0.75);
         LHIT.red = [m[0], m[1], s * 0.34];
       }
-      LHIT.stone = null;
       libWob('blue', 2, () => {
         v.box(X + 0.3, Y + 3.1, 0.7, 0.3, 0.42, 0.025, [70, 96, 168]);
         v.box(X + 0.3, Y + 3.115, 0.725, 0.285, 0.39, 0.05, [236, 226, 204]);
         v.box(X + 0.3, Y + 3.1, 0.775, 0.3, 0.42, 0.025, [70, 96, 168]); // a blue one, shut: its covers and the pages between
-        if (lib.stone) {
-          const q = P(X + 0.45, Y + 3.31, 0.8),
-            r = s * 0.26,
-            y = q[1] - r * 0.95 - Math.sin(t * 2) * s * 0.03;
-          ell(q[0], q[1], r * 0.7, r * 0.26, [40, 24, 30], 0.25);
-          drawRecall(q[0], y, r);
-          LHIT.stone = [q[0], y, s * 0.6];
-        } // the recall stone on it rocks with it
       });
       {
         const m = P(X + 0.45, Y + 3.31, 0.8);
@@ -9234,6 +9225,15 @@ function drawLib(t) {
     },
     behind = lib.x < 3.1 && lib.y < 3.1 && lib.y > 0.9; // the chef on its far side: the table stands in front of him
   if (!behind) table();
+  LHIT.stone = null;
+  if (lib.stone) {
+    const q = P(0.5, 1.5, 0),
+      r = s * 0.26,
+      y = q[1] - r * 1.1 - Math.sin(t * 2) * s * 0.04;
+    ell(q[0], q[1], r * 0.7, r * 0.26, [40, 24, 30], 0.25);
+    drawRecall(q[0], y, r);
+    LHIT.stone = [q[0], y, s * 0.6];
+  } // a recall stone when he has none (MELO 2026-11-30): on the floor under the window, in its light
   {
     const c = [];
     for (const x of [0.5, 3.8]) for (const y of [0.05, 0.65]) for (const z of [0, 2.5]) c.push(P(x, y, z)); // the shelf's tap area is its own outline on screen (it was a rectangle reaching over the floor in front: MELO 2026-11-17)
