@@ -1,6 +1,6 @@
 #!/bin/bash
 # Put an Android build from the "Android APK" workflow on https://ramen-puzzle.fly.dev/android
-# usage: tools/publish_android.sh <run number> [--no-deploy]      (the release is android-<run>)
+# usage: tools/publish_android.sh <run number> [--no-deploy]      (the release is android-<run>; without --no-deploy: commit, push, run "Deploy to Fly")
 set -eo pipefail
 RUN=$1; [ -n "$RUN" ] || { echo "usage: $0 <run> [--no-deploy]"; exit 1; }
 cd "$(dirname "$0")/../deploy"
@@ -15,4 +15,11 @@ s = re.sub(r'<small>APK · .*?</small>', f'<small>APK · {size} · v{ver} (build
 open('android.html', 'w').write(s)
 PY
 grep -o '<small>APK[^<]*' android.html
-[ "$2" = "--no-deploy" ] || FLY_API_TOKEN=$(cat /root/.fly_token) ~/.fly/bin/flyctl deploy --ha=false
+[ "$2" = "--no-deploy" ] && exit 0
+# deploys go through the pipeline (MELO 2026-12-01): the page is committed, then "Deploy to Fly" fetches this APK from its release
+git -C .. add deploy/android.html
+git -C .. diff --cached --quiet || git -C .. -c user.name=vultr -c user.email=root@vultr.guest commit -qm "Android beta link: v$VER (build $RUN)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git -C .. push -q && git -C .. status -sb | head -1
+gh workflow run fly-deploy.yml -R argoodies/stranger-ramen --ref main
