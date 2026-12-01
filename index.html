@@ -9928,48 +9928,31 @@ function drawRecall(x, y, r, wx = 1) {
     M2 = [rx * 0.04, r * 0.52];
   const HULL = [T, R1, R2, Bt, L2, L1],
     hull = () => {
-      // its outline, sharp corners (MELO 2026-12-01: rounded tried, then back to sharp)
+      // its outline with rounded corners and no ridges across it: a smooth stone (MELO 2026-12-01)
+      const n = HULL.length,
+        mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       ctx.beginPath();
-      HULL.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
+      ctx.moveTo(...mid(HULL[n - 1], HULL[0]));
+      for (let i = 0; i < n; i++) ctx.arcTo(...HULL[i], ...mid(HULL[i], HULL[(i + 1) % n]), r * 0.32);
       ctx.closePath();
     };
   ctx.save();
   hull();
-  ctx.clip(); // every face and inner line stays inside the rounded outline
-  const face = (pts, c, al) => {
-    ctx.beginPath();
-    pts.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
-    ctx.closePath();
-    ctx.fillStyle = css(c, al);
-    ctx.fill();
-  };
-  face([T, R1, R2, Bt, L2, L1], [255, 250, 236], 0.42); // the whole of it, milky and clear
+  ctx.clip(); // all of it stays inside the outline
+  ctx.fillStyle = css([255, 250, 236], 0.42);
+  ctx.fillRect(-rx - r, -r * 1.1, (rx + r) * 2, r * 2.2); // the whole of it, milky and clear
   const core = ctx.createRadialGradient(0, r * 0.05, 0, 0, r * 0.05, Math.max(r, rx) * 0.62);
   core.addColorStop(0, css([255, 236, 140], 0.95));
   core.addColorStop(0.55, css([255, 214, 90], 0.45));
   core.addColorStop(1, css([255, 214, 90], 0));
   ctx.fillStyle = core;
-  if (!ghostNow) ctx.fillRect(-rx - r, -r, (rx + r) * 2, r * 2); // the yellow light inside, held in by the clip: none spills past its edges (MELO 2026-12-01)
-  face([T, L1, M1], [255, 255, 255], 0.55); // the facets: lit from the upper left
-  face([T, M1, R1], [255, 255, 255], 0.22);
-  face([L1, M1, M2, L2], [255, 255, 255], 0.28);
-  face([M1, R1, R2, M2], [214, 210, 230], 0.22);
-  face([L2, M2, Bt], [255, 248, 220], 0.2);
-  face([M2, R2, Bt], [190, 180, 200], 0.28);
-  ctx.beginPath();
-  [L1, M1, R1].forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
-  ctx.moveTo(...T);
-  ctx.lineTo(...M1);
-  ctx.lineTo(...M2);
-  ctx.moveTo(...L2);
-  ctx.lineTo(...M2);
-  ctx.lineTo(...R2);
-  ctx.moveTo(...M2);
-  ctx.lineTo(...Bt);
-  ctx.strokeStyle = css([255, 255, 255], 0.85);
-  ctx.lineWidth = Math.max(0.8, r * 0.05);
-  ctx.lineJoin = 'round';
-  ctx.stroke();
+  if (!ghostNow) ctx.fillRect(-rx - r, -r, (rx + r) * 2, r * 2); // the yellow light inside, none spills past its edges (MELO 2026-12-01)
+  const sh = ctx.createLinearGradient(-rx * 0.5, -r, rx * 0.5, r);
+  sh.addColorStop(0, css([255, 255, 255], 0.45));
+  sh.addColorStop(0.5, css([255, 255, 255], 0.08));
+  sh.addColorStop(1, css([170, 160, 190], 0.3));
+  ctx.fillStyle = sh;
+  ctx.fillRect(-rx - r, -r * 1.1, (rx + r) * 2, r * 2.2); // lit from the upper left, shading smoothly away: no facets
   ctx.beginPath();
   ctx.moveTo(-rx * 0.34, -r * 0.3);
   ctx.lineTo(-rx * 0.32, r * 0.34);
