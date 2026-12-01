@@ -9240,10 +9240,10 @@ function drawLib(t) {
   LHIT.stone = null;
   if (lib.stone) {
     const q = P(0.5, 1.5, 0),
-      r = s * 0.26,
-      y = q[1] - r * 1.1 - Math.sin(t * 2) * s * 0.04;
-    ell(q[0], q[1], r * 0.7, r * 0.26, [40, 24, 30], 0.25);
-    drawRecall(q[0], y, r);
+      r = s * 1.1 * 0.2,
+      y = q[1] - r * 0.85 - Math.sin(t * 2) * s * 0.04;
+    ell(q[0], q[1], r * 0.95, r * 0.38, [40, 24, 30], 0.22);
+    drawItem('recall', q[0], y, r); // as big as a coffee lying on any floor (MELO 2026-12-01)
     LHIT.stone = [q[0], y, s * 0.6];
   } // a recall stone when he has none (MELO 2026-11-30): on the floor under the window, in its light
   {
@@ -9912,19 +9912,30 @@ function drawHammer(x, y, r, a = 1, rot = -0.6, col = [150, 152, 170], hl = 0.7,
   ctx.restore();
 }
 let ghostNow = false; // drawing an empty place's outline
-function drawRecall(x, y, r) {
+function drawRecall(x, y, r, wx = 1) {
+  const rx = r * wx; // wx: wider across, the same height (MELO 2026-12-01: as wide as the coffee cup in its place)
   // the recall stone (MELO 2026-11-30): a crystal, white and see-through all over, a yellow light inside it
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(0.18);
   const T = [0, -r * 1.02],
-    L1 = [-r * 0.5, -r * 0.42],
-    R1 = [r * 0.5, -r * 0.42],
-    L2 = [-r * 0.46, r * 0.5],
-    R2 = [r * 0.46, r * 0.5],
+    L1 = [-rx * 0.5, -r * 0.42],
+    R1 = [rx * 0.5, -r * 0.42],
+    L2 = [-rx * 0.46, r * 0.5],
+    R2 = [rx * 0.46, r * 0.5],
     Bt = [0, r * 0.98],
-    M1 = [r * 0.06, -r * 0.4],
-    M2 = [r * 0.04, r * 0.52];
+    M1 = [rx * 0.06, -r * 0.4],
+    M2 = [rx * 0.04, r * 0.52];
+  const HULL = [T, R1, R2, Bt, L2, L1],
+    hull = () => {
+      // its outline, sharp corners (MELO 2026-12-01: rounded tried, then back to sharp)
+      ctx.beginPath();
+      HULL.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
+      ctx.closePath();
+    };
+  ctx.save();
+  hull();
+  ctx.clip(); // every face and inner line stays inside the rounded outline
   const face = (pts, c, al) => {
     ctx.beginPath();
     pts.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
@@ -9933,20 +9944,12 @@ function drawRecall(x, y, r) {
     ctx.fill();
   };
   face([T, R1, R2, Bt, L2, L1], [255, 250, 236], 0.42); // the whole of it, milky and clear
-  const core = ctx.createRadialGradient(0, r * 0.05, 0, 0, r * 0.05, r * 0.62);
+  const core = ctx.createRadialGradient(0, r * 0.05, 0, 0, r * 0.05, Math.max(r, rx) * 0.62);
   core.addColorStop(0, css([255, 236, 140], 0.95));
   core.addColorStop(0.55, css([255, 214, 90], 0.45));
   core.addColorStop(1, css([255, 214, 90], 0));
   ctx.fillStyle = core;
-  if (!ghostNow) {
-    ctx.save();
-    ctx.beginPath();
-    [T, R1, R2, Bt, L2, L1].forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
-    ctx.closePath();
-    ctx.clip(); // the light stays inside the crystal, none spills past its edges (MELO 2026-12-01)
-    ctx.fillRect(-r, -r, r * 2, r * 2);
-    ctx.restore();
-  } // the yellow light inside
+  if (!ghostNow) ctx.fillRect(-rx - r, -r, (rx + r) * 2, r * 2); // the yellow light inside, held in by the clip: none spills past its edges (MELO 2026-12-01)
   face([T, L1, M1], [255, 255, 255], 0.55); // the facets: lit from the upper left
   face([T, M1, R1], [255, 255, 255], 0.22);
   face([L1, M1, M2, L2], [255, 255, 255], 0.28);
@@ -9954,8 +9957,6 @@ function drawRecall(x, y, r) {
   face([L2, M2, Bt], [255, 248, 220], 0.2);
   face([M2, R2, Bt], [190, 180, 200], 0.28);
   ctx.beginPath();
-  [T, R1, R2, Bt, L2, L1].forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
-  ctx.closePath();
   [L1, M1, R1].forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
   ctx.moveTo(...T);
   ctx.lineTo(...M1);
@@ -9970,13 +9971,18 @@ function drawRecall(x, y, r) {
   ctx.lineJoin = 'round';
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(-r * 0.34, -r * 0.3);
-  ctx.lineTo(-r * 0.32, r * 0.34);
+  ctx.moveTo(-rx * 0.34, -r * 0.3);
+  ctx.lineTo(-rx * 0.32, r * 0.34);
   ctx.strokeStyle = css([255, 255, 255], 0.75);
   ctx.lineWidth = Math.max(1, r * 0.08);
   ctx.lineCap = 'round';
   ctx.stroke(); // a glint down its lit side
-  circ(r * 0.16, -r * 0.62, r * 0.07, [255, 255, 255], 0.9);
+  circ(rx * 0.16, -r * 0.62, r * 0.07, [255, 255, 255], 0.9);
+  ctx.restore(); // off the clip
+  hull();
+  ctx.strokeStyle = css([255, 255, 255], 0.85);
+  ctx.lineWidth = Math.max(0.8, r * 0.05);
+  ctx.stroke(); // the rounded outline over all
   ctx.restore();
 }
 function drawStaff(x, y, r, a = 1, rot = -0.6, col = [226, 232, 244], hl = 0.7, heavy = 0) {
@@ -11722,9 +11728,9 @@ function drawItem0(id, x, y, r) {
     return;
   } // a coin in its own gold
   if (id === 'recall') {
-    drawRecall(x, y, r);
+    drawRecall(x, y, r * 0.68, 1.38);
     return;
-  }
+  } // as big as the iced coffee's cup body in its place (MELO 2026-12-01)
   if (id === 'coffee') {
     // iced coffee in a clear convenience-store cup, with a lid and a straw
     y -= r * 0.04; // the cup's body (from .62r above to .7r below) centred up and down on its place, the straw left to stick out (MELO 2026-11-28)
