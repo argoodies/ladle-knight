@@ -13015,7 +13015,7 @@ function bagTap(x, y) {
         bag.drag = null;
         recallHome([a.fx, a.fy - a.K * 0.8]);
       } else {
-        heroLine(S().recallTown);
+        pickNote(S().recallTown);
         chime(57, 0, 0.08, 0.6);
       }
       return;
@@ -13044,6 +13044,11 @@ function bagTap(x, y) {
         return;
       }
     } // a thing lying on the floor, lit while one is picked: the two change places (MELO 2026-12-01)
+    if (to && to.place !== pk.from && !pickOk(pk, to.place) && cantPut(pk.id, to.place)) {
+      pickNote(cantPut(pk.id, to.place));
+      chime(57, 0, 0.08, 0.6);
+      return;
+    } // a box or the furnace it can never go in: said over it, and it stays up (MELO 2026-12-01)
     bag.pick = null;
     bag.sel = bag.selAt = null; // a thing already picked by a tap (MELO 2026-11-29): this tap puts it where it lands, or lets it go
     if (to && to.place !== pk.from && pickOk(pk, to.place)) {
@@ -13310,7 +13315,17 @@ function drawPick() {
       ctx.fillText(s, qx, qy + 0.5);
     }
   }
-} // the whole heap held up, its count with it (MELO 2026-11-29)      /* it lifts a little up out of its own place, a quarter bigger, bobbing over its shadow: you still see where it came from, it stays by the thumb, and the lit places say where it can go (MELO 2026-11-29: was flown to the top of the screen) */
+  const D = bag.desc;
+  if (D && D.pick === pk) {
+    const tx = D.note && last - D.note.t < 2200 ? D.note.txt : D.txt;
+    if (tx) sayBubble(x, y - r * 1.25, tx, 13, u, Math.min(W * 0.62, 240));
+  }
+} // its description in a bubble over it (MELO 2026-12-01); the whole heap held up, its count with it (MELO 2026-11-29)      /* it lifts a little up out of its own place, a quarter bigger, bobbing over its shadow: you still see where it came from, it stays by the thumb, and the lit places say where it can go (MELO 2026-11-29: was flown to the top of the screen) */
+function pickNote(txt) {
+  if (!bag.pick) return heroLine(txt);
+  if (!bag.desc || bag.desc.pick !== bag.pick) bag.desc = { txt: '', pick: bag.pick };
+  bag.desc.note = { txt, t: last };
+} // why the picked thing cannot go there: said over it for a moment, then its description again; it stays picked (MELO 2026-12-01)
 const dragU = d => ease(clamp((last - (d.mt || (d.mt = last))) / 140)),
   dragPt = d => {
     const u = dragU(d);
@@ -13435,9 +13450,7 @@ function bagUp() {
     const it = S().items[d.id];
     if (it) {
       const txt = qHead(d.id, it[0]) + (LANG === 'en' ? ': ' : '：') + it[1];
-      if (mode === 'church') churchBanner(txt, 3);
-      else toastSay(txt);
-      bag.desc = { txt, pick: bag.pick };
+      bag.desc = { txt, pick: bag.pick }; // said over the thing itself as it floats, not over the chef (MELO 2026-12-01)
     }
     return;
   } // a tap: the chef says what it is (in the church, the banner does)
@@ -19450,6 +19463,12 @@ function frame(now) {
       lb = $('lang');
     if ((lb.style.display !== 'none') !== show) lb.style.display = show ? 'block' : 'none';
     if (!show) $('langMenu').classList.remove('open');
+    const k = mode === 'title' ? ease(clamp(((titleT0 == null ? -1 : titleT0) - 1.55) / 0.7)) : 1; // on the title it fades in once the title has (MELO 2026-12-01)
+    const op = k >= 1 ? '' : String(k.toFixed(3));
+    if (lb.style.opacity !== op) {
+      lb.style.opacity = op;
+      lb.style.pointerEvents = k < 0.5 ? 'none' : '';
+    }
   }
   {
     const can =
