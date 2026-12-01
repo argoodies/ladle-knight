@@ -8710,7 +8710,7 @@ function drawTowerRoom(t) {
       const q = tw.HIT.circle,
         y = q[1] - s * 0.55 - Math.abs(Math.sin(t * 3)) * s * 0.12,
         r = s * 0.11;
-      glow(q[0], y, r * 4, [196, 132, 255], 0.7);
+      glow(q[0], y, r * 4, [246, 232, 255], 0.55);
       poly(
         [
           [q[0], y - r * 1.3],
@@ -8718,9 +8718,9 @@ function drawTowerRoom(t) {
           [q[0], y + r * 1.3],
           [q[0] - r, y],
         ],
-        [214, 170, 255],
+        [246, 232, 255],
       );
-    } // a sparkle over the circle while it is unlit, every visit; lit, it is gone (MELO 2026-11-30); purple, the circle's own colour (MELO 2026-12-01)
+    } // a sparkle over the circle while it is unlit, every visit; lit, it is gone (MELO 2026-11-30); the same pale lilac as the unlit circle's lines (MELO 2026-12-01)
   } // the magic circle in the middle of the floor (MELO 2026-11-27): always there as a faint trace; a tap lights it, another and you step in
   const objs = [];
   objs.push({
