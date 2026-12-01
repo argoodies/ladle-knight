@@ -10649,6 +10649,17 @@ function groundObjs(sc, objs, pf, K, me) {
         z = K * 0.7 * Math.abs(Math.cos(u * Math.PI * 1.5)) * (1 - u),
         sh = 1 - (z / (K * 0.7)) * 0.5; // it falls, bounces once, lies still
       ell(q[0], q[1], r * 0.95 * sh, r * 0.38 * sh, [0, 0, 0], 0.22);
+      if (swapOk(bag.pick)) {
+        const pl = 0.55 + 0.45 * Math.sin(last / 180);
+        glow(q[0], q[1] - r * 0.85 - z, r * 2.2, [255, 226, 150], 0.4 + 0.25 * pl);
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(q[0], q[1], r * 1.25, r * 0.55, 0, 0, TAU);
+        ctx.strokeStyle = css([255, 226, 150], 0.55 + 0.4 * pl);
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+      } // lit while a thing is picked: tap it and the two change places (MELO 2026-12-01)
       drawItem(g.id, q[0], q[1] - r * 0.85 - z, r);
       /* coins too lie as one coin, however many it holds (MELO 2026-11-29: a heap is too small to read in a fight); picked up, they stream to the chef */ g.at =
         [q[0], q[1] - r * 0.85, Math.max(24, r * 1.7), performance.now()];
@@ -10684,13 +10695,20 @@ function groundSay(txt) {
   if (mode === 'church') churchBanner(txt, 3);
   else toastSay(txt);
 }
-function groundTap(x, y) {
+function groundAt(x, y) {
   const L = GND.L,
     now = performance.now();
-  if (GND.sc !== mode) return false;
-  const i = L.findIndex(g => g.at && now - g.at[3] < 300 && Math.hypot(x - g.at[0], y - g.at[1]) < g.at[2]);
+  if (GND.sc !== mode || !L) return -1;
+  return L.findIndex(g => g.at && now - g.at[3] < 300 && Math.hypot(x - g.at[0], y - g.at[1]) < g.at[2]);
+}
+function groundTap(x, y) {
+  const i = groundAt(x, y);
   if (i < 0) return false;
-  const g = L[i];
+  return groundTake(i);
+}
+function groundTake(i) {
+  const L = GND.L,
+    g = L[i];
   if (g.id === 'coin') {
     const n0 = g.n || 1,
       n = Math.min(n0, COINMAX - (save.coins || 0));
@@ -10735,8 +10753,8 @@ function groundTap(x, y) {
   });
   return true;
 }
-function groundDrop(d) {
-  // dragged out of the backpack, off the chef or out of the furnace, and let go over nothing: one of it falls at his feet
+function groundDrop(d, spot = null) {
+  // dragged out of the backpack, off the chef or out of the furnace, and let go over nothing: one of it falls at his feet; spot: [x, y] on the floor, where the thing it changes places with lay (quietly: the chef speaks of what he picks up)
   const id = d.id;
   if (!GROUNDS.includes(mode) || GND.sc !== mode || !GND.me || performance.now() - GND.seen > 500) return false;
   let gn = 1;
@@ -10778,9 +10796,10 @@ function groundDrop(d) {
       if (save.bagPos) delete save.bagPos[id];
     } else bag.selAt = null;
   }
-  const p = groundNear(mode, GND.me[0], GND.me[1], Math.random() * 9);
+  const p = spot || groundNear(mode, GND.me[0], GND.me[1], Math.random() * 9);
   groundPut(mode, id, p[0], p[1], 0, gn);
   saveNow();
+  if (spot) return true;
   noise(0.08, 0.15, 900, 300);
   chime(55, 0.12, 0.06, 0.5);
   {
@@ -12814,8 +12833,6 @@ function drawBag(t) {
   }
   drawPick();
   drawRecallGlow();
-  pressTick();
-  drawPress();
   drawLand();
   if (dg) {
     const u = dragU(dg),
@@ -12958,7 +12975,7 @@ function recallHit(x, y) {
   if (!a) return null;
   const body =
       Math.abs(x - a.fx) < Math.max(22, a.K * 0.55) && y < a.fy - a.K * (a.ok ? 0 : 0.3) && y > a.fy - a.K * 1.75,
-    ring = a.ok && ((x - a.fx) / (a.rx + 10)) ** 2 + ((y - a.fy) / (a.ry + 10)) ** 2 < 1;
+    ring = a.ok && groundAt(x, y) < 0 && ((x - a.fx) / (a.rx + 10)) ** 2 + ((y - a.fy) / (a.ry + 10)) ** 2 < 1; // a thing on the floor inside the ring is tapped for itself
   return body || ring ? a : null;
 } // on the chef (and in the church, on his ring): a generous place to tap, no small button
 function drawRecallRing() {
@@ -13010,6 +13027,21 @@ function bagTap(x, y) {
   if (bag.pick) {
     const pk = bag.pick,
       to = pickAt(x, y);
+    {
+      const B0 = bag.box,
+        onBox = B0 && x > B0[0] && x < B0[2] && y > B0[1] && y < B0[3],
+        gi = swapOk(pk) && !(to && pickOk(pk, to.place)) && !onBox ? groundAt(x, y) : -1; // a lit place wins; then a thing on the floor, even under an unlit place on the chef
+      if (gi >= 0) {
+        const g = GND.L[gi];
+        bag.pick = null;
+        bag.sel = bag.selAt = null;
+        if (groundDrop({ id: pk.id, from: pk.from, x: -1e4, y: -1e4 }, [g.x, g.y])) {
+          const j = GND.L.indexOf(g);
+          if (j >= 0) groundTake(j);
+        } else chime(57, 0, 0.08, 0.6);
+        return;
+      }
+    } // a thing lying on the floor, lit while one is picked: the two change places (MELO 2026-12-01)
     bag.pick = null;
     bag.sel = bag.selAt = null; // a thing already picked by a tap (MELO 2026-11-29): this tap puts it where it lands, or lets it go
     if (to && to.place !== pk.from && pickOk(pk, to.place)) {
@@ -13082,8 +13114,6 @@ function bagTap(x, y) {
       moved: false,
       over: null,
       unpick,
-      t0: performance.now(),
-      cell: [h[0], h[1], h[4] || cell],
     };
     return;
   }
@@ -13123,45 +13153,14 @@ function inPanels(x, y) {
   );
 }
 const canDrop = pk =>
-  false /* no ring at his feet to drop a thing on any more: a long press drops it (MELO 2026-12-01) */ &&
+  false /* no dropping at his feet any more: a picked thing changes places with one lying on the floor instead (MELO 2026-12-01) */ &&
   !!pk &&
   GROUNDS.includes(mode) &&
   GND.sc === mode &&
   !!GND.me &&
   !!GND.pf &&
   performance.now() - GND.seen < 500;
-const PRESS_T = 600; // ms held down on a thing in the backpack to drop one of it at the chef's feet (MELO 2026-12-01)
-function pressOk(d) {
-  return !!d && !d.moved && !d.slid && !d.done && !(d.id === 'recall' && mode === 'church' && !church.story);
-}
-function pressTick() {
-  const d = bag.drag;
-  if (!bag.open || !pressOk(d)) return;
-  const k = (performance.now() - d.t0) / PRESS_T;
-  if (k < 1) return;
-  d.done = true;
-  bag.drag = null;
-  if (bag.pick && bag.pick.id === d.id) bag.pick = null;
-  bag.sel = bag.selAt = null;
-  if (!groundDrop({ id: d.id, from: d.from, x: -1e4, y: -1e4 })) chime(57, 0, 0.08, 0.6);
-} // held long enough: one of it falls at his feet, as the gold ring used to do
-function drawPress() {
-  const d = bag.drag;
-  if (!bag.open || !pressOk(d) || !d.cell) return;
-  const k = (performance.now() - d.t0 - 150) / (PRESS_T - 150);
-  if (k <= 0) return;
-  const [x0, y0, z] = d.cell,
-    cx = x0 + z / 2,
-    cy = y0 + z / 2;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, z * 0.46, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, k));
-  ctx.strokeStyle = css([255, 226, 150], 0.95);
-  ctx.lineWidth = 3;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.restore();
-} // a gold ring filling round the thing as it is held
+const swapOk = pk => !!pk && bag.open && GROUNDS.includes(mode) && GND.sc === mode; // a picked thing can change places with one on the floor; the recall stone too, in the church as well (MELO 2026-12-01)
 function dropRing() {
   const q = GND.pf(GND.me[0], GND.me[1]),
     rx = Math.max(24, GND.K * 0.5);
@@ -13330,7 +13329,6 @@ function bagOver(x, y) {
 const DRAG = false; // no dragging (MELO 2026-11-29): a tap picks a thing up, a tap on a lit place puts it there
 function bagMove(x, y) {
   const d = bag.drag;
-  if (d && !d.moved && Math.hypot(x - d.x0, y - d.y0) > 12) d.slid = true; // a finger that slides off is no long press
   if (!d || !DRAG) return;
   d.x = x;
   d.y = y;
