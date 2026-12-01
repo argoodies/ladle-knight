@@ -15,5 +15,10 @@
   "scripts": {
     "fmt": "node fmt.mjs",
     "check": "node fmt.mjs --check && node check.mjs HEAD"
+  },
+  "overrides": {
+    "eslint-plugin-sonarjs": {
+      "minimatch": "^11.0.10"
+    }
   }
 }
