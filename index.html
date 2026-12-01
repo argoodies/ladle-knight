@@ -18769,6 +18769,7 @@ function alchTalk() {
   const why = forgeWhy(save.fslots);
   if (!why) return forgeCommit();
   chime(...(why === S().alchHi ? [76, 0, 0.1] : [57, 0, 0.08, 0.6]));
+  if (why !== S().alchHi) alc.wob = performance.now(); /* telling what cannot be forged, she trembles as the clerk does over what she cannot buy (MELO 2026-12-01) */
   alcSay(why);
 }
 function furnaceOpen() {
@@ -19221,8 +19222,10 @@ function drawAlch(t) {
     k: 2.9,
     d: () => {
       const q = P(1.75, 1.15),
+        nw = performance.now(),
         bob = Math.sin(t * 2) * s * 0.015,
         ham = alc.ham > 0 ? Math.abs(Math.sin(alc.ham * 9)) * s * 0.05 : 0;
+      q[0] += 0.035 * clamp(1 - (nw - (alc.wob || -1e9)) / 650) * Math.sin(nw / 22) * s * 1.6; /* the clerk's own tremble (jig wobKeep) */
       fig(q[0], q[1] - bob - ham, K, { kind: 'alch', body: tn([128, 78, 186]), head: tn(SKIN) });
       AHIT.alch = [q[0], q[1] - K * 0.9, K * 0.7];
       alc.aAt = [q[0], q[1] - K * 1.7];

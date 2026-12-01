@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HS = '/root/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell'
 OUT = os.environ.get('OUT', '/dev/shm/botc/shots7')
 LOC = {'hans': 'zh-Hans', 'hant': 'zh-Hant', 'en': 'en-US'}
-COMMON = "window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; save.cards.recall = 1; save.equip.recall = 'recall'; }, 250);"  # 0.1.17: an iced coffee in the drink well in every shot (MELO 2026-11-30)
+COMMON = "window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; save.cards.recall = 1; }, 250);"  # 0.1.17: an iced coffee in the drink well in every shot (MELO 2026-11-30); 0.1.18: the recall stone is a backpack item, no equip slot; the hearts bar shows only where the game shows it (hidden at full health in town and shops)
 SCENES_ALL = {
  1: """setTimeout(() => { enterStall(); fade = 0; const want = { chili: 2, cilantro: 2, beef: true };      /* 0.1.17 (MELO 2026-11-30): chili twice, cilantro and beef, all in the bowl, the pot left empty */      // the drunk orders a plain beef noodle, the shortest way he can say it
       let text = orderText(want); for (let k = 0; k < 80; k++) { const t2 = orderText(want); if (t2.length < text.length) text = t2; }
@@ -27,7 +27,7 @@ SCENES_ALL = {
       setInterval(() => { bar.cat.meowT = 1.2; bar.cat.sit = 999; bar.keepSayT = bar.mySayT = bar.whoSayT = 0; }, 50); }, 300);""",
  3: """setTimeout(() => { G.n = 1; G.t = HALF + 20; enterLib(); fade = 0; Object.assign(lib, { x: 1.35, y: 1.75, path: [], say: '', sayT: 0 }); setInterval(() => { lib.sayT = 0; }, 50); }, 300);""",
  4: """setTimeout(() => { G.n = 1; G.t = HALF + 20; mode = 'world'; $('title').style.display = 'none'; zoomOut = zoomTarget = 1; fade = 0; tapHint = () => {}; { const st = document.createElement('style'); st.textContent = '#zoom,#lang,#enter{display:none!important}'; document.head.appendChild(st); } player.x = TDOOR[0] + .5; player.y = TDOOR[1] + 1.5; player.path = []; }, 300);""",
- 5: """setTimeout(() => { save.knife = true; save.equip.weapon = 'knife'; enterChurch(); fade = 0; const c = church, p = c.p; c.tier = 2; p.x = p.tx = TORCH[0] + 1.0; p.y = p.ty = TORCH[1] + .35; c.cam = null; churchIgnite();
+ 5: """setTimeout(() => { save.knife = true; save.equip.weapon = 'knife'; save.cards.coffee = Math.max(2, cardN('coffee')); save.equip.drink = save.equip.drink2 = 'coffee'; /* 0.1.18: an iced coffee on each side of the hearts (MELO 2026-12-01) */ enterChurch(); fade = 0; const c = church, p = c.p; c.tier = 2; p.x = p.tx = TORCH[0] + 1.0; p.y = p.ty = TORCH[1] + .35; c.cam = null; churchIgnite();
       setInterval(() => c.foes.forEach(f => { f.app = 0; f.cd = 99; f.wt = 99; f.wind = 0; }), 30); }, 300);""",
  7: """setTimeout(() => { G.n = 1; G.t = HALF + 20; mode = 'world'; $('title').style.display = 'none'; zoomOut = zoomTarget = 0; titleK = 0; fade = 0; tapHint = () => {}; worldHint = 0; player.x = -.5; player.y = 3.5; player.path = []; camX = player.x; camY = player.y; }, 300);""",
  6: """setTimeout(() => { G.n = 1; G.t = HALF + 20; $('title').style.display = 'none'; enterTower(); towerShow(); fade = 0; tapHint = () => {};
@@ -53,9 +53,9 @@ for lg in langs:
     for n in SCENES:
         p = page(n, lg)
         if dev in ('iphone', 'both'):
-            subprocess.run([HS, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--window-size=430,932', '--force-device-scale-factor=3', '--virtual-time-budget=7000', f'--screenshot={d}/iphone_{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
+            subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=430,932', '--force-device-scale-factor=3', '--virtual-time-budget=7000', f'--screenshot={d}/iphone_{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
             im = Image.open(f'{d}/iphone_{n}.png').convert('RGB'); assert im.size == (1290, 2796), im.size; im.save(f'{d}/iphone_{n}.png')
         if dev in ('ipad', 'both'):
-            subprocess.run([HS, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--window-size=1024,1366', '--force-device-scale-factor=1', '--virtual-time-budget=7000', f'--screenshot={d}/ipad_s{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
+            subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=1024,1366', '--force-device-scale-factor=1', '--virtual-time-budget=7000', f'--screenshot={d}/ipad_s{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
             im = Image.open(f'{d}/ipad_s{n}.png').convert('RGB'); assert im.size == (1024, 1366), im.size; im.resize((2048, 2732), Image.LANCZOS).save(f'{d}/ipad_{n}.png'); os.remove(f'{d}/ipad_s{n}.png')
         print(lg, n, 'ok')
