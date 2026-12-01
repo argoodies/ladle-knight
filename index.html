@@ -312,7 +312,6 @@ const STR = {
       recalled: '回到小镇了。',
       cantSell: n => `无法售卖${n}。`,
       cantForge: n => `无法锻造${n}。`,
-      fullHp: '满血无法使用。',
       recallTown: '在小镇无法使用。',
       alchBusy: h => `还要${h}小时。`,
       alchReady: n => `${n}，拿去。`,
@@ -588,7 +587,6 @@ const STR = {
       recalled: '回到小鎮了。',
       cantSell: n => `無法售賣${n}。`,
       cantForge: n => `無法鍛造${n}。`,
-      fullHp: '滿血無法使用。',
       recallTown: '在小鎮無法使用。',
       alchBusy: h => `還要${h}小時。`,
       alchReady: n => `${n}，拿去。`,
@@ -877,7 +875,6 @@ const STR = {
       recalled: 'Back in town.',
       cantSell: n => `${n} can't be sold.`,
       cantForge: n => `${n} can't be forged.`,
-      fullHp: 'Already at full health.',
       recallTown: "Can't use it in town.",
       alchBusy: h => `${h} more hour${h > 1 ? 's' : ''}.`,
       alchReady: n => `${n}. Here.`,
@@ -16710,9 +16707,8 @@ function playDrink(k = 'drink', at = null) {
   if (hp >= 6) {
     hudDrinkWob = performance.now();
     hudDrinkWobK = k;
-    heroLine(S().fullHp);
     return;
-  } // already whole: the cup just trembles, and the chef says why (MELO 2026-12-01)
+  } // already whole: the cup just trembles, and nothing is said (MELO 2026-12-01)
   c.healFrom = hp;
   if (inC) c.hp = Math.min(6, c.hp + 3);
   else {

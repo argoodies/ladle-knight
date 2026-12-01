@@ -172,9 +172,9 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
   await step('acc_drinks', async note => {
     await js(() => { save.hp = 5; }); await goIn(() => { enterLib(); }, 'lib'); await js(() => { save.cards.coffee = 2; save.equip.drink = 'coffee'; save.equip.drink2 = 'coffee'; save.hp = 6; }); await tick(.5);
     const w = await js(() => hudDrink.map(h => [h[0], h[1], h[2]])); const d = w.find(h => h[2] === 'drink'); if (!d || w.length < 2) { note('wells ' + JSON.stringify(w)); return false; }
-    await tap(d[0], d[1]); await tick(.4); const full = await js(() => lib.say);
+    const n0 = await js(() => cardN('coffee')); await js(() => { lib.say = null; }); await tap(d[0], d[1]); await tick(.4); const full = await js(() => (lib.say && lib.say.text) || lib.say || ''), n1 = await js(() => cardN('coffee'));
     await js(() => { save.hp = 3; }); await tick(.2); await tap(d[0], d[1]); await tick(1.2); const hp = await js(() => save.hp);
-    note(`two wells ${w.map(h => h[2]).join(',')}; at full: "${full}"; at 3 hearts a coffee: hp ${hp}`); return full === '满血无法使用。' && hp === 6; });
+    note(`two wells ${w.map(h => h[2]).join(',')}; at full: said "${full}", coffee ${n0} -> ${n1}; at 3 hearts a coffee: hp ${hp}`); return !full && n1 === n0 && hp === 6; });
   await step('acc_tower', async note => {
     await goIn(() => enterTower(), 'tower'); const s0 = await js(() => !tw.circle);
     const q = await js(() => tw.HIT.circle); await tap(q[0], q[1]); await tick(2);
