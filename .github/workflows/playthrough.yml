@@ -34,7 +34,7 @@ jobs:
         # the playthrough only looks at the game from outside: it must never change a file of it (MELO 2026-12-01)
         run: |
           set -eo pipefail
-          ch=$(git status --porcelain -- . ':!playthrough')
+          ch=$(git status --porcelain -- . ':!playthrough' ':!node_modules')      # node_modules: Playwright, installed above
           if [ -n "$ch" ]; then echo "the playthrough changed files:"; echo "$ch"; exit 1; fi
 
       - name: Summary
