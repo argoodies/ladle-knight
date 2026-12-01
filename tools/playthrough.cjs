@@ -7,6 +7,9 @@
 //
 // usage: node tools/playthrough.cjs [outDir=playthrough] [page=index.html]
 // writes  <outDir>/NN_step.png, <outDir>/report.json (each step: ok, notes), <outDir>/report.md, <outDir>/errors.txt
+// Kept apart from the game (MELO 2026-12-01): it reads and pokes the game's state from outside, in a throwaway headless browser
+// (its own localStorage, no Game Center, no network); it never writes to index.html or adds test hooks to it. When a step
+// fails because the game changed on purpose, the step is fixed, never the game bent to the test.
 // exits 1 if the page threw an error or a step failed. Needs the `playwright` package (PW=<path> to point at another copy).
 const path = require('path'), fs = require('fs');
 const { chromium } = require(process.env.PW || 'playwright');
@@ -104,13 +107,6 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await openBag(); const c = await cellOf('recall'); await tap(c[0], c[1]); await tick(.4);
     const r = await js(() => ({ pick: bag.pick && bag.pick.id, desc: bag.desc && bag.desc.txt, lit: bag.spots.filter(s => pickOk(bag.pick, s[2])).length }));
     note(`picked ${r.pick}; over it: ${r.desc}; lit places ${r.lit}`); return r.pick === 'recall' && /回城之石/.test(r.desc || '') && r.lit > 0; });
-  await step('acc_floor_swap', async note => {
-    await js(() => { save.cards.ruby = 1; groundPut('lib', 'sapph', 1.5, 2.5, 0, 1); }); await openBag(); await tick(.6);
-    const c = await cellOf('ruby'); await tap(c[0], c[1]); await tick(.4);
-    const g = await js(() => { const g = GND.L.find(g => g.id === 'sapph'); return g && g.at && g.at.slice(0, 2); }); if (!g) { note('no sapphire on the floor'); return false; }
-    await tap(g[0], g[1]); await tick(1.5);
-    const r = await js(() => ({ ruby: cardN('ruby'), sapph: cardN('sapph'), floor: GND.L.map(g => g.id) }));
-    note(`after the swap: ruby ${r.ruby}, sapphire ${r.sapph}, on the floor ${r.floor.join(',')}`); return r.ruby === 0 && r.sapph === 1 && r.floor.includes('ruby') && !r.floor.includes('sapph'); });
   await step('acc_recall_town', async note => {
     await openBag(); const c = await cellOf('recall'); await tap(c[0], c[1]); await tick(.3);
     const a = await js(() => recallAim()); await tap(a.fx, a.fy - a.K * 0.8); await tick(.3);
@@ -166,8 +162,160 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const hp1 = await js(() => church.hp); await tap(a.fx, a.fy - a.K * 0.8); const home = await until(() => mode === 'world' && !recallFx, 6); await tick(1);
     const r = await js(() => ({ mode, x: player.x, y: player.y, hp: save.hp, bag: bag.open }));
     note(`fight ${fight}; blue ring ${a.ok}; tapped the chef: mode ${r.mode} at (${r.x}, ${r.y}), hearts ${hp1} when tapped -> ${r.hp} in town (no healing)`); return fight && home && r.x === -2.5 && r.y === 3.5 && r.hp <= hp1 && !r.bag; });
+  // more acceptance (MELO 2026-12-01: 5–10 minutes is fine)
+  await step('acc_floor_swap', async note => {      // as it happens in play: the backpack full, a round won, the chest's thing falls beside it; a thing lifted from the backpack swaps with it
+    await goIn(() => enterChurch(), 'church'); await js(() => churchIgnite()); await tick(1);
+    for (let t = 0; t < 120; t += .3) { if (await js(() => { const c = church; if (!c.fight) return 1; c.hp = 3; for (const f of c.foes) if (f.hp > 0) churchDamage(f, 99999); return 0; })) break; await tick(.3); }
+    if (!(await until(() => church.chest && church.chest.a >= 1, 12))) { note('no chest'); return false; }
+    const r0 = await js(() => {
+      save.cards.ruby = Math.max(1, cardN('ruby'));
+      window.__fill = []; for (const id of ['topaz', 'sapph1', 'diam', 'stone', 'ruby1', 'topaz1', 'diam1', 'stone1', 'flower']) if (looseN() < BAGN && !have(id)) { save.cards[id] = 1; window.__fill.push(id); }
+      const ch = church.chest, was = ch.id; if (ch.id === 'coin' || have(ch.id) || roomFor([ch.id])) ch.id = 'sapph';      /* coins never overflow, and a stack already there takes it: then a sapphire shard, one of the chest's own */
+      return { was, id: ch.id, loose: looseN(), room: roomFor([ch.id]) };
+    });
+    await js(() => { const c = church, p = c.p; p.x = p.tx = c.chest.x + 0.9; p.y = p.ty = c.chest.y; }); await tick(1.5);
+    const q = await js(() => [church.chest.at[0], church.chest.at[1] - chv.s * 0.8 * 0.3]); await tap(q[0], q[1]); await tick(2);
+    const fell = await js(id => gndL('church').some(g => g.id === id), r0.id), said = await js(() => church.banner);
+    await openBag(); const c = await cellOf('ruby'); await tap(c[0], c[1]); await tick(.4);
+    const g = await js(id => { const g = gndL('church').find(g => g.id === id); return g && g.at && g.at.slice(0, 2); }, r0.id); if (!g) { note(`chest ${r0.id}: nothing on the floor (${JSON.stringify(r0)})`); return false; }
+    await tap(g[0], g[1]); await tick(1.5);
+    const r = await js(id => ({ ruby: cardN('ruby'), got: cardN(id), floor: gndL('church').map(g => g.id) }), r0.id);
+    await shut(); await js(() => { church.fight = false; for (const id of window.__fill) delete save.cards[id]; });      /* the backpack as it was before it was filled */
+    note(`backpack ${r0.loose}/8, chest ${r0.was}${r0.was !== r0.id ? ' -> ' + r0.id : ''}: fell beside it ${fell} ("${said}"); ruby lifted, floor tapped: ruby ${r.ruby}, ${r0.id} ${r.got}, on the floor ${r.floor.join(',')}`);
+    return !r0.room && fell && r.ruby === 0 && r.got === 1 && r.floor.includes('ruby') && !r.floor.includes(r0.id); });
+  await step('acc_langs', async note => {      // the three languages hold the same strings, and every thing has a name and a line in each
+    const r = await js(() => {
+      const out = [], keys = Object.keys(STR.hans);
+      for (const l of ['hant', 'en']) {
+        const miss = keys.filter(k => !(k in STR[l]) || typeof STR[l][k] !== typeof STR.hans[k] || (Array.isArray(STR.hans[k]) && STR[l][k].length !== STR.hans[k].length));
+        const it = Object.keys(ITEMS).filter(id => !(STR[l].items[id] && STR[l].items[id][0] && STR[l].items[id][1]));
+        if (miss.length || it.length) out.push(`${l}: missing ${miss.join(',')} items ${it.join(',')}`);
+      }
+      const it0 = Object.keys(ITEMS).filter(id => !(STR.hans.items[id] && STR.hans.items[id][0]));
+      if (it0.length) out.push('hans items ' + it0.join(','));
+      return { bad: out, n: keys.length, items: Object.keys(ITEMS).length };
+    });
+    const names = [];
+    for (const l of ['hant', 'en', 'hans']) { await js(l => setLang(l), l); await tick(.3); names.push(await js(() => S().items.recall[0] + '/' + S().recallTown)); }
+    note(`${r.n} strings, ${r.items} things; ${r.bad.join('; ') || 'nothing missing'}; ${names.join(' | ')}`); return !r.bad.length; });
+  await step('acc_equip', async note => {      // a weapon goes only in the weapon place, a charm only in a charm place
+    await goIn(() => enterLib(), 'lib'); await js(() => { save.cards.sword = (save.cards.sword || 0) + 1; save.cards.ring = (save.cards.ring || 0) + 1; }); await openBag();
+    let c = await cellOf('sword'); await tap(c[0], c[1]); await tick(.3);
+    const lit = await js(() => WEAR.filter(k => pickOk(bag.pick, k)));
+    let s = await spotOf('weapon'); await tap(s[0], s[1]); await tick(1);
+    const w = await js(() => save.equip.weapon);
+    c = await cellOf('ring'); await tap(c[0], c[1]); await tick(.3);
+    const lit2 = await js(() => WEAR.filter(k => pickOk(bag.pick, k)));
+    s = await spotOf('acc'); await tap(s[0], s[1]); await tick(1);
+    const a = await js(() => save.equip.acc);
+    note(`sword lights ${lit.join(',')}, worn: ${w}; ring lights ${lit2.join(',')}, worn: ${a}`);
+    return lit.join() === 'weapon' && w === 'sword' && lit2.every(k => /^acc/.test(k)) && lit2.length >= 1 && a === 'ring'; });
+  await step('acc_stack', async note => {      // plain things stack in one place; forged ones each take their own
+    await js(() => { for (const k of Object.keys(save.cards)) if (/^(topaz|sapph|diam|stone|ruby)\d?$/.test(k) || /^u\d+$/.test(k)) delete save.cards[k]; save.cards.topaz = 3; const a = newUq('sword', 1, [['fire', 10]]), b2 = newUq('sword', 1, [['fire', 12]]); save.cards[a] = 1; save.cards[b2] = 1; window.__uq = [a, b2]; });
+    await openBag(); await tick(.4);
+    const r = await js(() => ({ topaz: bag.hits.filter(h => h[2] === 'topaz').length, uq: window.__uq.map(u => bag.hits.filter(h => h[2] === u).length), n: rest('topaz') }));
+    note(`three topaz shards in ${r.topaz} place(s) (count ${r.n}); two forged swords in ${r.uq.join('+')} place(s)`);
+    await js(() => { for (const u of window.__uq) delete save.cards[u]; }); return r.topaz === 1 && r.n === 3 && r.uq[0] === 1 && r.uq[1] === 1; });
+  await step('acc_storage', async note => {      // the ramen shop's chest: one thing at a time in, the coins as one heap, and back out
+    const ok = await goIn(() => enterStall(), 'stall'); if (!ok) { note('not in the ramen shop'); return false; }
+    await js(() => { save.coins = 120; bag.open = bag.store = true; bag.sell = false; bag.pick = null; }); await tick(.8);
+    const t0 = await js(() => rest('topaz'));
+    let c = await cellOf('topaz'); await tap(c[0], c[1]); await tick(.3); let s = await spotOf('s0'); await tap(s[0], s[1]); await tick(1);
+    const t1 = await js(() => [rest('topaz'), storeN('topaz')]);
+    c = await cellOf('coin'); await tap(c[0], c[1]); await tick(.3); s = await spotOf('s1'); await tap(s[0], s[1]); await tick(1);
+    const k1 = await js(() => [save.coins, storeN('coin')]);
+    const back = await js(() => { const h = bag.hits.find(h => h[2] === 'coin' && isStore(h[3])); const occ = new Set(bag.hits.map(h => h[3])); const sp = bag.spots.find(s => typeof s[2] === 'number' && !occ.has(s[2])); return h && sp && [h[0] + (h[4] || bag.cell) / 2, h[1] + (h[4] || bag.cell) / 2, sp[0], sp[1]]; });
+    if (!back) { note('coins not shown in the chest'); return false; }
+    await tap(back[0], back[1]); await tick(.3); await tap(back[2], back[3]); await tick(1);
+    const k2 = await js(() => [save.coins, storeN('coin')]);
+    note(`topaz ${t0} -> ${t1[0]} in the backpack, ${t1[1]} in the chest; coins in: backpack ${k1[0]}, chest ${k1[1]}; out: backpack ${k2[0]}, chest ${k2[1]}`);
+    return t1[0] === t0 - 1 && t1[1] === 1 && k1[0] === 0 && k1[1] === 120 && k2[0] === 120 && k2[1] === 0; });
+  await step('acc_coin_cap', async note => {      // the backpack holds 500 coins; the chest keeps what does not fit
+    const r = await js(() => {
+      save.coins = 495; addCoins(10); const a = save.coins;
+      save.coins = 0; save.store = save.store || {}; save.store.coin = 700; save.storePos = save.storePos || {};
+      const from = Object.keys(save.storePos).find(k => save.storePos[k] === 'coin'); const pl = from != null ? 's' + from : 's5'; if (from == null) save.storePos[5] = 'coin';
+      storeMove({ id: 'coin', from: pl }, 0); return { a, b: save.coins, c: storeN('coin') };
+    });
+    note(`495 + 10 -> ${r.a}; 700 out of the chest -> backpack ${r.b}, chest ${r.c}`); await js(() => { save.coins = 300; delete save.store.coin; }); return r.a === 500 && r.b === 500 && r.c === 200; });
+  await step('acc_prices', async note => {
+    const r = await js(() => { const u = q => newUq('sword', q, []); const o = { shard: sellPrice('ruby'), block: sellPrice('ruby1'), large: sellPrice('ruby2'), plain: sellPrice('sword'), blue: sellPrice(u(1)), gold: sellPrice(u(2)), green: sellPrice(u(3)), charm: sellPrice('ring'), flower: sellPrice('flower'), recall: sellable('recall') }; return o; });
+    note(JSON.stringify(r)); return r.shard === 5 && r.block === 10 && r.large === 20 && r.plain === 10 && r.blue === 20 && r.gold === 40 && r.green === 80 && r.charm === 10 && r.flower === 10 && r.recall === false; });
+  await step('acc_drop_odds', async note => {      // chests and vortices: a weapon, a charm, an ore shard or coins, a quarter each; coins 8 to 12; all plain
+    const r = await js(() => { const k = { weapon: 0, acc: 0, mat: 0, coin: 0, other: 0 }, bad = new Set(); let lo = 99, hi = 0; const N = 4000;
+      for (let i = 0; i < N; i++) { const id = chestPick(), t = id === 'coin' ? 'coin' : ITEMS[id]; if (t in k) k[t]++; else { k.other++; bad.add(id); }
+        if (id === 'coin') { const n = lootN(id); lo = Math.min(lo, n); hi = Math.max(hi, n); }
+        if (/^u\d/.test(id) || id === 'flower' || (t === 'mat' && matTier(id)[1] !== 0)) bad.add(id); }
+      for (const t in k) k[t] = +(k[t] / N).toFixed(3); return { k, lo, hi, bad: [...bad] }; });
+    note(`shares ${JSON.stringify(r.k)}; coins ${r.lo}–${r.hi}; odd ${r.bad.join(',') || 'none'}`);
+    return ['weapon', 'acc', 'mat', 'coin'].every(t => r.k[t] > 0.2 && r.k[t] < 0.3) && r.lo === 8 && r.hi === 12 && !r.bad.length; });
+  await step('acc_ore_merge', async note => {      // four ruby shards in the furnace always make a ruby block
+    const ok = await goIn(() => enterAlch(), 'alch'); if (!ok) { note('not in the alchemist'); return false; }
+    await js(() => { save.cards.ruby = 4; delete save.cards.ruby1; save.coins = Math.max(save.coins, 200); save.forge = null; save.fslots = []; furnaceOpen(); }); await tick(.8);
+    for (let k = 0; k < 4; k++) { const c = await js(() => { const h = bag.hits.find(h => h[2] === 'ruby' && typeof h[3] === 'number'); return h && [h[0] + (h[4] || bag.cell) / 2, h[1] + (h[4] || bag.cell) / 2]; });      /* the backpack's rubies, not the one already on the furnace */ if (!c) break; await tap(c[0], c[1]); await tick(.3); const R = await js(k => alc.fslotR[k], k); await tap((R[0] + R[2]) / 2, (R[1] + R[3]) / 2); await tick(.3); }
+    const fs0 = await js(() => (save.fslots || []).filter(Boolean)); await shut(); await tick(.3);
+    await js(() => alchTalk()); await tick(1); await js(() => { G.t += FORGE_T + 1; }); await tick(.5); await js(() => alchTalk()); await tick(2);
+    const r = await js(() => ({ ruby: cardN('ruby'), ruby1: cardN('ruby1'), forge: !!save.forge }));
+    note(`furnace ${JSON.stringify(fs0)}; after five hours: ruby shards ${r.ruby}, ruby blocks ${r.ruby1}`); return fs0.length === 4 && r.ruby === 0 && r.ruby1 === 1 && !r.forge; });
+  await step('acc_ramen_own_bowl', async note => {      // three customers fed, then a bowl for the chef himself, put on the bar and eaten
+    const ok = await goIn(() => enterStall(), 'stall'); if (!ok) { note('not in the ramen shop'); return false; }
+    await js(() => { Object.assign(stall, { sinceSelf: 0, done: false, myBowl: null, spawn: 0, moved: true }); }); const log = []; const c0 = await js(() => save.coins);
+    for (let k = 1; k <= 3; k++) {
+      if (!(await until(() => stall.seats.some(c => c && c.state === 'wait'), 30))) { note(log.join('; ') + `; customer ${k} never came`); return false; }
+      await js(() => act('boil')); await until(() => stall.pot === 'done', 30);
+      const made = await js(() => { const i = waiting()[0], w = stall.seats[i].want, r = [act('scoop'), act('put'), act('soup')]; for (const k of MORE) for (let j = 0; j < (w[k] === true ? 1 : +w[k] || 0); j++) r.push(act(k)); return r.every(Boolean); });
+      await tick(.5); const sv = await js(() => act('serve')); await until(() => stall.coins.some(Boolean), 20); await tick(1);
+      const at = await js(() => { const c = stall.coins.find(c => c && c.at); return c && c.at; }); if (at) { await tap(at[0], at[1]); await tick(1.2); }
+      await until(() => stall.seats.every(c => !c), 20); log.push(`customer ${k}: made ${made}, served ${sv}`);
+    }
+    await tick(1); const hungry = await js(() => (stall.ownSayT > 0 && stall.ownSay) || '');
+    await js(() => act('boil')); await until(() => stall.pot === 'done', 30);
+    await js(() => [act('scoop'), act('put'), act('soup')]); await tick(.5);
+    const onBar = await js(() => { if (stall.hold && stall.hold !== 'bowl') setHold(null); if (!stall.hold) grab('bowl'); return barTap() && !!stall.myBowl; });      /* the bowl lifted, as a tap on it does, then onto the bar */ await tick(.5);
+    await js(() => barTap()); await until(() => stall.done, 8); const r = await js(() => ({ done: stall.done, ach: !!SCA.own_ramen, coins: save.coins, next: stall.sinceSelf }));
+    note(`${log.join('; ')}; coins ${c0} -> ${r.coins}; the chef: "${hungry}"; own bowl on the bar ${onBar}; eaten ${r.done}; achievement ${r.ach}`);
+    return log.length === 3 && !!hungry && onBar && r.done && r.coins - c0 >= 3 && r.coins - c0 <= 4; });      // a coin each; the third may leave a second as a tip
+  await step('acc_church_run', async note => {      // a whole run: five rounds, a chest after each, the hearts filled when a round is won, the story, the flower girl, the circle home by the door
+    await goIn(() => enterChurch(), 'church'); await js(() => { save.hp = 6; }); const runs0 = await js(() => save.runs || 0);
+    const log = []; let fail = '';
+    for (let tier = 1; tier <= 5 && !fail; tier++) {
+      await js(() => { if (!church.fight) churchIgnite(); }); await tick(1);
+      let t = 0; for (; t < 120; t += .3) { const s = await js(() => { const c = church; if (!c.fight) return 1; c.hp = 3; for (const f of c.foes) if (f.hp > 0) churchDamage(f, 99999); return 0; }); if (s) break; await tick(.3); }
+      if (t >= 120) { fail = `round ${tier} never ended`; break; }
+      if (tier === 5) {
+        if (!(await until(() => !!church.story, 8))) { fail = 'no story after the last round'; break; }
+        await js(() => { const st = church.story; st.i = STORY.length - 1; st.t = STORY[st.i].d; }); await tick(.5);
+        await js(() => { const cd = church.story && church.story.card; if (cd) { cd.t = 2; cd.out = 0; } }); await until(() => !church.story, 6); await tick(1);
+      }
+      const hp = await js(() => church.hp);
+      if (!(await until(() => church.chest && church.chest.a >= 1 && church.chest.at, 12))) { fail = `no chest after round ${tier}`; break; }
+      const before = await js(() => ({ c: save.coins, n: JSON.stringify(save.cards), g: GND.L.length, id: church.chest.id }));
+      await js(() => { const c = church, p = c.p; p.x = p.tx = c.chest.x + 0.9; p.y = p.ty = c.chest.y; }); await tick(1.5);      /* walk up to it: the camera follows the chef, and the chest can be off the screen */
+      const q = await js(() => [church.chest.at[0], church.chest.at[1] - chv.s * 0.8 * 0.3]); await tap(q[0], q[1]); await tick(3.5);
+      const got = await js(b => save.coins !== b.c || JSON.stringify(save.cards) !== b.n || GND.L.length !== b.g, before);
+      log.push(`r${tier}: hearts ${hp}, chest ${before.id} ${got ? 'taken' : 'NOT taken'}`);
+      if (hp !== 6 || !got) { fail = `round ${tier}`; break; }
+      if (tier < 5 && !(await until(() => !church.torchOn && !church.chest, 8) && await js(t => church.tier === t + 1, tier))) { fail = `round ${tier}: no rest after the chest`; break; }
+    }
+    if (!fail) {
+      const near = () => js(() => { const c = church, n = c.npcs[0], p = c.p; if (n) { p.x = p.tx = n.x + 0.9; p.y = p.ty = n.y; } });
+      const nq = () => js(() => { const n = church.npcs[0]; return n && n.a > 0.7 && n.at && [n.at[0], n.at[1] - chv.s * 0.8 * 0.6]; });
+      if (!(await until(() => church.npcs[0] && church.npcs[0].a > 0.7 && church.npcs[0].at, 8))) fail = 'no flower girl';
+      else { await near(); await tick(1.5); let q = await nq(); await tap(q[0], q[1]); const s1 = await js(() => church.say && church.say.text); await until(() => church.ended, 8); await tick(.5);
+        q = await nq(); await tap(q[0], q[1]); const s2 = await js(() => church.say && church.say.text); await until(() => church.exitOpen, 6);
+        const g = await js(() => church.gate && [church.gate[0], church.gate[1], CX1 - 1.2, CW / 2]); log.push(`she says "${s1}" then "${s2}"; circle home at ${g && g.slice(0, 2).map(v => +v.toFixed(2))}`);
+        if (!g || g[0] !== g[2] || g[1] !== g[3]) fail = 'circle home not by the door';
+        else { await js(() => { const c = church, p = c.p; p.x = p.tx = c.gate[0] - 1.2; p.y = p.ty = c.gate[1]; }); await tick(1.5); const gq = await js(() => chv.P(church.gate[0], church.gate[1])); await tap(gq[0], gq[1]); if (!(await until(() => mode === 'tower', 20))) fail = 'did not go home through the circle'; else log.push('home through the circle: in the tower'); } }
+    }
+    const runs1 = await js(() => save.runs || 0); log.push(`runs ${runs0} -> ${runs1}`);
+    note(log.join('; ') + (fail ? '; FAILED at ' + fail : '')); return !fail && runs1 === runs0 + 1; });
   await step('town_night', async () => { await js(() => { church.fight = false; church.foes = []; mode = 'world'; fade = 0; G.n = 1; nWant = () => 1; zoomTarget = 1; }); await tick(3); });
   await step('title_night', async () => { await js(() => { mode = 'title'; titleT0 = 5; }); await tick(2); });
+  await step('acc_reload', async note => {      // everything comes back after the app is closed and opened again
+    const pick = () => js(() => ({ key: SAVEKEY, coins: save.coins, weapon: save.equip.weapon, acc: save.equip.acc, runs: save.runs || 0, ruby1: cardN('ruby1'), recall: cardN('recall') }));
+    await js(() => saveNow()); const a = await pick();
+    await p.reload(); await p.waitForTimeout(1500); await js(() => { window.requestAnimationFrame = () => 0; }); await tick(.5);
+    const b2 = await pick(); note(`before ${JSON.stringify(a)}; after ${JSON.stringify(b2)}`); return JSON.stringify(a) === JSON.stringify(b2); });
 
   const failed = steps.filter(s => !s.ok);
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ page: PAGE, when: new Date().toISOString(), steps, errors }, null, 1));
