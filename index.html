@@ -10634,7 +10634,10 @@ function groundObjs(sc, objs, pf, K, me) {
   if (bag.open && canDrop(bag.pick) && me) {
     if (objs) objs.push({ k: me[0] + me[1] - 0.02, d: drawRing });
     else drawRing();
-  }
+  } else if (recallHere() && me) {
+    if (objs) objs.push({ k: me[0] + me[1] - 0.02, d: drawRecallRing });
+    else drawRecallRing();
+  } // the recall stone held up in the church: a light blue ring in place of the gold one
   /* the drop ring lies on the floor, sorted in just behind the chef: he and whatever stands before him hide it (MELO 2026-11-29) */ const L =
     GND.L;
   if (!L.length) return;
@@ -12810,7 +12813,9 @@ function drawBag(t) {
     });
   }
   drawPick();
-  drawRecallSpark();
+  drawRecallGlow();
+  pressTick();
+  drawPress();
   drawLand();
   if (dg) {
     const u = dragU(dg),
@@ -12938,57 +12943,65 @@ function bagStop() {
     p.moving = false;
   }
 }
-function recallSpark() {
-  // the recall stone picked up in the backpack (MELO 2026-12-01): a light blue sparkle over the chef's head; a tap on it, or on him, takes him home
+const recallHere = () => mode === 'church' && !church.story && bag.open && !!bag.pick && bag.pick.id === 'recall'; // the recall stone held up where it works
+function recallAim() {
+  // the recall stone picked up in the backpack (MELO 2026-12-01): in the church the chef himself is where it goes; a big light blue ring round his feet and a glow on him, and a tap on him or the ring takes him home
   if (!bag.open || !bag.pick || bag.pick.id !== 'recall') return null;
   if (!GND.me || GND.sc !== mode || !GND.pf || performance.now() - GND.seen > 500) return null;
   const q = GND.pf(GND.me[0], GND.me[1]),
     K = GND.K,
-    t = performance.now() / 1000;
-  return {
-    x: q[0],
-    y: q[1] - K * 1.95 - Math.abs(Math.sin(t * 3)) * K * 0.14,
-    r: K * 0.14,
-    hx: q[0],
-    hy: q[1] - K * 0.8,
-    hw: K * 0.45,
-    hh: K * 0.95,
-  };
+    rx = Math.max(30, K * 0.8);
+  return { fx: q[0], fy: q[1], K, rx, ry: rx * 0.5, ok: recallHere() };
 }
-function drawRecallSpark() {
-  const sp = recallSpark();
-  if (!sp || mode !== 'church' || church.story) return; // only where it works; in the town his bubble says what it is
-
-  glow(sp.x, sp.y, sp.r * 4, [170, 216, 255], 0.75);
-  poly(
-    [
-      [sp.x, sp.y - sp.r * 1.3],
-      [sp.x + sp.r, sp.y],
-      [sp.x, sp.y + sp.r * 1.3],
-      [sp.x - sp.r, sp.y],
-    ],
-    [190, 228, 255],
-  );
-} // the same sparkle as the clock tower's, light blue
+function recallHit(x, y) {
+  const a = recallAim();
+  if (!a) return null;
+  const body =
+      Math.abs(x - a.fx) < Math.max(22, a.K * 0.55) && y < a.fy - a.K * (a.ok ? 0 : 0.3) && y > a.fy - a.K * 1.75,
+    ring = a.ok && ((x - a.fx) / (a.rx + 10)) ** 2 + ((y - a.fy) / (a.ry + 10)) ** 2 < 1;
+  return body || ring ? a : null;
+} // on the chef (and in the church, on his ring): a generous place to tap, no small button
+function drawRecallRing() {
+  const a = recallAim();
+  if (!a || !a.ok) return;
+  const pl = 0.55 + 0.45 * Math.sin(last / 180);
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(a.fx, a.fy, a.rx, a.ry, 0, 0, TAU);
+  ctx.fillStyle = css([150, 205, 255], 0.16 + 0.1 * pl);
+  ctx.fill();
+  ctx.setLineDash([6, 4]);
+  ctx.lineDashOffset = -last / 60;
+  ctx.strokeStyle = css([170, 216, 255], 0.6 + 0.4 * pl);
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+} // a light blue dashed ring on the floor round his feet, turning, as the gold one to drop a thing does
+function drawRecallGlow() {
+  const a = recallAim();
+  if (!a || !a.ok) return;
+  const pl = 0.55 + 0.45 * Math.sin(last / 180);
+  glow(a.fx, a.fy - a.K * 0.8, a.K * 1.1, [170, 216, 255], 0.28 + 0.18 * pl);
+} // and a soft light blue glow on him
 function bagTap(x, y) {
   // finger down: pick a thing up, or (off the bubble) close the backpack
   {
-    const sp = recallSpark();
-    if (
-      sp &&
-      (Math.hypot(x - sp.x, y - sp.y) < Math.max(24, sp.r * 3) ||
-        (Math.abs(x - sp.hx) < sp.hw && Math.abs(y - sp.hy) < sp.hh))
-    ) {
-      bag.pick = null;
-      bag.sel = bag.selAt = null;
-      if (mode === 'church' && !church.story) {
+    const a = recallHit(x, y);
+    if (a) {
+      if (a.ok) {
+        bag.pick = null;
+        bag.sel = bag.selAt = null;
         bag.open = bag.sell = bag.store = bag.forge = false;
         bag.drag = null;
+        recallHome([a.fx, a.fy - a.K * 0.8]);
+      } else {
+        heroLine(S().recallTown);
+        chime(57, 0, 0.08, 0.6);
       }
-      recallHome([sp.x, sp.y]);
       return;
     }
-  } // the sparkle over the chef, or the chef himself, tapped with the stone picked up: home (only from the church)
+  } // the recall stone held up and the chef tapped: home from the church; anywhere else he says why not
   let unpick = false;
   if (bag.pick && (pickAt(x, y) || {}).place === bag.pick.from) {
     bag.pick = null;
@@ -13059,7 +13072,19 @@ function bagTap(x, y) {
       return x > h[0] && x < h[0] + z && y > h[1] && y < h[1] + z;
     });
   if (h) {
-    bag.drag = { id: h[2], from: h[3], x, y, x0: x, y0: y, moved: false, over: null, unpick };
+    bag.drag = {
+      id: h[2],
+      from: h[3],
+      x,
+      y,
+      x0: x,
+      y0: y,
+      moved: false,
+      over: null,
+      unpick,
+      t0: performance.now(),
+      cell: [h[0], h[1], h[4] || cell],
+    };
     return;
   }
   const tg = bag.tagAt;
@@ -13098,7 +13123,45 @@ function inPanels(x, y) {
   );
 }
 const canDrop = pk =>
-  !!pk && GROUNDS.includes(mode) && GND.sc === mode && !!GND.me && !!GND.pf && performance.now() - GND.seen < 500;
+  false /* no ring at his feet to drop a thing on any more: a long press drops it (MELO 2026-12-01) */ &&
+  !!pk &&
+  GROUNDS.includes(mode) &&
+  GND.sc === mode &&
+  !!GND.me &&
+  !!GND.pf &&
+  performance.now() - GND.seen < 500;
+const PRESS_T = 600; // ms held down on a thing in the backpack to drop one of it at the chef's feet (MELO 2026-12-01)
+function pressOk(d) {
+  return !!d && !d.moved && !d.slid && !d.done && !(d.id === 'recall' && mode === 'church' && !church.story);
+}
+function pressTick() {
+  const d = bag.drag;
+  if (!bag.open || !pressOk(d)) return;
+  const k = (performance.now() - d.t0) / PRESS_T;
+  if (k < 1) return;
+  d.done = true;
+  bag.drag = null;
+  if (bag.pick && bag.pick.id === d.id) bag.pick = null;
+  bag.sel = bag.selAt = null;
+  if (!groundDrop({ id: d.id, from: d.from, x: -1e4, y: -1e4 })) chime(57, 0, 0.08, 0.6);
+} // held long enough: one of it falls at his feet, as the gold ring used to do
+function drawPress() {
+  const d = bag.drag;
+  if (!bag.open || !pressOk(d) || !d.cell) return;
+  const k = (performance.now() - d.t0 - 150) / (PRESS_T - 150);
+  if (k <= 0) return;
+  const [x0, y0, z] = d.cell,
+    cx = x0 + z / 2,
+    cy = y0 + z / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, z * 0.46, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, k));
+  ctx.strokeStyle = css([255, 226, 150], 0.95);
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+} // a gold ring filling round the thing as it is held
 function dropRing() {
   const q = GND.pf(GND.me[0], GND.me[1]),
     rx = Math.max(24, GND.K * 0.5);
@@ -13267,6 +13330,7 @@ function bagOver(x, y) {
 const DRAG = false; // no dragging (MELO 2026-11-29): a tap picks a thing up, a tap on a lit place puts it there
 function bagMove(x, y) {
   const d = bag.drag;
+  if (d && !d.moved && Math.hypot(x - d.x0, y - d.y0) > 12) d.slid = true; // a finger that slides off is no long press
   if (!d || !DRAG) return;
   d.x = x;
   d.y = y;
