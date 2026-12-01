@@ -310,6 +310,10 @@ const STR = {
       },
       alchHi: '厨师你好。',
       recalled: '回到小镇了。',
+      cantSell: n => `无法售卖${n}。`,
+      cantForge: n => `无法锻造${n}。`,
+      fullHp: '满血无法使用。',
+      recallTown: '在小镇无法使用。',
       alchBusy: h => `还要${h}小时。`,
       alchReady: n => `${n}，拿去。`,
       forgeGo: '锻造',
@@ -582,6 +586,10 @@ const STR = {
       },
       alchHi: '廚師你好。',
       recalled: '回到小鎮了。',
+      cantSell: n => `無法售賣${n}。`,
+      cantForge: n => `無法鍛造${n}。`,
+      fullHp: '滿血無法使用。',
+      recallTown: '在小鎮無法使用。',
       alchBusy: h => `還要${h}小時。`,
       alchReady: n => `${n}，拿去。`,
       forgeGo: '鍛造',
@@ -867,6 +875,10 @@ const STR = {
       },
       alchHi: 'Hello chef.',
       recalled: 'Back in town.',
+      cantSell: n => `${n} can't be sold.`,
+      cantForge: n => `${n} can't be forged.`,
+      fullHp: 'Already at full health.',
+      recallTown: "Can't use it in town.",
       alchBusy: h => `${h} more hour${h > 1 ? 's' : ''}.`,
       alchReady: n => `${n}. Here.`,
       forgeGo: 'Forge',
@@ -9228,10 +9240,10 @@ function drawLib(t) {
   LHIT.stone = null;
   if (lib.stone) {
     const q = P(0.5, 1.5, 0),
-      r = s * 0.26,
-      y = q[1] - r * 1.1 - Math.sin(t * 2) * s * 0.04;
-    ell(q[0], q[1], r * 0.7, r * 0.26, [40, 24, 30], 0.25);
-    drawRecall(q[0], y, r);
+      r = s * 1.1 * 0.2,
+      y = q[1] - r * 0.85 - Math.sin(t * 2) * s * 0.04;
+    ell(q[0], q[1], r * 0.95, r * 0.38, [40, 24, 30], 0.22);
+    drawItem('recall', q[0], y, r); // as big as a coffee lying on any floor (MELO 2026-12-01)
     LHIT.stone = [q[0], y, s * 0.6];
   } // a recall stone when he has none (MELO 2026-11-30): on the floor under the window, in its light
   {
@@ -9900,70 +9912,60 @@ function drawHammer(x, y, r, a = 1, rot = -0.6, col = [150, 152, 170], hl = 0.7,
   ctx.restore();
 }
 let ghostNow = false; // drawing an empty place's outline
-function drawRecall(x, y, r) {
+function drawRecall(x, y, r, wx = 1) {
+  const rx = r * wx; // wx: wider across, the same height (MELO 2026-12-01: as wide as the coffee cup in its place)
   // the recall stone (MELO 2026-11-30): a crystal, white and see-through all over, a yellow light inside it
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(0.18);
-  if (!ghostNow) {
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.15);
-    g.addColorStop(0, css([255, 226, 120], 0.55));
-    g.addColorStop(1, css([255, 226, 120], 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
-  } // its light on what is round it
   const T = [0, -r * 1.02],
-    L1 = [-r * 0.5, -r * 0.42],
-    R1 = [r * 0.5, -r * 0.42],
-    L2 = [-r * 0.46, r * 0.5],
-    R2 = [r * 0.46, r * 0.5],
+    L1 = [-rx * 0.5, -r * 0.42],
+    R1 = [rx * 0.5, -r * 0.42],
+    L2 = [-rx * 0.46, r * 0.5],
+    R2 = [rx * 0.46, r * 0.5],
     Bt = [0, r * 0.98],
-    M1 = [r * 0.06, -r * 0.4],
-    M2 = [r * 0.04, r * 0.52];
-  const face = (pts, c, al) => {
-    ctx.beginPath();
-    pts.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
-    ctx.closePath();
-    ctx.fillStyle = css(c, al);
-    ctx.fill();
-  };
-  face([T, R1, R2, Bt, L2, L1], [255, 250, 236], 0.42); // the whole of it, milky and clear
-  const core = ctx.createRadialGradient(0, r * 0.05, 0, 0, r * 0.05, r * 0.62);
+    M1 = [rx * 0.06, -r * 0.4],
+    M2 = [rx * 0.04, r * 0.52];
+  const HULL = [T, R1, R2, Bt, L2, L1],
+    hull = () => {
+      // its outline with rounded corners and no ridges across it: a smooth stone (MELO 2026-12-01)
+      const n = HULL.length,
+        mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      ctx.beginPath();
+      ctx.moveTo(...mid(HULL[n - 1], HULL[0]));
+      for (let i = 0; i < n; i++) ctx.arcTo(...HULL[i], ...mid(HULL[i], HULL[(i + 1) % n]), r * 0.32);
+      ctx.closePath();
+    };
+  ctx.save();
+  hull();
+  ctx.clip(); // all of it stays inside the outline
+  ctx.fillStyle = css([255, 250, 236], 0.42);
+  ctx.fillRect(-rx - r, -r * 1.1, (rx + r) * 2, r * 2.2); // the whole of it, milky and clear
+  const core = ctx.createRadialGradient(0, r * 0.05, 0, 0, r * 0.05, Math.max(r, rx) * 0.62);
   core.addColorStop(0, css([255, 236, 140], 0.95));
   core.addColorStop(0.55, css([255, 214, 90], 0.45));
   core.addColorStop(1, css([255, 214, 90], 0));
   ctx.fillStyle = core;
-  if (!ghostNow) ctx.fillRect(-r, -r, r * 2, r * 2); // the yellow light inside
-  face([T, L1, M1], [255, 255, 255], 0.55); // the facets: lit from the upper left
-  face([T, M1, R1], [255, 255, 255], 0.22);
-  face([L1, M1, M2, L2], [255, 255, 255], 0.28);
-  face([M1, R1, R2, M2], [214, 210, 230], 0.22);
-  face([L2, M2, Bt], [255, 248, 220], 0.2);
-  face([M2, R2, Bt], [190, 180, 200], 0.28);
+  if (!ghostNow) ctx.fillRect(-rx - r, -r, (rx + r) * 2, r * 2); // the yellow light inside, none spills past its edges (MELO 2026-12-01)
+  const sh = ctx.createLinearGradient(-rx * 0.5, -r, rx * 0.5, r);
+  sh.addColorStop(0, css([255, 255, 255], 0.45));
+  sh.addColorStop(0.5, css([255, 255, 255], 0.08));
+  sh.addColorStop(1, css([170, 160, 190], 0.3));
+  ctx.fillStyle = sh;
+  ctx.fillRect(-rx - r, -r * 1.1, (rx + r) * 2, r * 2.2); // lit from the upper left, shading smoothly away: no facets
   ctx.beginPath();
-  [T, R1, R2, Bt, L2, L1].forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
-  ctx.closePath();
-  [L1, M1, R1].forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
-  ctx.moveTo(...T);
-  ctx.lineTo(...M1);
-  ctx.lineTo(...M2);
-  ctx.moveTo(...L2);
-  ctx.lineTo(...M2);
-  ctx.lineTo(...R2);
-  ctx.moveTo(...M2);
-  ctx.lineTo(...Bt);
-  ctx.strokeStyle = css([255, 255, 255], 0.85);
-  ctx.lineWidth = Math.max(0.8, r * 0.05);
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.34, -r * 0.3);
-  ctx.lineTo(-r * 0.32, r * 0.34);
+  ctx.moveTo(-rx * 0.34, -r * 0.3);
+  ctx.lineTo(-rx * 0.32, r * 0.34);
   ctx.strokeStyle = css([255, 255, 255], 0.75);
   ctx.lineWidth = Math.max(1, r * 0.08);
   ctx.lineCap = 'round';
   ctx.stroke(); // a glint down its lit side
-  circ(r * 0.16, -r * 0.62, r * 0.07, [255, 255, 255], 0.9);
+  circ(rx * 0.16, -r * 0.62, r * 0.07, [255, 255, 255], 0.9);
+  ctx.restore(); // off the clip
+  hull();
+  ctx.strokeStyle = css([255, 255, 255], 0.85);
+  ctx.lineWidth = Math.max(0.8, r * 0.05);
+  ctx.stroke(); // the rounded outline over all
   ctx.restore();
 }
 function drawStaff(x, y, r, a = 1, rot = -0.6, col = [226, 232, 244], hl = 0.7, heavy = 0) {
@@ -10442,6 +10444,7 @@ function recallHome(at) {
   if (mode !== 'church' || church.story) {
     hudDrinkWob = performance.now();
     hudDrinkWobK = 'recall';
+    if (mode !== 'church') heroLine(S().recallTown); // and the chef says why (MELO 2026-12-01)
     return;
   }
   if (at) recallRing = { t: 0, at: [at[0], at[1]] }; // the stone sends out one yellow ring, as a drink does (MELO 2026-11-30)
@@ -11708,9 +11711,9 @@ function drawItem0(id, x, y, r) {
     return;
   } // a coin in its own gold
   if (id === 'recall') {
-    drawRecall(x, y, r);
+    drawRecall(x, y, r * 0.8, 1.3);
     return;
-  }
+  } // as big as the iced coffee's cup body in its place (MELO 2026-12-01)
   if (id === 'coffee') {
     // iced coffee in a clear convenience-store cup, with a lid and a straw
     y -= r * 0.04; // the cup's body (from .62r above to .7r below) centred up and down on its place, the straw left to stick out (MELO 2026-11-28)
@@ -12986,6 +12989,10 @@ function bagTap(x, y) {
               : 0;
       if (left > 0) bag.pick = Object.assign(pk, { t: last });
     } /* a tap on the gold ring at the chef's feet: one of it falls there; the panels stay open, and with more of it left it stays picked, so each tap drops one more. A tap anywhere else only puts it back (MELO 2026-11-29: the open floor read as closing) */
+    else if (to && cantPut(pk.id, to.place)) {
+      heroLine(cantPut(pk.id, to.place));
+      chime(57, 0, 0.08, 0.6);
+    } // a box or the furnace it can never go in: the chef says so (MELO 2026-12-01)
     else chime(62, 0, 0.06, 0.5);
     return;
   }
@@ -13997,6 +14004,18 @@ function descTick() {
     sayNow(D.txt, false);
     bag.desc = null;
   }
+}
+function heroLine(txt) {
+  if (mode === 'church') churchBanner(txt, 3);
+  else toastSay(txt);
+} // the chef says it: in the church the banner does
+function cantPut(id, place) {
+  // why the picked thing cannot go there (MELO 2026-12-01): coins and the recall stone are never sold; they, and drinks, are never forged
+  const n = (S().items[id] || [id])[0];
+  if (typeof place === 'string' && isStore(place) && place[0] === 'v' && (id === 'coin' || !sellable(id)))
+    return S().cantSell(n);
+  if (place === 'fz' && (id === 'coin' || id === 'recall' || ITEMS[id] === 'drink')) return S().cantForge(n);
+  return null;
 }
 function toastSay(txt) {
   // outside the church: the chef says it too, in his own bubble wherever he is
@@ -16550,8 +16569,9 @@ function playDrink(k = 'drink', at = null) {
   if (hp >= 6) {
     hudDrinkWob = performance.now();
     hudDrinkWobK = k;
+    heroLine(S().fullHp);
     return;
-  } // already whole: the cup just trembles
+  } // already whole: the cup just trembles, and the chef says why (MELO 2026-12-01)
   c.healFrom = hp;
   if (inC) c.hp = Math.min(6, c.hp + 3);
   else {
