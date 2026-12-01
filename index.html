@@ -310,6 +310,10 @@ const STR = {
       },
       alchHi: '厨师你好。',
       recalled: '回到小镇了。',
+      cantSell: n => `无法售卖${n}。`,
+      cantForge: n => `无法锻造${n}。`,
+      fullHp: '满血无法使用。',
+      recallTown: '在小镇无法使用。',
       alchBusy: h => `还要${h}小时。`,
       alchReady: n => `${n}，拿去。`,
       forgeGo: '锻造',
@@ -582,6 +586,10 @@ const STR = {
       },
       alchHi: '廚師你好。',
       recalled: '回到小鎮了。',
+      cantSell: n => `無法售賣${n}。`,
+      cantForge: n => `無法鍛造${n}。`,
+      fullHp: '滿血無法使用。',
+      recallTown: '在小鎮無法使用。',
       alchBusy: h => `還要${h}小時。`,
       alchReady: n => `${n}，拿去。`,
       forgeGo: '鍛造',
@@ -867,6 +875,10 @@ const STR = {
       },
       alchHi: 'Hello chef.',
       recalled: 'Back in town.',
+      cantSell: n => `${n} can't be sold.`,
+      cantForge: n => `${n} can't be forged.`,
+      fullHp: 'Already at full health.',
+      recallTown: "Can't use it in town.",
       alchBusy: h => `${h} more hour${h > 1 ? 's' : ''}.`,
       alchReady: n => `${n}. Here.`,
       forgeGo: 'Forge',
@@ -9905,13 +9917,6 @@ function drawRecall(x, y, r) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(0.18);
-  if (!ghostNow) {
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.15);
-    g.addColorStop(0, css([255, 226, 120], 0.55));
-    g.addColorStop(1, css([255, 226, 120], 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
-  } // its light on what is round it
   const T = [0, -r * 1.02],
     L1 = [-r * 0.5, -r * 0.42],
     R1 = [r * 0.5, -r * 0.42],
@@ -9933,7 +9938,15 @@ function drawRecall(x, y, r) {
   core.addColorStop(0.55, css([255, 214, 90], 0.45));
   core.addColorStop(1, css([255, 214, 90], 0));
   ctx.fillStyle = core;
-  if (!ghostNow) ctx.fillRect(-r, -r, r * 2, r * 2); // the yellow light inside
+  if (!ghostNow) {
+    ctx.save();
+    ctx.beginPath();
+    [T, R1, R2, Bt, L2, L1].forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q)));
+    ctx.closePath();
+    ctx.clip(); // the light stays inside the crystal, none spills past its edges (MELO 2026-12-01)
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.restore();
+  } // the yellow light inside
   face([T, L1, M1], [255, 255, 255], 0.55); // the facets: lit from the upper left
   face([T, M1, R1], [255, 255, 255], 0.22);
   face([L1, M1, M2, L2], [255, 255, 255], 0.28);
@@ -10442,6 +10455,7 @@ function recallHome(at) {
   if (mode !== 'church' || church.story) {
     hudDrinkWob = performance.now();
     hudDrinkWobK = 'recall';
+    if (mode !== 'church') heroLine(S().recallTown); // and the chef says why (MELO 2026-12-01)
     return;
   }
   if (at) recallRing = { t: 0, at: [at[0], at[1]] }; // the stone sends out one yellow ring, as a drink does (MELO 2026-11-30)
@@ -12986,6 +13000,10 @@ function bagTap(x, y) {
               : 0;
       if (left > 0) bag.pick = Object.assign(pk, { t: last });
     } /* a tap on the gold ring at the chef's feet: one of it falls there; the panels stay open, and with more of it left it stays picked, so each tap drops one more. A tap anywhere else only puts it back (MELO 2026-11-29: the open floor read as closing) */
+    else if (to && cantPut(pk.id, to.place)) {
+      heroLine(cantPut(pk.id, to.place));
+      chime(57, 0, 0.08, 0.6);
+    } // a box or the furnace it can never go in: the chef says so (MELO 2026-12-01)
     else chime(62, 0, 0.06, 0.5);
     return;
   }
@@ -13997,6 +14015,18 @@ function descTick() {
     sayNow(D.txt, false);
     bag.desc = null;
   }
+}
+function heroLine(txt) {
+  if (mode === 'church') churchBanner(txt, 3);
+  else toastSay(txt);
+} // the chef says it: in the church the banner does
+function cantPut(id, place) {
+  // why the picked thing cannot go there (MELO 2026-12-01): coins and the recall stone are never sold; they, and drinks, are never forged
+  const n = (S().items[id] || [id])[0];
+  if (typeof place === 'string' && isStore(place) && place[0] === 'v' && (id === 'coin' || !sellable(id)))
+    return S().cantSell(n);
+  if (place === 'fz' && (id === 'coin' || id === 'recall' || ITEMS[id] === 'drink')) return S().cantForge(n);
+  return null;
 }
 function toastSay(txt) {
   // outside the church: the chef says it too, in his own bubble wherever he is
@@ -16550,8 +16580,9 @@ function playDrink(k = 'drink', at = null) {
   if (hp >= 6) {
     hudDrinkWob = performance.now();
     hudDrinkWobK = k;
+    heroLine(S().fullHp);
     return;
-  } // already whole: the cup just trembles
+  } // already whole: the cup just trembles, and the chef says why (MELO 2026-12-01)
   c.healFrom = hp;
   if (inC) c.hp = Math.min(6, c.hp + 3);
   else {
