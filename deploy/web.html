@@ -10943,9 +10943,6 @@ const AFX = {
   } /* five kinds only (MELO 2026-11-28): 红宝石 蓝宝石 黄宝石 钻石 铁矿; iron multiplies all damage, diamond for attack speed */,
   AMATFX = { ruby: 'spark', topaz: 'stun', sapph: 'frostring', diam: 'speed', stone: 'block' },
   ACCMAT = { ring: 'ruby', doom: 'topaz', icering: 'sapph', swift: 'diam', guard: 'stone' },
-  FREE = [
-    'flower',
-  ] /* what the minerals lend a charm instead, and the one mineral each charm takes (MELO 2026-11-28) */,
   TIERK = [1, 1.6, 2.4], // what each ore or gem lends a forged piece; a flawless one more, a perfect one more again
   BASEFX = {
     guard: { block: 30 },
@@ -10996,15 +10993,11 @@ function rollDrop(b) {
 function forgeResult(FS) {
   // what the furnace would make of these: a weapon or armour (or, with none, a charm) made gold with the ores' and gems' powers; ores and gems alone, a finer one
   const its = FS.filter(Boolean);
-  if (!its.length || its.some(id => ITEMS[id] === 'drink' || id === 'recall')) return null;
+  if (!its.length || its.some(noForge)) return null; // coins, the recall stone, coffee and the flower are never forged (MELO 2026-12-01)
   const mats = its.filter(id => ITEMS[id] === 'mat'),
-    loose = its.filter(id => FREE.includes(baseOf(id))),
-    gear = its.filter(
-      id => ITEMS[id] !== 'mat' && !loose.includes(id),
-    ); /* the flower counts for nothing: the minerals are settled alone and they burn away (MELO 2026-11-28) */
+    gear = its.filter(id => ITEMS[id] !== 'mat');
   if (gear.length) {
-    const base =
-        gear.find(id => !['acc', 'ring'].includes(ITEMS[id])) || gear.find(id => baseOf(id) !== 'flower') || gear[0],
+    const base = gear.find(id => !['acc', 'ring'].includes(ITEMS[id])) || gear[0],
       A = {},
       G = {},
       add = (k, v) => {
@@ -11987,7 +11980,6 @@ function storeMove(d, to) {
     sl = storeSlabs(b),
     no = () => chime(57, 0, 0.08, 0.6),
     P0 = (save.bagPos = save.bagPos || {});
-  if (b === 'v' && isStore(to) && !sellable(id)) return no(); // the recall stone never goes in the selling box (MELO 2026-11-30)
   if (id === 'coin' && !(isStore(d.from) && isStore(to))) {
     // coins go as one heap, all of them at once, in and out of the chest and the selling box (MELO 2026-11-29)
     if (isStore(d.from) && typeof to === 'number') {
@@ -12010,7 +12002,7 @@ function storeMove(d, to) {
       return;
     }
     if (typeof d.from === 'number' && isStore(to)) {
-      if (to[0] === 'v') return no();
+      /* into the selling box too, as one heap: she will not buy them, and they wait there (MELO 2026-12-01) */
       const n = Math.min(save.coins || 0, BOXCOINMAX - (ST.coin || 0)),
         j = +to.slice(1);
       if (n <= 0) {
@@ -12874,22 +12866,21 @@ function sellBubble(sb, q) {
       cy = by + bh / 2 - Math.sin(last / 500 + i) * 1.2,
       k = storeN(id, 'v');
     drawItem(id, cx, cy, SL * 0.3);
-    if (k > 1) {
-      const s = String(k),
-        qx = cx + 8,
-        qy = cy + 7,
-        tw = k > 9 ? 4 : 0;
-      ctx.fillStyle = css(BAGL.badge);
-      rrect(qx - 5.5 - tw / 2, qy - 5.5, 11 + tw, 11, 5.5);
-      ctx.fill();
-      ctx.font = `500 7.5px ${THINF}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = css(BAGL.badgeInk);
-      ctx.fillText(s, qx, qy + 0.5);
-    }
+    if (k > 1) qtyBadge(cx + 8, cy + 7, k);
   });
 } // a stack's count in the backpack's little badge
+function qtyBadge(qx, qy, k) {
+  const s = String(k),
+    tw = k > 9 ? 4 : 0;
+  ctx.fillStyle = css(BAGL.badge);
+  rrect(qx - 5.5 - tw / 2, qy - 5.5, 11 + tw, 11, 5.5);
+  ctx.fill();
+  ctx.font = `500 7.5px ${THINF}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = css(BAGL.badgeInk);
+  ctx.fillText(s, qx, qy + 0.5);
+} // the little count badge on a heap: the selling box's bubble, the furnace's coins
 function drawForgeBubble(t, pad, c, p, dg) {
   // over the furnace (MELO 2026-11-27): a white speech bubble like anyone's, the things dropped in it; once she is paid, it says 'forging'. Only shown, never handled
   const F = AHIT.furnace;
@@ -12946,8 +12937,10 @@ function drawForgeBubble(t, pad, c, p, dg) {
         live
       )
         bag.hits.push([cx - SL / 2, cy - SL / 2, id, 'f' + i, SL]);
-      if (!(dg && dg.from === 'f' + i) && !(bag.pick && bag.pick.from === 'f' + i) && !landing('f' + i))
+      if (!(dg && dg.from === 'f' + i) && !(bag.pick && bag.pick.from === 'f' + i) && !landing('f' + i)) {
         drawItem(id, cx, cy, SL * 0.3);
+        if (id === 'coin' && (save.fcoin || 0) > 1) qtyBadge(cx + SL * 0.31, cy + SL * 0.27, save.fcoin);
+      } // coins in the furnace: the heap's count, as in the boxes (MELO 2026-12-01)
     } // not yet in the fire: with the backpack open, each can be dragged back out (MELO 2026-11-27)
 }
 function bagStop() {
@@ -13068,11 +13061,6 @@ function bagTap(x, y) {
         return;
       }
     } // a thing lying on the floor, lit while one is picked: the two change places (MELO 2026-12-01)
-    if (to && to.place !== pk.from && !pickOk(pk, to.place) && cantPut(pk.id, to.place)) {
-      pickNote(cantPut(pk.id, to.place));
-      chime(57, 0, 0.08, 0.6);
-      return;
-    } // a box or the furnace it can never go in: said over it, and it stays up (MELO 2026-12-01)
     bag.pick = null;
     bag.sel = bag.selAt = null; // a thing already picked by a tap (MELO 2026-11-29): this tap puts it where it lands, or lets it go
     if (to && to.place !== pk.from && pickOk(pk, to.place)) {
@@ -13121,10 +13109,6 @@ function bagTap(x, y) {
               : 0;
       if (left > 0) bag.pick = Object.assign(pk, { t: last });
     } /* a tap on the gold ring at the chef's feet: one of it falls there; the panels stay open, and with more of it left it stays picked, so each tap drops one more. A tap anywhere else only puts it back (MELO 2026-11-29: the open floor read as closing) */
-    else if (to && cantPut(pk.id, to.place)) {
-      heroLine(cantPut(pk.id, to.place));
-      chime(57, 0, 0.08, 0.6);
-    } // a box or the furnace it can never go in: the chef says so (MELO 2026-12-01)
     else chime(62, 0, 0.06, 0.5);
     return;
   }
@@ -13243,8 +13227,7 @@ function pickOk(pk, place) {
   if (place === pk.from) return false;
   if (place === 'fz') return fzOk({ id, from: pk.from, moved: true }) && !save.forge;
   if (typeof place === 'number') return true;
-  if (isStore(place))
-    return !((id === 'coin' || !sellable(id)) && place[0] === 'v') && !(isStore(pk.from) && pk.from[0] !== place[0]); // coins into the chest, never the selling box (MELO 2026-11-29)
+  if (isStore(place)) return !(isStore(pk.from) && pk.from[0] !== place[0]); // anything into the chest and the selling box, coins and the recall stone too: the server says what she cannot buy (MELO 2026-12-01)
   if (WEAR.includes(place)) return slotKind(place) === k;
   return false;
 }
@@ -13433,12 +13416,25 @@ const overForge = (x, y) => {
 const fzOk = d =>
   !!d &&
   d.moved &&
-  d.id !== 'coin' &&
-  d.id !== 'recall' &&
-  ITEMS[d.id] !== 'drink' &&
-  /* coins never into the furnace (MELO 2026-11-29) */ (typeof d.from === 'number'
+  /* anything goes in, coins, drinks and the recall stone too; the alchemist says what she cannot forge (MELO 2026-12-01) */ (typeof d.from ===
+  'number'
     ? rest(d.id) > 0
     : WEAR.includes(d.from) || /^f\d$/.test(d.from)); // a thing from the backpack that could go in
+const noForge = id => id === 'coin' || id === 'recall' || id === 'flower' || ITEMS[id] === 'drink', // in the furnace, but never forged: she says so when spoken to; the flower too, no longer burnt (MELO 2026-12-01)
+  fzTake = id => {
+    if (id === 'coin') {
+      save.fcoin = (save.fcoin || 0) + (save.coins || 0);
+      save.coins = 0;
+      coinShown = 0;
+    } else save.cards[id] = cardN(id) - 1;
+  }, // into the furnace: coins as one heap, anything else one at a time
+  fzGive = id => {
+    if (id === 'coin') {
+      save.coins = Math.min(COINMAX, (save.coins || 0) + (save.fcoin || 0));
+      save.fcoin = 0;
+      coinShown = save.coins;
+    } else save.cards[id] = cardN(id) + 1;
+  }; // and back out
 function wornNow(k, id) {
   // put on (MELO 2026-11-19): a moment later its tick pops up in the corner of its tile, and the chef says so
   bag.wornAt = { k, t: last };
@@ -13494,17 +13490,11 @@ function bagUp() {
     const isF = q => typeof q === 'string' && /^f\d$/.test(q),
       FS = (save.fslots = (save.fslots || []).filter(Boolean)); // drawn into the furnace, or taken back out of its bubble
     if (to === 'fz') {
-      const say = txt => {
-          alcSay(txt);
-          chime(57, 0, 0.08, 0.6);
-        },
-        fromBag = typeof d.from === 'number',
+      const fromBag = typeof d.from === 'number',
         fromGear = WEAR.includes(d.from),
         fromF = isF(d.from); // into the furnace, onto one of its four places: whatever stood there changes places with it (MELO 2026-11-28)
       if (
         save.forge ||
-        kind === 'drink' ||
-        id === 'recall' /* the recall stone is never forged (MELO 2026-11-30) */ ||
         !(fromBag ? rest(id) > 0 : fromGear ? save.equip[d.from] === id : fromF && FS[+d.from.slice(1)] === id)
       ) {
         chime(57, 0, 0.08, 0.6);
@@ -13522,19 +13512,17 @@ function bagUp() {
         return;
       } // within the furnace: two places swap
       const Y = FS[i] || null;
-      if (kind !== 'mat' && save.uq && save.uq[id]) return say(S().forgePlain); // only plain (white) gear goes in: blue, gold and green pieces are not forged again (MELO 2026-11-28)
-      if (kind !== 'mat' && FS.some((f, j) => j !== i && ITEMS[f] !== 'mat')) return say(S().forgeOne);
       const backOn = Y && fromGear && slotKind(d.from) === ITEMS[Y] && !otherWorn(d.from, Y); // what comes out goes where this came from: onto the chef if it fits there, else into the backpack
       if (Y && !backOn && !(rest(Y) > 0 || (fromBag && rest(id) <= 1) || roomFor([Y]))) {
         toastSay(S().bagFull);
         chime(57, 0, 0.08, 0.6);
         return;
       }
-      save.cards[id] = cardN(id) - 1;
+      fzTake(id);
       if (fromGear) save.equip[d.from] = null;
       if (fromBag && rest(id) <= 0) delete P0[id];
       if (Y) {
-        save.cards[Y] = cardN(Y) + 1;
+        fzGive(Y);
         if (backOn) {
           save.equip[d.from] = Y;
           wornNow(d.from, Y);
@@ -13563,21 +13551,11 @@ function bagUp() {
         }
       }
       const prev = typeof to === 'string' && have(save.equip[to]) ? save.equip[to] : null;
-      if (prev && save.uq && save.uq[prev]) {
-        alcSay(S().forgePlain);
-        chime(57, 0, 0.08, 0.6);
-        return;
-      }
-      if (prev && ITEMS[prev] !== 'mat' && FS.some((f, j) => j !== k && ITEMS[f] !== 'mat') && ITEMS[id] === 'mat') {
-        alcSay(S().forgeOne);
-        chime(57, 0, 0.08, 0.6);
-        return;
-      }
       if (prev) {
         FS[k] = prev;
-        save.cards[prev] = cardN(prev) - 1;
+        fzTake(prev);
       } else FS.splice(k, 1);
-      save.cards[id] = cardN(id) + 1; // onto the chef where something is worn: that goes into the furnace in its place
+      fzGive(id); // onto the chef where something is worn: that goes into the furnace in its place
       if (typeof to === 'string') {
         save.equip[to] = id;
         wornNow(to, id);
@@ -13798,12 +13776,22 @@ const sellable = id => !!id && id !== 'recall', // the recall stone is not for s
             : id === 'coin' || ITEMS[id] === 'drink'
               ? 1
               : SELL[ITEMS[id]] || 1; // everything can be sold (MELO 2026-11-18): a drink for 1 coin, a coin for 1 coin (as good as keeping it), anything else for SELL
-const sellHas = () => Object.values(save.sellBox || {}).some(n => n > 0); // something left in the selling box, waiting to be paid for
+const sellHas = () => Object.values(save.sellBox || {}).some(n => n > 0); // something left in the selling box, waiting to be paid for; also the sparkle over her, whether she buys it or not: something she cannot buy is just as much worth telling (MELO 2026-12-01)
 function sellPay() {
   // the server pays for what is in the selling box (MELO 2026-11-29): she says how much, the coins fly from her to the chef, the box's bubble goes
   const ST = save.sellBox || {},
-    ids = Object.keys(ST).filter(k => ST[k] > 0);
-  if (!ids.length) return false;
+    all = Object.keys(ST).filter(k => ST[k] > 0),
+    ids = all.filter(k => k !== 'coin' && sellable(k)),
+    no = all.filter(k => !ids.includes(k)),
+    noSay = no.length > 0 && S().cantSell(names(no));
+  if (!all.length) return false;
+  if (noSay) {
+    bar.keepSay = noSay;
+    bar.keepSayT = 2.6;
+    bar.wobKeep = performance.now();
+    chime(57, 0, 0.08, 0.6);
+    return true;
+  } // coins or the recall stone in the box: the box is sold whole or not at all, so nothing is sold and she says what she cannot buy (MELO 2026-12-01)
   let n = 0;
   for (const id of ids) n += sellPrice(id) * ST[id];
   if ((save.coins || 0) + n > COINMAX) {
@@ -14162,18 +14150,14 @@ function descTick() {
     bag.desc = null;
   }
 }
+const names = ids => {
+  const n = ids.map(id => (S().items[id] || [id])[0]);
+  return LANG === 'en' ? (n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0]) : n.join('、');
+}; // things named together: 回城之石、金币 / the Recall Stone and Coin
 function heroLine(txt) {
   if (mode === 'church') churchBanner(txt, 3);
   else toastSay(txt);
 } // the chef says it: in the church the banner does
-function cantPut(id, place) {
-  // why the picked thing cannot go there (MELO 2026-12-01): coins and the recall stone are never sold; they, and drinks, are never forged
-  const n = (S().items[id] || [id])[0];
-  if (typeof place === 'string' && isStore(place) && place[0] === 'v' && (id === 'coin' || !sellable(id)))
-    return S().cantSell(n);
-  if (place === 'fz' && (id === 'coin' || id === 'recall' || ITEMS[id] === 'drink')) return S().cantForge(n);
-  return null;
-}
 function toastSay(txt) {
   // outside the church: the chef says it too, in his own bubble wherever he is
   if (mode === 'stall') {
@@ -18772,21 +18756,24 @@ const alcSay = txt => {
   alc.aSay = txt;
   alc.aSayT = 3.4;
 };
+function forgeWhy(FS) {
+  // what keeps the furnace's things from being forged, as she says it; null: they can be (MELO 2026-12-01: anything goes in, she says why only when spoken to, and the sparkle over her only when they can be)
+  const its = (FS || []).filter(Boolean);
+  if (!its.length) return S().alchHi;
+  const no = [...new Set(its.filter(noForge))];
+  if (no.length) return S().cantForge(names(no)); // coins, the recall stone, coffee, the flower
+  if (its.some(id => ITEMS[id] !== 'mat' && save.uq && save.uq[id])) return S().forgePlain; // a forged piece: only plain gear is forged
+  if (its.filter(id => ITEMS[id] !== 'mat').length > 1) return S().forgeOne; // one piece of gear at a time
+  if (its.length === 1) return ITEMS[its[0]] === 'mat' ? S().forgeTwo : S().forgeMat1; // one thing alone: a mineral wants a second thing, gear a mineral
+  return null;
+}
 function alchTalk() {
   if (forgeReady()) return forgeTake();
   if (save.forge) return alcSay(S().alchBusy(Math.max(1, Math.ceil((save.forge.at + FORGE_T - G.t) / HOUR))));
-  {
-    const n = (save.fslots || []).filter(Boolean).length;
-    if (n >= 2) return forgeCommit();
-    if (n === 1) {
-      chime(57, 0, 0.08, 0.6);
-      return alcSay(ITEMS[save.fslots.filter(Boolean)[0]] === 'mat' ? S().forgeTwo : S().forgeMat1);
-    }
-  }
-  /* one thing alone: not a mineral, she asks for a mineral; a mineral, for a second thing (MELO 2026-11-29) */ alcSay(
-    S().alchHi,
-  );
-  /* one thing alone is not forged: she asks for another (MELO 2026-11-29) */ chime(76, 0, 0.1);
+  const why = forgeWhy(save.fslots);
+  if (!why) return forgeCommit();
+  chime(...(why === S().alchHi ? [76, 0, 0.1] : [57, 0, 0.08, 0.6]));
+  alcSay(why);
 }
 function furnaceOpen() {
   // at the furnace: a finished piece is taken out; one still in the fire, she says when; otherwise the backpack opens and the furnace brightens, to take what is dropped on it
@@ -19243,7 +19230,8 @@ function drawAlch(t) {
       fig(q[0], q[1] - bob - ham, K, { kind: 'alch', body: tn([128, 78, 186]), head: tn(SKIN) });
       AHIT.alch = [q[0], q[1] - K * 0.9, K * 0.7];
       alc.aAt = [q[0], q[1] - K * 1.7];
-      if (!bag.open && !save.forge && (save.fslots || []).filter(Boolean).length >= 2 && !(alc.aSayT > 0)) {
+      if (!bag.open && !save.forge && (save.fslots || []).some(Boolean) && !(alc.aSayT > 0)) {
+        /* anything in the furnace, whether it can be forged or not: the sparkle over her, as what cannot be is just as much worth telling (MELO 2026-12-01) */
         const y = q[1] - K * 1.75 - Math.abs(Math.sin(t * 3)) * s * 0.12,
           r = s * 0.11;
         glow(q[0], y, r * 4, [255, 236, 170], 0.7);

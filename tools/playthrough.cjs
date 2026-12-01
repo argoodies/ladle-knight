@@ -31,7 +31,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
   const state = () => js(() => ({ mode, n: +G.n.toFixed(2), coins: save.coins, cards: Object.assign({}, save.cards), say: (stall.ownSayT > 0 && stall.ownSay) || (bar.mySayT > 0 && bar.mySay) || (bar.keepSayT > 0 && bar.keepSay) || (bar.boxSayT > 0 && bar.boxSay) || '' }));
   const step = async (name, fn) => {
     const rec = { n: ++n, name, ok: true, notes: [] }, note = s => rec.notes.push(s);
-    try { const r = await fn(note); if (r === false) rec.ok = false; } catch (e) { rec.ok = false; note('threw: ' + e.message); }
+    try { const r = await fn(note); if (r === false) rec.ok = false; } catch (e) { rec.ok = false; note('threw: ' + e.message + ' @' + ((e.stack || '').split('\n').find(l => /playthrough\.cjs/.test(l)) || '').trim()); }
     rec.state = await state().catch(() => null);
     const file = `${String(n).padStart(2, '0')}_${name}.png`; await p.screenshot({ path: path.join(OUT, file) }); rec.shot = file;
     steps.push(rec); console.log(`${rec.ok ? 'ok  ' : 'FAIL'} ${file} ${rec.notes.join('; ')}`);
@@ -112,27 +112,56 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const a = await js(() => recallAim()); await tap(a.fx, a.fy - a.K * 0.8); await tick(.3);
     const r = await js(() => ({ mode, pick: bag.pick && bag.pick.id })); const t = await noteTxt();
     note(`chef tapped in the library: "${t}", still picked ${r.pick}, mode ${r.mode}`); return r.mode === 'lib' && r.pick === 'recall' && t === '在小镇无法使用。'; });
-  await step('acc_refuse_sell', async note => {
+  const freeSpot = () => js(() => { const occ = new Set(bag.hits.map(h => h[3])); const sp = bag.spots.find(s => typeof s[2] === 'number' && !occ.has(s[2])); return sp && [sp[0], sp[1]]; });
+  const outOf = (id, pre) => js(([id, pre]) => { const h = bag.hits.find(h => h[2] === id && String(h[3]).startsWith(pre)); return h && [h[0] + (h[4] || bag.cell) / 2, h[1] + (h[4] || bag.cell) / 2]; }, [id, pre]);
+  await step('acc_sell_any', async note => {      // the selling box takes anything and is sold whole or not at all (MELO 2026-12-01): nothing said as things go in; the sparkle over her whenever anything is in it, buyable or not; with coins or the recall stone in it, tapped she sells nothing and says what she cannot buy
     const ok = await goIn(() => enterBar(), 'bar'); if (!ok) { note('not in the coffee house'); return false; }
+    await js(() => { save.cards.coffee = (save.cards.coffee || 0) + 1; save.coins = 40; SHIP.wait = false; bag.open = true; bag.sell = true; bag.pick = null; bar.keepSayT = 0; }); await tick(.8);
+    const sp = () => js(() => sellHas()), box = () => js(() => JSON.stringify(save.sellBox));
+    for (const [id, v] of [['recall', 'v0'], ['coin', 'v1'], ['coffee', 'v2']]) { const c = await cellOf(id); await tap(c[0], c[1]); await tick(.3); const q = await spotOf(v); await tap(q[0], q[1]); await tick(.6); }
+    const said0 = await js(() => bar.keepSayT > 0 ? bar.keepSay : ''), sp0 = await sp(), in0 = await box();
+    await shut(); await tick(.5); const k = await js(() => BARHIT.keeper); await tap(k[0], k[1]); await tick(2);
+    const say1 = await js(() => bar.keepSay), c1 = await js(() => save.coins), left1 = await box();
     await js(() => { SHIP.wait = false; bag.open = true; bag.sell = true; bag.pick = null; }); await tick(.8);
-    const out = [];
-    for (const id of ['recall', 'coin']) {
-      const c = await cellOf(id); await tap(c[0], c[1]); await tick(.3); const v = await spotOf('v0'); await tap(v[0], v[1]); await tick(.3);
-      const t = await noteTxt(), pk = await js(() => bag.pick && bag.pick.id); out.push(`${id}: "${t}" still picked ${pk}`);
-      if (!(t.startsWith('无法售卖') && pk === id)) { note(out.join('; ')); return false; }
-      await tap(c[0], c[1]); await tick(.3);
-    }
-    note(out.join('; ') + `; box empty ${!(await js(() => sellHas()))}`); return !(await js(() => sellHas())); });
-  await step('acc_refuse_forge', async note => {
+    for (const id of ['recall', 'coin']) { const c = await outOf(id, 'v'); if (!c) break; await tap(c[0], c[1]); await tick(.3); const q = await freeSpot(); await tap(q[0], q[1]); await tick(.6); }
+    const sp2 = await sp(), in2 = await box(); await shut(); await tick(.5); const c2 = await js(() => save.coins); await tap(k[0], k[1]); await tick(2.5);
+    const say3 = await js(() => bar.keepSay), c3 = await js(() => save.coins), left3 = await box(), recall = await js(() => cardN('recall'));
+    note(`recall, coins, coffee in: said "${said0}", sparkle ${sp0}, box ${in0}; tapped: "${say1}", coins ${c1}, box ${left1}; recall and coins taken out: sparkle ${sp2}, box ${in2}; tapped: "${say3}", coins ${c2} -> ${c3}, box ${left3}`);
+    return !said0 && sp0 && /^无法售卖回城之石、金币/.test(say1) && c1 === 0 && left1 === in0 && sp2 && in2 === '{"coffee":1}' && /一共 1 金币/.test(say3) && c3 === c2 + 1 && left3 === '{}' && recall === 1 && c2 === 40; });
+  await step('acc_forge_any', async note => {      // the furnace takes anything (MELO 2026-12-01): nothing said as things go in; the sparkle over her whenever anything is in it (forgeable or not); tapped, she says why it cannot be forged
     const ok = await goIn(() => enterAlch(), 'alch'); if (!ok) { note('not in the alchemist'); return false; }
-    await js(() => furnaceOpen()); await tick(.8);
-    const c = await cellOf('recall'); await tap(c[0], c[1]); await tick(.3);
-    const R = await js(() => alc.fslotR && alc.fslotR[0]); await tap((R[0] + R[2]) / 2, (R[1] + R[3]) / 2); await tick(.3);
-    const t = await noteTxt(), r = await js(() => ({ pick: bag.pick && bag.pick.id, fs: (save.fslots || []).filter(Boolean) }));
-    note(`recall on the furnace: "${t}", still picked ${r.pick}, furnace ${JSON.stringify(r.fs)}`); return t === '无法锻造回城之石。' && r.pick === 'recall' && !r.fs.length; });
+    const uq = await js(() => {      /* a backpack of just these (with room to take things back out), put back as it was afterwards */
+      window.__keep = JSON.stringify({ cards: save.cards, equip: save.equip, bagPos: save.bagPos, coins: save.coins });
+      const u = newUq('sword', 1, [['fire', 10]]);
+      save.cards = { coffee: 1, flower: 1, ruby: 2, facet: 1, knife: 1, recall: 1, [u]: 1 }; save.equip = {}; save.bagPos = {}; save.coins = 200;
+      save.forge = null; save.fslots = []; alc.aSayT = 0; furnaceOpen(); return u; }); await tick(.8);
+    const put = async (id, k) => { const c = await js(id => { const h = bag.hits.find(h => h[2] === id && typeof h[3] === 'number'); return h && [h[0] + (h[4] || bag.cell) / 2, h[1] + (h[4] || bag.cell) / 2]; }, id);      /* from the backpack, not the one already in the furnace */ if (!c) { out.push('no ' + id + ' in the backpack'); return false; } await tap(c[0], c[1]); await tick(.3); const R = await js(k => alc.fslotR && alc.fslotR[k], k); if (!R) { out.push(`no furnace place ${k} for ${id} (furnace ${JSON.stringify(await js(() => save.fslots))}, picked ${await js(() => bag.pick && bag.pick.id)})`); return false; } await tap((R[0] + R[2]) / 2, (R[1] + R[3]) / 2); await tick(.5); return true; };
+    const sparkle = () => js(() => !save.forge && (save.fslots || []).some(Boolean));
+    const take = async ids => { await js(() => furnaceOpen()); await tick(.8); for (const id of ids) { const c = await outOf(id, 'f'); if (!c) return false; await tap(c[0], c[1]); await tick(.3); const q = (await js(id => { const h = bag.hits.find(h => h[2] === id && typeof h[3] === 'number'); return h && [h[0] + (h[4] || bag.cell) / 2, h[1] + (h[4] || bag.cell) / 2]; }, id)) || (await freeSpot()); if (!q) return false;      /* onto its own stack, else an empty place */ await tap(q[0], q[1]); await tick(.6); } return true; };
+    const CASES = [      // [what goes in, what she says to it; '' : it can be forged]
+      [['coin', 'ruby'], '无法锻造金币。'], [['recall', 'ruby'], '无法锻造回城之石。'], [['coffee', 'ruby'], '无法锻造咖啡。'], [['flower', 'ruby'], '无法锻造鲜花。'],
+      [['facet', 'knife', 'ruby'], '装备只放一件。'], [[uq, 'ruby'], '只能拿基础装备锻造。'], [['ruby'], '至少放两样。'], [['facet'], '至少要有矿石。'],
+      [['facet', 'ruby'], ''], [['ruby', 'ruby'], ''],
+    ];
+    const out = []; let good = true; const coins0 = await js(() => save.coins);
+    for (const [ids, want] of CASES) {
+      await js(() => { alc.aSayT = 0; furnaceOpen(); }); await tick(.5);
+      for (const [k, id] of ids.entries()) await put(id, k);
+      const said = await js(() => alc.aSayT > 0 ? alc.aSay : ''), fs = await js(() => (save.fslots || []).filter(Boolean).length);
+      await shut(); await tick(1); const sp = await sparkle(); const why = await js(() => forgeWhy(save.fslots) || '');
+      let talk = '', lit = false;
+      if (want) { await js(() => { alc.aSayT = 0; alchTalk(); }); await tick(.5); talk = await js(() => alc.aSay); lit = await js(() => !!save.forge); }
+      const back = await take(ids); const left = await js(() => (save.fslots || []).filter(Boolean).length);
+      const name = ids.map(x => x === uq ? 'forged sword' : x).join('+');
+      out.push(`${name}: in ${fs}/${ids.length}${said ? ', said "' + said + '"' : ''}, sparkle ${sp}${want ? `, tapped: "${talk}"${lit ? ' LIT' : ''}` : ''}${back && !left ? '' : ', NOT taken back'}`);
+      if (fs !== ids.length || said || !sp || (want && (talk !== want || lit)) || (!want && why) || !back || left) good = false;
+    }
+    const coins1 = await js(() => save.coins);
+    await shut(); await js(() => { const k = JSON.parse(window.__keep); Object.assign(save, k); save.fslots = []; saveNow(); });
+    note(out.join('; ') + `; coins ${coins0} -> ${coins1}`); return good && coins1 === coins0; });
   await step('acc_forge', async note => {
-    await js(() => { bag.pick = null; bag.desc = null; save.cards.ruby = 1; save.coins = Math.max(save.coins, 200); }); await tick(.5);
-    for (const [k, id] of ['facet', 'ruby'].entries()) { const c = await cellOf(id); await tap(c[0], c[1]); await tick(.3); const R = await js(k => alc.fslotR[k], k); await tap((R[0] + R[2]) / 2, (R[1] + R[3]) / 2); await tick(.3); }
+    await js(() => { bag.pick = null; bag.desc = null; save.cards.ruby = 1; save.cards.facet = Math.max(1, cardN('facet')); save.coins = Math.max(save.coins, 200); save.forge = null; save.fslots = []; furnaceOpen(); }); await tick(.8);
+    for (const [k, id] of ['facet', 'ruby'].entries()) { const c = await js(id => { const h = bag.hits.find(h => h[2] === id && typeof h[3] === 'number'); return h && [h[0] + (h[4] || bag.cell) / 2, h[1] + (h[4] || bag.cell) / 2]; }, id); await tap(c[0], c[1]); await tick(.3); const R = await js(k => alc.fslotR[k], k); await tap((R[0] + R[2]) / 2, (R[1] + R[3]) / 2); await tick(.3); }
     const fs0 = await js(() => (save.fslots || []).filter(Boolean)); await shut(); await tick(.3);
     const c0 = await js(() => save.coins); await js(() => alchTalk()); await tick(1); const started = await js(() => !!save.forge);
     const before = await js(() => Object.keys(save.cards).filter(k => cardN(k) > 0));
