@@ -10322,9 +10322,10 @@ function drawHud(hp, max = 6, live = true) {
   const pulse = live ? 0.5 + 0.2 * Math.sin(performance.now() / 300) : 0,
     dg = bag.open && bag.drag && bag.drag.moved ? bag.drag : null;
   for (const [k, sg] of [
-    ['drink', -1],
-    ['recall', 1],
+    ['recall', -1],
+    ['drink', 1],
   ]) {
+    /* the recall stone left of the hearts, the drink right: the drink is tapped far more often (MELO 2026-12-01) */
     // a drink either side of the hearts (MELO 2026-11-28): with the backpack open, each sits in a little round well a drink can be dropped into; closed, a tap drinks it
     const id = have(save.equip[k]) ? save.equip[k] : null,
       wt = hudDrinkWobK === k ? (performance.now() - hudDrinkWob) / 1000 : 9,
