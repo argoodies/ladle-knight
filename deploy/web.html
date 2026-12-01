@@ -10519,6 +10519,11 @@ function hudTap(x, y) {
   else playDrink(h[2], h);
   return true;
 } // a drink by the hearts tapped, anywhere the hearts show
+let hudMode = null,
+  hudA = 0, // how much the hearts show outside the church: 1 while any is missing, fading to 0 a while after they are full
+  hudFullT = null; // when they were last seen full, the healing done
+const HUD_HOLD = 2500,
+  HUD_FADE = 800;
 const hpNow = () => (mode === 'church' ? church.hp : clamp(save.hp ?? 6, 1, 6)); // the hearts last from scene to scene (MELO 2026-11-28): a fall leaves one; a drink in the coffee house gives one back
 function barSip() {
   if (healUp(6, 1)) {
@@ -12947,10 +12952,29 @@ function drawForgeBubble(t, pad, c, p, dg) {
 }
 function bagStop() {
   // opening the backpack stops the chef where he is: no walking on, nothing he was on his way to do (MELO 2026-11-22)
-  if (mode === 'bar') {
-    bar.path = bar.path.slice(0, 1);
-    bar.pending = null;
-  } /* the step he is on is finished, so he stands in the middle of a square, then the backpack opens (MELO 2026-11-23: open only once he has quite stopped) */
+  if (mode === 'bar' || mode === 'lib' || mode === 'alch') {
+    const q = { bar, lib, alch: alc }[mode];
+    q.path = q.path.slice(0, 1);
+    q.pending = null;
+  } /* the step he is on is finished, so he stands in the middle of a square, then the backpack opens (MELO 2026-11-23: open only once he has quite stopped); the library and the alchemist's alike (MELO 2026-12-01) */
+  else if (mode === 'world') {
+    player.path = player.path.slice(0, 1);
+    player.enter = false;
+    player.last = false;
+  } // in the town: the square he is stepping into, then he stands; no door gone in to (MELO 2026-12-01)
+  else if (mode === 'stall') {
+    const s = stall,
+      o = s.owner;
+    o.tx = o.x;
+    o.ty = o.y;
+    s.pend = null;
+    s.leaving = false;
+  } // in the ramen shop he stops where he is: nothing done on arriving, not walking out
+  else if (mode === 'tower') {
+    tw.tx = tw.x;
+    tw.ty = tw.y;
+    tw.pend = null;
+  } // in the tower room: he stops where he is, not on to the circle or the storyteller
   else if (mode === 'church') {
     const p = church.p;
     p.tx = p.x;
@@ -19414,15 +19438,32 @@ function frame(now) {
     if (mode === 'world') updateWorld(dt);
     drawWorld(T, dt);
   }
+  if (mode !== hudMode) {
+    hudMode = mode;
+    hudA = hpNow() < 6 ? 1 : 0;
+    hudFullT = null;
+  } // a new scene: the hearts show at once if not full, not at all if full
+  if (hpNow() < 6) {
+    hudA = 1;
+    hudFullT = null;
+  } else if (hudA > 0 && church.heal == null) {
+    if (hudFullT == null) hudFullT = last;
+    hudA = 1 - clamp((last - hudFullT - HUD_HOLD) / HUD_FADE);
+  } /* in the town and its houses the hearts show while any is missing; filled up, they redden in, stay a few seconds, then fade away. The church and the open backpack always show them (MELO 2026-12-01) */
   if (
     !bag.open &&
     mode !== 'title' &&
+    (mode === 'church' || hudA > 0) &&
     !(mode === 'world' && zoomTarget > 0.5) &&
     !storyHook &&
     !(mode === 'church' && (church.fight || church.story || church.chapter)) &&
     !(mode === 'tower' && tw.view)
-  )
-    drawHud(hpNow(), 6, false); // the hearts and the drink across the top, everywhere (MELO 2026-11-28)
+  ) {
+    ctx.save();
+    if (mode !== 'church') ctx.globalAlpha *= hudA;
+    drawHud(hpNow(), 6, false); // the hearts and the drink across the top (MELO 2026-11-28)
+    ctx.restore();
+  }
   if (bag.open && ['stall', 'bar', 'lib', 'tower', 'alch'].includes(mode)) drawBag(T);
   if (bag.open && mode === 'alch' && alc.aSayT > 0 && alc.aAt && alc.sayFs)
     sayBubble(

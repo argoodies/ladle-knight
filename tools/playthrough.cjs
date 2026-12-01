@@ -141,7 +141,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     note(`furnace ${JSON.stringify(fs0)}; started ${started} (coins ${c0} -> ${await js(() => save.coins)}); after five hours got ${got.join(',') || 'nothing'}`);
     return fs0.length === 2 && started && got.length > 0 && !(await js(() => save.forge)); });
   await step('acc_drinks', async note => {
-    await goIn(() => { enterLib(); }, 'lib'); await js(() => { save.cards.coffee = 2; save.equip.drink = 'coffee'; save.equip.drink2 = 'coffee'; save.hp = 6; }); await tick(.5);
+    await js(() => { save.hp = 5; }); await goIn(() => { enterLib(); }, 'lib'); await js(() => { save.cards.coffee = 2; save.equip.drink = 'coffee'; save.equip.drink2 = 'coffee'; save.hp = 6; }); await tick(.5);
     const w = await js(() => hudDrink.map(h => [h[0], h[1], h[2]])); const d = w.find(h => h[2] === 'drink'); if (!d || w.length < 2) { note('wells ' + JSON.stringify(w)); return false; }
     await tap(d[0], d[1]); await tick(.4); const full = await js(() => lib.say);
     await js(() => { save.hp = 3; }); await tick(.2); await tap(d[0], d[1]); await tick(1.2); const hp = await js(() => save.hp);
@@ -183,6 +183,59 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await shut(); await js(() => { church.fight = false; for (const id of window.__fill) delete save.cards[id]; });      /* the backpack as it was before it was filled */
     note(`backpack ${r0.loose}/8, chest ${r0.was}${r0.was !== r0.id ? ' -> ' + r0.id : ''}: fell beside it ${fell} ("${said}"); ruby lifted, floor tapped: ruby ${r.ruby}, ${r0.id} ${r.got}, on the floor ${r.floor.join(',')}`);
     return !r0.room && fell && r.ruby === 0 && r.got === 1 && r.floor.includes('ruby') && !r.floor.includes(r0.id); });
+  await step('acc_hud_rule', async note => {      // the hearts: in the town and the houses only while any is missing (filled up, they fade a few seconds later); always in the church and with the backpack open (MELO 2026-12-01)
+    const shown = () => js(() => last - hudDrinkT <= 120);
+    const out = {};
+    for (const [k, f, hp] of [['town_full', 'world', 6], ['town_hurt', 'world', 4], ['stall_full', 'stall', 6], ['bar_hurt', 'bar', 4], ['lib_full', 'lib', 6], ['tower_full', 'tower', 6], ['alch_full', 'alch', 6], ['church_full', 'church', 6]]) {
+      await shut(); await js(hp => { save.hp = hp; mode = 'title'; frame(last + 1); }, hp);
+      await goIn({ world: () => {}, stall: () => enterStall(), bar: () => enterBar(), lib: () => enterLib(), tower: () => enterTower(), alch: () => enterAlch(), church: () => enterChurch() }[f], f); await js(() => { zoomTarget = 0; }); await tick(.5); out[k] = await shown();
+    }
+    await shut(); await js(() => { save.hp = 6; mode = 'title'; frame(last + 1); }); await goIn(() => enterStall(), 'stall'); await openBag(); out.stall_full_bag = await shown();
+    {      /* in at three hearts, free drinks from the server until full: the hearts stay for the visit (MELO 2026-12-01) */
+      await shut(); await js(() => { save.hp = 3; mode = 'title'; frame(last + 1); G.n = 0; nWant = () => 0; }); await goIn(() => enterBar(), 'bar'); const sips = [];
+      for (let k = 1; k <= 6 && (await js(() => save.hp)) < 6; k++) {
+        const kp = await js(() => BARHIT.keeper && BARHIT.keeper.slice(0, 2)); await tap(kp[0], kp[1]);
+        let cup = null; for (let i = 0; i < 40 && !cup; i++) { await tick(.3); cup = await js(() => { const i = bar.cups.findIndex(c => c.full); return i >= 0 && BARHIT['cup' + i] && BARHIT['cup' + i].slice(0, 2); }); }
+        if (!cup) break; await tap(cup[0], cup[1]); for (let i = 0; i < 30 && (await js(() => bar.pending)); i++) await tick(.3); await tick(1.5);
+        sips.push(`${await js(() => save.hp)}${(await shown()) ? '' : ' (hidden!)'}`);
+      }
+      out.bar_free_drinks = sips.join('>'); out.bar_full_just_now = (await js(() => save.hp)) === 6 && sips.length === 3 && (await shown());
+      await tick(1.5); out.bar_full_2s = await shown(); await tick(3); out.bar_full_5s = await shown();
+      await js(() => document.getElementById('bag').click()); await tick(1); out.faded_then_bag = await shown(); await js(() => document.getElementById('bag').click()); await tick(1);
+      await js(() => { SHIP.wait = false; bag.open = bag.sell = true; }); await tick(1); out.faded_then_sell_box = await shown(); await shut(); await tick(1); out.sell_box_shut = await shown();      /* faded away, the backpack and the selling box still bring them back */      /* full: they stay a few seconds after reddening in, then fade (MELO 2026-12-01) */
+    }
+    note(JSON.stringify(out));
+    const want = { town_full: false, town_hurt: true, stall_full: false, bar_hurt: true, lib_full: false, tower_full: false, alch_full: false, church_full: true, stall_full_bag: true, bar_full_just_now: true, bar_full_2s: true, bar_full_5s: false, faded_then_bag: true, faded_then_sell_box: true, sell_box_shut: false };
+    return Object.keys(want).every(k => out[k] === want[k]); });
+  await step('acc_bag_stops', async note => {      // the backpack opened while the chef walks, by its button or by a box or the furnace: he stops first (the step he is on finished), nothing done on arriving, in every place (MELO 2026-12-01)
+    const P = { world: () => [player.x, player.y], stall: () => [stall.owner.x, stall.owner.y], bar: () => [bar.x, bar.y], lib: () => [lib.x, lib.y], alch: () => [alc.x, alc.y], tower: () => [tw.x, tw.y], church: () => [church.p.x, church.p.y] };
+    const IN = { world: () => { zoomTarget = 0; }, stall: () => enterStall(), bar: () => enterBar(), lib: () => enterLib(), alch: () => enterAlch(), tower: () => enterTower(), church: () => enterChurch() };
+    const GO = {      // a long walk with something at its end: a door, leaving, the storyteller, the far end of the church
+      world: () => { zoomTarget = 0; player.x = -2.5; player.y = 3.5; player.path = []; goDoor('tower'); },
+      stall: () => { const s = stall, o = s.owner; o.x = 2.6; o.y = 1.2; o.tx = SHOP_DOOR[0]; o.ty = SHOP_DOOR[1]; s.pend = null; s.leaving = true; },
+      bar: () => { bar.x = 3.5; bar.y = 3.5; bar.path = []; barGo([0, 1], 'exit'); },
+      lib: () => { lib.x = 3.5; lib.y = 1.5; lib.path = []; libGo([1, 3], 'exit'); },
+      alch: () => { alc.x = 3.5; alc.y = 1.5; alc.path = []; alcGo([1, 3], 'exit'); },
+      tower: () => { tw.x = tw.y = 3.5; tw.pend = 'talk'; tw.tx = TMAN[0] + 0.75; tw.ty = TMAN[1] + 0.75; },
+      church: () => { const p = church.p; p.x = CX1 - 1.2; p.tx = CX0 + 1; p.ty = p.y; p.arrived = false; p.target = null; },      /* as a tap on the floor sets it */
+    };
+    const twice = h => async () => { const q = await js(h); if (!q) return false; await tap(q[0], q[1]); await tick(.2); if (!(await js(() => bag.open))) { await tap(q[0], q[1]); } return true; };      /* empty, a box or the furnace first says what it is; the next tap opens it */
+    const OPEN = { button: async () => { await js(() => document.getElementById('bag').click()); return true; }, box: twice(() => SHIPHIT && [SHIPHIT[0], SHIPHIT[1]]), furnace: twice(() => AHIT.furnace && [AHIT.furnace[0], AHIT.furnace[1]]) };
+    const CASES = [['world', 'button'], ['stall', 'button'], ['bar', 'button'], ['lib', 'button'], ['alch', 'button'], ['tower', 'button'], ['church', 'button'], ['bar', 'box'], ['stall', 'box'], ['alch', 'furnace']];
+    const out = []; let ok = true;
+    for (const [m, how] of CASES) {
+      const pos = () => js(P[m]);
+      if (!(await goIn(IN[m], m))) { out.push(m + ': not in'); ok = false; continue; }
+      await js(() => { SHIP.wait = false; SHIP.sayT = 0; alc.fWait = false; alc.fSayT = 0; });
+      await js(GO[m]); const a0 = await pos(); await tick(.3); const a = await pos();
+      const did = await OPEN[how](); const b0 = await pos(); await tick(1.5); const b1 = await pos(); await tick(1.5); const b2 = await pos();
+      const r = await js(m => ({ m: mode === m, open: bag.open, said: m === 'tower' ? !!tw.msay : false }), m);
+      const d = (p, q) => +Math.hypot(p[0] - q[0], p[1] - q[1]).toFixed(2), walked = d(a0, a), on = d(b0, b1), rest = d(b1, b2);
+      out.push(`${m} (${how}): walked ${walked}, then ${on} more, then ${rest}${r.m ? '' : ' LEFT'}${r.open ? '' : ' NOT OPEN'}${r.said ? ' TALKED' : ''}${did ? '' : ' NO TARGET'}`);
+      if (!(did && walked > 0.1 && on <= 1.05 && rest === 0 && r.m && r.open && !r.said)) ok = false;
+      await shut();
+    }
+    note(out.join('; ')); return ok; });
   await step('acc_langs', async note => {      // the three languages hold the same strings, and every thing has a name and a line in each
     const r = await js(() => {
       const out = [], keys = Object.keys(STR.hans);
