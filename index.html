@@ -8708,7 +8708,7 @@ function drawTowerRoom(t) {
       const q = tw.HIT.circle,
         y = q[1] - s * 0.55 - Math.abs(Math.sin(t * 3)) * s * 0.12,
         r = s * 0.11;
-      glow(q[0], y, r * 4, [255, 236, 170], 0.7);
+      glow(q[0], y, r * 4, [196, 132, 255], 0.7);
       poly(
         [
           [q[0], y - r * 1.3],
@@ -8716,9 +8716,9 @@ function drawTowerRoom(t) {
           [q[0], y + r * 1.3],
           [q[0] - r, y],
         ],
-        [255, 236, 170],
+        [214, 170, 255],
       );
-    } // a sparkle over the circle while it is unlit, every visit; lit, it is gone (MELO 2026-11-30)
+    } // a sparkle over the circle while it is unlit, every visit; lit, it is gone (MELO 2026-11-30); purple, the circle's own colour (MELO 2026-12-01)
   } // the magic circle in the middle of the floor (MELO 2026-11-27): always there as a faint trace; a tap lights it, another and you step in
   const objs = [];
   objs.push({
@@ -10328,10 +10328,9 @@ function drawHud(hp, max = 6, live = true) {
   const pulse = live ? 0.5 + 0.2 * Math.sin(performance.now() / 300) : 0,
     dg = bag.open && bag.drag && bag.drag.moved ? bag.drag : null;
   for (const [k, sg] of [
-    ['recall', -1],
-    ['drink', 1],
+    ['drink', -1],
+    ['drink2', 1],
   ]) {
-    /* the recall stone left of the hearts, the drink right: the drink is tapped far more often (MELO 2026-12-01) */
     // a drink either side of the hearts (MELO 2026-11-28): with the backpack open, each sits in a little round well a drink can be dropped into; closed, a tap drinks it
     const id = have(save.equip[k]) ? save.equip[k] : null,
       wt = hudDrinkWobK === k ? (performance.now() - hudDrinkWob) / 1000 : 9,
@@ -10363,7 +10362,7 @@ function drawHud(hp, max = 6, live = true) {
         capsule(dx - S2, HCk - S2, 2 * S2, 2 * S2, 26 * WELLR + GEARPD * 0.7);
         glassWell(dx, HCk, 26, 26, over || fits || (!!id && bag.selAt === k));
       } /* the same square capsule and place as the gear's, no longer a round well (MELO 2026-11-29) */
-      if (!id || gearDrag(k)) drawGhost(k === 'recall' ? 'recall' : 'coffee', dx, HCk, 26 * 0.28);
+      if (!id || gearDrag(k)) drawGhost('coffee', dx, HCk, 26 * 0.28);
     }
     if (!id || gearDrag(k)) continue; // empty: nothing over the hearts; its outline shows only in its well, the backpack open (MELO 2026-11-30)
     if (k !== 'recall') glow(dx, HCk, 16, [255, 230, 170], pulse);
@@ -11139,8 +11138,8 @@ const STACK = id => !!ITEMS[id],
   cardN = id => (id === 'coin' ? save.coins || 0 : save.cards[id] || 0), // coins are a thing in the backpack too (MELO 2026-11-18): their count is save.coins
   GEAR = ['weapon', 'acc', 'acc2', 'acc3'],
   ACCS = ['acc', 'acc2', 'acc3'],
-  DRINKSL = ['drink'],
-  WEAR = GEAR.concat(DRINKSL, ['recall']), // the place right of the hearts holds the recall stone, no longer a second drink (MELO 2026-11-30)
+  DRINKSL = ['drink', 'drink2'],
+  WEAR = GEAR.concat(DRINKSL), // a drink either side of the hearts again; the recall stone is a thing in the backpack, no place of its own (MELO 2026-12-01)
   slotKind = k => (ACCS.includes(k) ? 'acc' : k === 'drink2' ? 'drink' : k),
   wornN = id =>
     WEAR.filter(k => save.equip[k] === id)
@@ -11154,7 +11153,7 @@ const have = id => cardN(id) > 0,
   looseN = () => owned().filter(id => rest(id) > 0).length, // the backpack holds eight stacks, no more (4×2 again, MELO 2026-11-29: the chest in the ramen shop holds the rest)
   wouldWear = id => {
     const k = ITEMS[id];
-    if (!k || k === 'mat' || (k === 'acc' && wornN(id))) return false;
+    if (!k || k === 'mat' || k === 'recall' || (k === 'acc' && wornN(id))) return false;
     return (k === 'acc' ? ACCS : k === 'drink' ? DRINKSL : [k]).some(sl => !save.equip[sl] || !have(save.equip[sl]));
   },
   roomFor = ids => {
@@ -12811,6 +12810,7 @@ function drawBag(t) {
     });
   }
   drawPick();
+  drawRecallSpark();
   drawLand();
   if (dg) {
     const u = dragU(dg),
@@ -12938,8 +12938,57 @@ function bagStop() {
     p.moving = false;
   }
 }
+function recallSpark() {
+  // the recall stone picked up in the backpack (MELO 2026-12-01): a light blue sparkle over the chef's head; a tap on it, or on him, takes him home
+  if (!bag.open || !bag.pick || bag.pick.id !== 'recall') return null;
+  if (!GND.me || GND.sc !== mode || !GND.pf || performance.now() - GND.seen > 500) return null;
+  const q = GND.pf(GND.me[0], GND.me[1]),
+    K = GND.K,
+    t = performance.now() / 1000;
+  return {
+    x: q[0],
+    y: q[1] - K * 1.95 - Math.abs(Math.sin(t * 3)) * K * 0.14,
+    r: K * 0.14,
+    hx: q[0],
+    hy: q[1] - K * 0.8,
+    hw: K * 0.45,
+    hh: K * 0.95,
+  };
+}
+function drawRecallSpark() {
+  const sp = recallSpark();
+  if (!sp || mode !== 'church' || church.story) return; // only where it works; in the town his bubble says what it is
+
+  glow(sp.x, sp.y, sp.r * 4, [170, 216, 255], 0.75);
+  poly(
+    [
+      [sp.x, sp.y - sp.r * 1.3],
+      [sp.x + sp.r, sp.y],
+      [sp.x, sp.y + sp.r * 1.3],
+      [sp.x - sp.r, sp.y],
+    ],
+    [190, 228, 255],
+  );
+} // the same sparkle as the clock tower's, light blue
 function bagTap(x, y) {
   // finger down: pick a thing up, or (off the bubble) close the backpack
+  {
+    const sp = recallSpark();
+    if (
+      sp &&
+      (Math.hypot(x - sp.x, y - sp.y) < Math.max(24, sp.r * 3) ||
+        (Math.abs(x - sp.hx) < sp.hw && Math.abs(y - sp.hy) < sp.hh))
+    ) {
+      bag.pick = null;
+      bag.sel = bag.selAt = null;
+      if (mode === 'church' && !church.story) {
+        bag.open = bag.sell = bag.store = bag.forge = false;
+        bag.drag = null;
+      }
+      recallHome([sp.x, sp.y]);
+      return;
+    }
+  } // the sparkle over the chef, or the chef himself, tapped with the stone picked up: home (only from the church)
   let unpick = false;
   if (bag.pick && (pickAt(x, y) || {}).place === bag.pick.from) {
     bag.pick = null;
