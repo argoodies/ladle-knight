@@ -198,7 +198,7 @@ function line(pts, c, w, a = 1) {
   ctx.stroke();
 }
 function glow(x, y, r, c, st = 1) {
-  if (r <= 0 || st <= 0) return;
+  if (!(r > 0) || !(st > 0) || !Number.isFinite(x + y + r)) return; // a NaN or Infinity anywhere skips this one light instead of stopping the whole frame (MELO 2026-12-02)
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, css(c, 0.55 * clamp(st)));
   g.addColorStop(1, css(c, 0));
@@ -18848,7 +18848,7 @@ function alchTalk() {
   const why = forgeWhy(save.fslots);
   if (!why) return forgeCommit();
   chime(...(why === S().alchHi ? [76, 0, 0.1] : [57, 0, 0.08, 0.6]));
-  if (why !== S().alchHi) alc.wob = performance.now(); /* telling what cannot be forged, she trembles as the clerk does over what she cannot buy (MELO 2026-12-01) */
+  if (why !== S().alchHi) alc.aWob = performance.now(); /* telling what cannot be forged, she trembles as the clerk does over what she cannot buy (MELO 2026-12-01) */
   alcSay(why);
 }
 function furnaceOpen() {
@@ -19305,7 +19305,7 @@ function drawAlch(t) {
         nw = performance.now(),
         bob = Math.sin(t * 2) * s * 0.015,
         ham = alc.ham > 0 ? Math.abs(Math.sin(alc.ham * 9)) * s * 0.05 : 0;
-      q[0] += 0.035 * clamp(1 - (nw - (alc.wob || -1e9)) / 650) * Math.sin(nw / 22) * s * 1.6; /* the clerk's own tremble (jig wobKeep) */
+      q[0] += 0.035 * clamp(1 - (nw - (alc.aWob || -1e9)) / 650) * Math.sin(nw / 22) * s * 1.6; /* the clerk's own tremble (jig wobKeep) */
       fig(q[0], q[1] - bob - ham, K, { kind: 'alch', body: tn([128, 78, 186]), head: tn(SKIN) });
       AHIT.alch = [q[0], q[1] - K * 0.9, K * 0.7];
       alc.aAt = [q[0], q[1] - K * 1.7];
