@@ -299,22 +299,17 @@ const STR = {
       full: '吃饱了，出去走走吧。',
       circleSay: '角落里亮起了一个法阵……',
       finer: '锻造时效果更强。',
-      forgeEmpty: '把要锻造的东西拖进熔炉',
-      forgeBad: '这些放在一起做不出东西。',
       forgeNoCoin: '金币不够。',
-      forgeNoOre: '要放矿石。',
+      forgeNoOre: '还要放矿石才能锻造。',
       bagFull: '背包满了，放不下了。',
-      forgeShort: '要 100 金币。',
-      forgeFull: '最多四样。',
+      forgeShort: '锻造要 100 金币。',
       forgeTwo: '至少放两样。',
       forgeMix: '不同颜色的矿石不能一起锻造。',
-      forgeMat1: '至少要有矿石。',
-      forgeOne: '装备只放一件。',
+      forgeAcc: (a, b) => `${a}只能配${{ ruby: '红宝石', topaz: '黄宝石', sapph: '蓝宝石', diam: '紫水晶', stone: '青石' }[b]}锻造。`,
+      forgeMat1: '还要放矿石才能锻造。',
+      forgeOne: '一次只能锻造一件装备。',
       forgePlain: '只能拿基础装备锻造。',
       forging: '锻造中',
-      forgeFee: n => `费用 ${n} 金币`,
-      forgeWillG: n => `将锻造：金色${n}`,
-      forgeWillM: (n, k) => `将炼成：${n}×${k}`,
       afx: {
         spark: ['火花', (v, d = SPARKD) => `攻击时${v}%概率爆出火花，造成${d}点伤害`],
         sparkd: ['火花', v => `火花伤害增加${v}`],
@@ -327,15 +322,14 @@ const STR = {
         cut: ['沉重', v => `普通攻击额外造成${v}点伤害`],
         might: ['强力', v => `伤害增加${v}%`],
         block: ['守护', v => `被恶魔攻击时${v}%概率格挡伤害`],
-        heal: ['治愈', v => `受到伤害时${v}%概率转为治疗`],
         speed: ['疾风', v => `移动速度加快${v}%`],
         knock: ['震退', v => `击退距离额外增加${v}%`],
         stun: ['安眠', v => `弹刀时${v}%概率让敌人眩晕1秒`],
       },
       alchHi: '厨师你好。',
       recalled: '回到小镇了。',
-      cantSell: n => `无法售卖${n}。`,
-      cantForge: n => `无法锻造${n}。`,
+      cantSell: n => `我不收${n}。`,
+      cantForge: n => `我不能用${n}锻造。`,
       recallTown: '在小镇无法使用。',
       alchBusy: h => `还要${h}小时。`,
       alchReady: n => `${n}，拿去。`,
@@ -396,14 +390,12 @@ const STR = {
       towerDone: '谢谢。',
       towerReady: '我想你已经做好准备。',
       guardSave: '十字架替我挡住了！',
-      oneEach: '同样的饰品只能戴一个。',
-      healSave: '耳环把伤害变成了治疗！',
+      oneEach: '同一种饰品只能戴一件。',
       got: n => '是' + n + '，我收下了。',
       bagSlots: ['武器', '饰品', '饮品'],
       realBoss: '这是真正的Boss！',
       waveSay: n => `第 ${n} 波出现了。`,
       takeCoffee: '买到了冰咖啡。',
-      shipSay: '多余的东西可以放进小盒子变卖。',
       sellPaid: n => `一共 ${n} 金币，收好。`,
       storeFull: '箱子放满了。',
       storeHi: '这是储物箱。',
@@ -415,11 +407,9 @@ const STR = {
       chestHi: '储物箱',
       furnHi: '熔炉',
       forgeHi: '这是熔炉。',
-      coinSay: '金币可以用来投币换礼物。',
       noCoin: '现在没钱。',
       noCatch: '没抓到。',
-      sellHint: n => n + '拖拽到小盒子即可变卖。',
-      wornSay: n => '成功装配' + n + '。',
+      wornSay: n => '装上' + n + '了。',
       story: [
         ['看，流星！', '快许个愿吧。'],
         ['老样子，两杯拿铁？', '嗯，和你一样就好。'],
@@ -443,7 +433,7 @@ const STR = {
         recall: ['回城之石', '可用它瞬间回到小镇。'],
         coin: ['金币', '钱。'],
         twin: ['双刀', '每次攻击连砍两刀，弹刀时每刀造成3点伤害。'],
-        doom: ['静电指环', '攻击时10%概率放出新星，对周围敌人造成15点伤害。'],
+        doom: ['静电指环', '攻击时10%概率放出新星，对周围敌人造成20点伤害。'],
         flower: ['鲜花', '毫无用处。'],
         ring: ['火花指环', '攻击时10%概率爆出火花，造成30点伤害。'],
         icering: ['冰霜指环', '攻击时10%概率放出霜环，让碰到的敌人减速1秒。'],
@@ -473,40 +463,12 @@ const STR = {
         iron: ['铁矿石', '可以用来锻造武器。'],
         silver: ['银矿石', '可以用来锻造武器。'],
         gold: ['金矿石', '可以用来锻造武器。'],
-        stone: ['青石', '可以用来锻造武器。'],
-        topaz: ['黄宝石', '珍贵的宝石，可以用来锻造武器。'],
-        sapph: ['蓝宝石', '珍贵的宝石，可以用来锻造武器。'],
-        ruby: ['红宝石', '珍贵的宝石，可以用来锻造武器。'],
-        diam: ['紫水晶', '最珍贵的宝石，可以用来锻造武器。'],
+        stone: ['青石', '可以用来锻造武器和饰品。'],
+        topaz: ['黄宝石', '珍贵的宝石，可以用来锻造武器和饰品。'],
+        sapph: ['蓝宝石', '珍贵的宝石，可以用来锻造武器和饰品。'],
+        ruby: ['红宝石', '珍贵的宝石，可以用来锻造武器和饰品。'],
+        diam: ['紫水晶', '最珍贵的宝石，可以用来锻造武器和饰品。'],
       },
-      welcome: '欢迎来玩一分钟染。',
-      night: '天黑请闭眼。',
-      pickSailor: '请选择一个人。',
-      pickPukka: '请选择一个人。',
-      ok: '好的。',
-      dawnDied: i => '天亮了。昨夜，' + st[i] + '死了。',
-      nightDied: i => '今夜，' + st[i] + '死了。',
-      dawnQuiet: '天亮了。昨夜平安，没有人死。',
-      sailorSay: (v, t) => (t === v ? '我自己喝了酒。' : '我和' + who(v, t) + '喝了酒。'),
-      hereticSay: '我能反转结果。',
-      nomPrompt: '点一个人提名。',
-      iNominate: (v, n) => '那我来。我提名' + (n === v ? '我自己' : who(v, n)) + '。',
-      nominated: (a, b) => st[a] + '提名' + (a === b ? '自己' : st[b]) + '。',
-      iVote: '我举手。',
-      iDont: '我不举手。',
-      myNom: n => '我提名' + (n === 0 ? '我自己' : st[n]) + '。',
-      myNoNom: '我不提名。',
-      myVote: '我举手。',
-      myNoVote: '我不举手。',
-      votePrompt: '点击被提名人，完成举手投票。',
-      voteSafe: (y, i) => y + ' 票，够了。可是' + st[i] + '没有死。',
-      voteExec: (y, i) => y + ' 票，够了。' + st[i] + '被处决了。',
-      voteFail: (y, n) => '只有 ' + y + ' 票，需要 ' + n + ' 票。今天没有人被处决。',
-      noNom: '今天没有人被提名。',
-      goodWins: '善良阵营获胜。',
-      goodForced: '第七个白天到了，强制结算：善良阵营获胜。',
-      evilWins: '邪恶阵营获胜。',
-      bye: '欢迎下次再玩。',
     };
   })(),
   hant: (() => {
@@ -577,22 +539,17 @@ const STR = {
       full: '吃飽了，出去走走吧。',
       circleSay: '角落裡亮起了一個法陣……',
       finer: '鍛造時效果更強。',
-      forgeEmpty: '把要鍛造的東西拖進熔爐',
-      forgeBad: '這些放在一起做不出東西。',
       forgeNoCoin: '金幣不夠。',
-      forgeNoOre: '要放礦石。',
+      forgeNoOre: '還要放礦石才能鍛造。',
       bagFull: '背包滿了，放不下了。',
-      forgeShort: '要 100 金幣。',
-      forgeFull: '最多四樣。',
+      forgeShort: '鍛造要 100 金幣。',
       forgeTwo: '至少放兩樣。',
       forgeMix: '不同顏色的礦石不能一起鍛造。',
-      forgeMat1: '至少要有礦石。',
-      forgeOne: '裝備只放一件。',
+      forgeAcc: (a, b) => `${a}只能配${{ ruby: '紅寶石', topaz: '黃寶石', sapph: '藍寶石', diam: '紫水晶', stone: '青石' }[b]}鍛造。`,
+      forgeMat1: '還要放礦石才能鍛造。',
+      forgeOne: '一次只能鍛造一件裝備。',
       forgePlain: '只能拿基礎裝備鍛造。',
       forging: '鍛造中',
-      forgeFee: n => `費用 ${n} 金幣`,
-      forgeWillG: n => `將鍛造：金色${n}`,
-      forgeWillM: (n, k) => `將煉成：${n}×${k}`,
       afx: {
         spark: ['火花', (v, d = SPARKD) => `攻擊時${v}%機率爆出火花，造成${d}點傷害`],
         sparkd: ['火花', v => `火花傷害增加${v}`],
@@ -605,15 +562,14 @@ const STR = {
         cut: ['沉重', v => `普通攻擊額外造成${v}點傷害`],
         might: ['強力', v => `傷害增加${v}%`],
         block: ['守護', v => `被惡魔攻擊時${v}%機率格擋傷害`],
-        heal: ['治癒', v => `受到傷害時${v}%機率轉為治療`],
         speed: ['疾風', v => `移動速度加快${v}%`],
         knock: ['震退', v => `擊退距離額外增加${v}%`],
         stun: ['安眠', v => `彈刀時${v}%機率讓敵人眩暈1秒`],
       },
       alchHi: '廚師你好。',
       recalled: '回到小鎮了。',
-      cantSell: n => `無法售賣${n}。`,
-      cantForge: n => `無法鍛造${n}。`,
+      cantSell: n => `我不收${n}。`,
+      cantForge: n => `我不能用${n}鍛造。`,
       recallTown: '在小鎮無法使用。',
       alchBusy: h => `還要${h}小時。`,
       alchReady: n => `${n}，拿去。`,
@@ -674,14 +630,12 @@ const STR = {
       towerDone: '謝謝。',
       towerReady: '我想你已經做好準備。',
       guardSave: '十字架替我擋住了！',
-      oneEach: '同樣的飾品只能戴一個。',
-      healSave: '耳環把傷害變成了治療！',
+      oneEach: '同一種飾品只能戴一件。',
       got: n => '是' + n + '，我收下了。',
       bagSlots: ['武器', '飾品', '飲品'],
       realBoss: '這是真正的Boss！',
       waveSay: n => `第 ${n} 波出現了。`,
       takeCoffee: '買到了冰咖啡。',
-      shipSay: '多餘的東西可以放進小盒子變賣。',
       sellPaid: n => `一共 ${n} 金幣，收好。`,
       storeFull: '箱子放滿了。',
       storeHi: '這是儲物箱。',
@@ -693,11 +647,9 @@ const STR = {
       chestHi: '儲物箱',
       furnHi: '熔爐',
       forgeHi: '這是熔爐。',
-      coinSay: '金幣可以用來投幣換禮物。',
       noCoin: '現在沒錢。',
       noCatch: '沒抓到。',
-      sellHint: n => n + '拖曳到小盒子即可變賣。',
-      wornSay: n => '成功裝配' + n + '。',
+      wornSay: n => '裝上' + n + '了。',
       story: [
         ['看，流星！', '快許個願吧。'],
         ['老樣子，兩杯拿鐵？', '嗯，和你一樣就好。'],
@@ -721,7 +673,7 @@ const STR = {
         recall: ['回城之石', '可用它瞬間回到小鎮。'],
         coin: ['金幣', '錢。'],
         twin: ['雙刀', '每次攻擊連砍兩刀，彈刀時每刀造成3點傷害。'],
-        doom: ['靜電指環', '攻擊時10%機率放出新星，對周圍敵人造成15點傷害。'],
+        doom: ['靜電指環', '攻擊時10%機率放出新星，對周圍敵人造成20點傷害。'],
         flower: ['鮮花', '毫無用處。'],
         ring: ['火花指環', '攻擊時10%機率爆出火花，造成30點傷害。'],
         icering: ['冰霜指環', '攻擊時10%機率放出霜環，讓碰到的敵人減速1秒。'],
@@ -751,40 +703,12 @@ const STR = {
         iron: ['鐵礦石', '可以用來鍛造武器。'],
         silver: ['銀礦石', '可以用來鍛造武器。'],
         gold: ['金礦石', '可以用來鍛造武器。'],
-        stone: ['青石', '可以用來鍛造武器。'],
-        topaz: ['黃寶石', '珍貴的寶石，可以用來鍛造武器。'],
-        sapph: ['藍寶石', '珍貴的寶石，可以用來鍛造武器。'],
-        ruby: ['紅寶石', '珍貴的寶石，可以用來鍛造武器。'],
-        diam: ['紫水晶', '最珍貴的寶石，可以用來鍛造武器。'],
+        stone: ['青石', '可以用來鍛造武器和飾品。'],
+        topaz: ['黃寶石', '珍貴的寶石，可以用來鍛造武器和飾品。'],
+        sapph: ['藍寶石', '珍貴的寶石，可以用來鍛造武器和飾品。'],
+        ruby: ['紅寶石', '珍貴的寶石，可以用來鍛造武器和飾品。'],
+        diam: ['紫水晶', '最珍貴的寶石，可以用來鍛造武器和飾品。'],
       },
-      welcome: '歡迎來玩一分鐘染。',
-      night: '天黑請閉眼。',
-      pickSailor: '請選擇一個人。',
-      pickPukka: '請選擇一個人。',
-      ok: '好的。',
-      dawnDied: i => '天亮了。昨夜，' + st[i] + '死了。',
-      nightDied: i => '今夜，' + st[i] + '死了。',
-      dawnQuiet: '天亮了。昨夜平安，沒有人死。',
-      sailorSay: (v, t) => (t === v ? '我自己喝了酒。' : '我和' + who(v, t) + '喝了酒。'),
-      hereticSay: '我能反轉結果。',
-      nomPrompt: '點一個人提名。',
-      iNominate: (v, n) => '那我來。我提名' + (n === v ? '我自己' : who(v, n)) + '。',
-      nominated: (a, b) => st[a] + '提名' + (a === b ? '自己' : st[b]) + '。',
-      iVote: '我舉手。',
-      iDont: '我不舉手。',
-      myNom: n => '我提名' + (n === 0 ? '我自己' : st[n]) + '。',
-      myNoNom: '我不提名。',
-      myVote: '我舉手。',
-      myNoVote: '我不舉手。',
-      votePrompt: '點擊被提名人，完成舉手投票。',
-      voteSafe: (y, i) => y + ' 票，夠了。可是' + st[i] + '沒有死。',
-      voteExec: (y, i) => y + ' 票，夠了。' + st[i] + '被處決了。',
-      voteFail: (y, n) => '只有 ' + y + ' 票，需要 ' + n + ' 票。今天沒有人被處決。',
-      noNom: '今天沒有人被提名。',
-      goodWins: '善良陣營獲勝。',
-      goodForced: '第七個白天到了，強制結算：善良陣營獲勝。',
-      evilWins: '邪惡陣營獲勝。',
-      bye: '歡迎下次再玩。',
     };
   })(),
   en: (() => {
@@ -868,22 +792,17 @@ const STR = {
       full: "I'm full. Time for a walk.",
       circleSay: 'A magic circle is glowing in the corner…',
       finer: 'Stronger when forged.',
-      forgeEmpty: 'Drag things into the furnace',
-      forgeBad: 'Those make nothing together.',
       forgeNoCoin: 'Not enough coins.',
-      forgeNoOre: 'Add minerals.',
+      forgeNoOre: 'I need a mineral to forge with.',
       bagFull: 'The backpack is full.',
-      forgeShort: '100 coins, please.',
-      forgeFull: 'Four at most.',
+      forgeShort: 'Forging costs 100 coins.',
       forgeTwo: 'Two things at least.',
       forgeMix: 'Minerals of different colours can’t be forged together.',
-      forgeMat1: 'At least one mineral, please.',
-      forgeOne: 'One piece of gear only.',
+      forgeAcc: (a, b) => `The ${a} can only be forged with ${{ ruby: 'rubies', topaz: 'topaz', sapph: 'sapphires', diam: 'amethyst', stone: 'bluestone' }[b]}.`,
+      forgeMat1: 'I need a mineral to forge with.',
+      forgeOne: 'I can forge only one piece of gear at a time.',
       forgePlain: 'Only plain gear can be forged.',
       forging: 'Forging',
-      forgeFee: n => `${n} coins`,
-      forgeWillG: n => `Forges: golden ${n}`,
-      forgeWillM: (n, k) => `Makes: ${n} ×${k}`,
       afx: {
         spark: ['Sparking', (v, d = SPARKD) => `${v}% chance on hits to burst into sparks for ${d} damage`],
         sparkd: ['Sparking', v => `sparks deal ${v} more damage`],
@@ -896,15 +815,14 @@ const STR = {
         cut: ['Heavy', v => `plain hits deal ${v} extra damage`],
         might: ['Mighty', v => `damage +${v}%`],
         block: ['Guarding', v => `${v}% chance to block a demon’s damage`],
-        heal: ['Healing', v => `${v}% chance to turn damage taken into healing`],
         speed: ['Swift', v => `move ${v}% faster`],
         knock: ['Shoving', v => `knockbacks go ${v}% further`],
         stun: ['Slumbering', v => `${v}% chance on parries to daze the foe for 1 s`],
       },
       alchHi: 'Hello chef.',
       recalled: 'Back in town.',
-      cantSell: n => `${n} can't be sold.`,
-      cantForge: n => `${n} can't be forged.`,
+      cantSell: n => `I don't take the ${n}.`,
+      cantForge: n => `I can't forge with the ${n}.`,
       recallTown: "Can't use it in town.",
       alchBusy: h => `${h} more hour${h > 1 ? 's' : ''}.`,
       alchReady: n => `${n}. Here.`,
@@ -966,13 +884,11 @@ const STR = {
       towerReady: "I think you're ready.",
       guardSave: 'The cross took that one for me!',
       oneEach: 'I can only wear one of each charm.',
-      healSave: 'The earring turned that into healing!',
       got: n => n + '. I will take it.',
       bagSlots: ['Weapon', 'Charm', 'Drink'],
       realBoss: 'This is the real boss!',
       waveSay: n => `Wave ${n} is here.`,
       takeCoffee: 'Got an iced coffee.',
-      shipSay: 'Put anything you can spare in the little box to sell it.',
       sellPaid: n => `That comes to ${n} coin${n > 1 ? 's' : ''}. Here you go.`,
       storeFull: 'The chest is full.',
       storeHi: 'This is the storage chest.',
@@ -984,10 +900,8 @@ const STR = {
       chestHi: 'Storage chest',
       furnHi: 'Furnace',
       forgeHi: 'This is the furnace.',
-      coinSay: 'Coins are for the gift machine.',
       noCoin: 'No money right now.',
       noCatch: 'Missed.',
-      sellHint: n => 'Drag the ' + n + ' onto the little box to sell it.',
       wornSay: n => 'The ' + n + ' is on.',
       story: [
         ['Look, a shooting star!', 'Quick, make a wish.'],
@@ -1012,7 +926,7 @@ const STR = {
         recall: ['Recall Stone', 'Use it to return to town in an instant.'],
         coin: ['Coin', 'Money.'],
         twin: ['Twin Blades', 'Every attack cuts twice; parries deal 3 damage a cut.'],
-        doom: ['Static Ring', 'Hits have a 10% chance to send out a nova that deals 15 damage to foes around.'],
+        doom: ['Static Ring', 'Hits have a 10% chance to send out a nova that deals 20 damage to foes around.'],
         flower: ['Flower', 'Does nothing.'],
         ring: ['Ring of Sparks', 'Hits have a 10% chance to burst into sparks for 30 damage.'],
         icering: ['Ring of Frost', 'Hits have a 10% chance to send out a frost ring that slows each foe it reaches for 1 s.'],
@@ -1042,43 +956,12 @@ const STR = {
         iron: ['Iron Ore', 'Used for forging weapons.'],
         silver: ['Silver Ore', 'Used for forging weapons.'],
         gold: ['Gold Ore', 'Used for forging weapons.'],
-        stone: ['Bluestone', 'Used for forging weapons.'],
-        topaz: ['Topaz', 'A precious stone for forging weapons.'],
-        sapph: ['Sapphire', 'A precious stone for forging weapons.'],
-        ruby: ['Ruby', 'A precious stone for forging weapons.'],
-        diam: ['Amethyst', 'The most precious stone for forging weapons.'],
+        stone: ['Bluestone', 'Used for forging weapons and charms.'],
+        topaz: ['Topaz', 'A precious stone for forging weapons and charms.'],
+        sapph: ['Sapphire', 'A precious stone for forging weapons and charms.'],
+        ruby: ['Ruby', 'A precious stone for forging weapons and charms.'],
+        diam: ['Amethyst', 'The most precious stone for forging weapons and charms.'],
       },
-      welcome: 'Welcome to moment puzzle.',
-      night: 'Night falls. Close your eyes.',
-      pickSailor: 'Please choose a player.',
-      pickPukka: 'Please choose a player.',
-      ok: 'Very well.',
-      dawnDied: i => 'Dawn. Last night, ' + st[i] + ' died.',
-      nightDied: i => 'Tonight, ' + st[i] + ' died.',
-      dawnQuiet: 'Dawn. No one died last night.',
-      sailorSay: (v, t) => (t === v ? 'I had a drink by myself.' : 'I had a drink with ' + who(v, t) + '.'),
-      hereticSay: 'I can reverse the result.',
-      nomPrompt: 'Tap a player to nominate.',
-      iNominate: (v, n) => 'Then I will. I nominate ' + who(v, n) + '.',
-      nominated: (a, b) =>
-        a === 0
-          ? 'You nominate ' + (b === 0 ? 'yourself' : st[b]) + '.'
-          : cap(st[a]) + ' nominates ' + (a === b ? 'themself' : st[b]) + '.',
-      iVote: 'I raise my hand.',
-      iDont: "I don't raise my hand.",
-      myNom: n => 'I nominate ' + (n === 0 ? 'myself' : st[n]) + '.',
-      myNoNom: 'I nominate no one.',
-      myVote: 'I raise my hand.',
-      myNoVote: "I don't raise my hand.",
-      votePrompt: 'Tap the nominee to raise your hand and vote.',
-      voteSafe: (y, i) => y + ' votes. Enough, yet ' + st[i] + (i === 0 ? ' do' : ' does') + ' not die.',
-      voteExec: (y, i) => y + ' votes. Enough. ' + cap(st[i]) + (i === 0 ? ' are' : ' is') + ' executed.',
-      voteFail: (y, n) => 'Only ' + y + (y === 1 ? ' vote; ' : ' votes; ') + n + ' needed. No one is executed today.',
-      noNom: 'No one was nominated today.',
-      goodWins: 'Good wins.',
-      goodForced: 'The seventh day has come. The game is settled: good wins.',
-      evilWins: 'Evil wins.',
-      bye: 'Come and play again.',
     };
   })(),
 };
@@ -10678,6 +10561,7 @@ function groundObjs(sc, objs, pf, K, me) {
     GND.L;
   if (!L.length) return;
   for (const g of L) {
+    if (g.t0 > performance.now()) continue; // still flying down to its place (MELO 2026-12-02)
     const d = () => {
       const q = pf(g.x, g.y),
         r = K * 0.2,
@@ -10742,7 +10626,7 @@ function groundTap(x, y) {
   if (i < 0) return false;
   return groundTake(i);
 }
-function groundTake(i) {
+function groundTake(i, toPlace = false) {
   const L = GND.L,
     g = L[i];
   if (g.id === 'coin') {
@@ -10768,8 +10652,17 @@ function groundTake(i) {
   saveNow();
   const a = g.at.slice(0, 2),
     id = g.id;
-  bagGlow();
   chime(74, 0, 0.08, 0.6);
+  if (toPlace && bag.open) {
+    const k = bagSlabs().indexOf(id) >= 0 ? bagSlabs().indexOf(id) : (bag.spots || []).map(q => q[2]).find(q => idAt(q) === id),
+      b = k != null && k !== -1 && pickSpot(k),
+      c = bag.cell || 26;
+    if (b) {
+      (bag.lands = bag.lands || []).push({ id, place: k, a, b, r0: GND.K * 0.2, r1: c * 0.3, t0: last, d: 300 });
+      return true;
+    }
+  } // changed places with a thing in the panels: it flies up into the place it takes there (MELO 2026-12-02)
+  bagGlow();
   flyers.push({
     id,
     a,
@@ -10789,7 +10682,7 @@ function groundTake(i) {
   });
   return true;
 }
-function groundDrop(d, spot = null) {
+function groundDrop(d, spot = null, delay = 0) {
   // dragged out of the backpack, off the chef or out of the furnace, and let go over nothing: one of it falls at his feet; spot: [x, y] on the floor, where the thing it changes places with lay (quietly: the chef speaks of what he picks up)
   const id = d.id;
   if (!GROUNDS.includes(mode) || GND.sc !== mode || !GND.me || performance.now() - GND.seen > 500) return false;
@@ -10833,7 +10726,7 @@ function groundDrop(d, spot = null) {
     } else bag.selAt = null;
   }
   const p = spot || groundNear(mode, GND.me[0], GND.me[1], Math.random() * 9);
-  groundPut(mode, id, p[0], p[1], 0, gn);
+  groundPut(mode, id, p[0], p[1], delay, gn);
   saveNow();
   if (spot) return true;
   noise(0.08, 0.15, 900, 300);
@@ -10955,7 +10848,6 @@ const AFX = {
     parry: 1,
     cut: 1,
     block: 8,
-    heal: 6,
     speed: 10,
     knock: 30,
     might: 50,
@@ -11041,7 +10933,7 @@ function forgeResult(FS) {
     const acc =
       ITEMS[base] === 'acc' &&
       ACCMAT[baseOf(base)]; /* a charm takes only its own mineral, and that one's charm power (MELO 2026-11-28) */
-    if (acc && !mats.some(m => matTier(m)[0] === acc)) return { mats: [baseOf(base)] }; // none of its mineral: the plain charm back
+    if (acc && mats.some(m => matTier(m)[0] !== acc)) return null; // a charm takes its own mineral only: any other and it is not forged (MELO 2026-12-02)
     for (const m of mats) {
       const [mb, t] = matTier(m);
       if (acc && mb !== acc) continue;
@@ -11097,7 +10989,7 @@ function roleOf(afx, L) {
   return r ? r[L === 'hans' ? 0 : L === 'hant' ? 1 : 2] : null;
 }
 const SPARKD = 30; // a spark's damage
-const NOVAD = 15; // a nova's, half a spark's: it reaches every foe around (MELO 2026-12-02)
+const NOVAD = 20; // a nova's, less than a spark's: it reaches every foe around (MELO 2026-12-02: was 15)
 function statP(k) {
   // a chance over everything worn: each thing's own and its affixes, put together as separate tries
   let miss = 1;
@@ -11111,7 +11003,7 @@ function statP(k) {
   }
   return Math.min(1, 1 - miss); // added up, at most sure
 }
-const MAG = { flame: [6, 12, 24], thunder: [30, 60, 120], freeze: [1.5, 3, 6] }; /* a block: a parry worth six more kitchen-knife hits (burn 12×5, lightning 60) (MELO 2026-12-02) */ /* a gem's strength by the finest one put in, shard, block or large; only the chance adds up, so three large ones are no hotter than one (MELO 2026-12-02) */
+const MAG = { flame: [6, 12, 24], thunder: [30, 60, 120], freeze: [1.5, 3, 6] }; /* sparks and the nova keep their plain damage whatever is forged in: strong early, weaker later (MELO 2026-12-02) */ /* a block: a parry worth six more kitchen-knife hits (burn 12×5, lightning 60) (MELO 2026-12-02) */ /* a gem's strength by the finest one put in, shard, block or large; only the chance adds up, so three large ones are no hotter than one (MELO 2026-12-02) */
 const magOf = (k, v, g) => (g != null && MAG[k] ? MAG[k][g] : k === 'flame' ? burnD(v) : k === 'thunder' ? thunderD(v) : frzD(v));
 function wMag(k) {
   // the strength of a gem's power on the weapon in hand
@@ -11123,7 +11015,7 @@ function wMag(k) {
 const frzD = v => Math.round((30 * v) / 16) / 10; // seconds frozen: a sapphire block (16%) 3, a shard 1.5, a large one 6 (MELO 2026-12-02)
 const burnD = v => Math.max(1, Math.round((12 * v) / 16)); // a burn a second: a ruby block (16%) 12, a shard 6, a large one 24 (MELO 2026-12-02)
 const thunderD = v => Math.max(1, Math.round((60 * v) / 16)); // lightning: a topaz block (16%) 60, a shard 15, a large one 240 (MELO 2026-12-02)
-const CHANCE = ['spark', 'frostring', 'nova', 'flame', 'freeze', 'thunder', 'block', 'heal', 'stun']; // the affixes that are a chance of something
+const CHANCE = ['spark', 'frostring', 'nova', 'flame', 'freeze', 'thunder', 'block', 'stun']; // the affixes that are a chance of something
 function forgeAffixes(A, score, H = {}) {
   const f = forgeAffixes0(A, score, 3);
   for (const e of f.a) if (MAG[e[0]] && H[e[0]] != null) e.push(H[e[0]]); // [power, chance, finest grade]
@@ -11702,10 +11594,7 @@ function metalMask(a, mk) {
   m.bb = bb; // where the metal lies: the colours' bands run across it alone, so none of them falls on the handle
   return m;
 }
-const TIPS = {
-  swift: (u, v) => u > 0.72, // the wing's tips, the right end (MELO 2026-11-30)
-  guard: (u, v) => u + 1 - v > 1.68, // the shield's top right corner (MELO 2026-11-30)
-}; // where a charm takes the minerals' colours, if not all over: u, v across and down its picture, 0 to 1
+const TIPS = {}; /* the earring and the cross take the colour all over now, pale (MELO 2026-12-02; were only a tip) */ // where a charm takes the minerals' colours, if not all over: u, v across and down its picture, 0 to 1
 function tipMask(a, mk, inTip) {
   // the picture, only where inTip says, as metalMask gives the metal
   const m = mk(),
@@ -11769,7 +11658,7 @@ function drawTinted(id, x, y, r, cols, paint, tag = '') {
       cc = t.getContext('2d'),
       mask = TIPS[id]
         ? tipMask(a, mk, TIPS[id])
-        : ITEMS0[id] === 'acc'
+        : ITEMS0[id] === 'acc' && id !== 'guard'
           ? Object.assign(a, { bb: [0, 0, a.width, a.height] })
           : metalMask(
               a,
@@ -11778,7 +11667,9 @@ function drawTinted(id, x, y, r, cols, paint, tag = '') {
     cc.drawImage(a, 0, 0);
     cc.globalCompositeOperation = id === 'swift' || id === 'guard' ? 'multiply' : 'color'; // its colour from the minerals, its light and shade its own; the earring and the shield are white or near it, too light to take a colour that way, so they are dyed (MELO 2026-11-30)
     const g = cc.createLinearGradient(...mask.bb);
-    cols.forEach((col, i) => {
+    const pale = id === 'swift' || id === 'guard'; // the earring light purple, the cross white with a light cyan (MELO 2026-12-02)
+    cols.forEach((col0, i) => {
+      const col = pale ? mix(col0, [255, 255, 255], id === 'guard' ? 0.75 : 0.68) : col0; // the cross: only its white shield, its gold cross kept
       g.addColorStop(i / cols.length, css(col));
       g.addColorStop((i + 1) / cols.length, css(col));
     }); // two or three minerals: a band of each along it, not blended into one
@@ -12809,7 +12700,7 @@ function drawBag(t) {
       held =
         (dg && dg.id === id && dg.from === place) ||
         (bag.pick && bag.pick.id === id && bag.pick.from === place) ||
-        (landing(place) && bag.land.id === id),
+        landing(place, id),
       over = dg && dg.over === place;
     spots.push([cx, cy, place]);
     glassWell(cx, cy, c, c, sel || over);
@@ -13119,9 +13010,14 @@ function bagTap(x, y) {
         const g = GND.L[gi];
         bag.pick = null;
         bag.sel = bag.selAt = null;
-        if (groundDrop({ id: pk.id, from: pk.from, x: -1e4, y: -1e4 }, [g.x, g.y])) {
+        const a = pickSpot(pk.from),
+          ga = g.at.slice(0, 2),
+          c = bag.cell || 26;
+        if (groundDrop({ id: pk.id, from: pk.from, x: -1e4, y: -1e4 }, [g.x, g.y], 0.3)) {
           const j = GND.L.indexOf(g);
-          if (j >= 0) groundTake(j);
+          if (a)
+            flyers.push({ id: pk.id, a: [a[0], a[1]], to: () => ga, t: 0, d: 0.3, delay: 0, r: c * 0.3, arc: 24 });
+          if (j >= 0) groundTake(j, true);
         } else chime(57, 0, 0.08, 0.6);
         return;
       }
@@ -13160,7 +13056,7 @@ function bagTap(x, y) {
                   ? tp[0] + ((save[BOXES[tp[0]].pos] || {})[id] ?? tp.slice(1))
                   : tp,
           b = pickSpot(at); // it flies over from where it hung to the place it ended up in (merged into its own stack, maybe, not the one tapped)
-        if (b) bag.land = { id, place: at, a: [a[0], a[1] - 15], b, r0: c * 0.3 * 1.25, r1: c * 0.3, t0: last, d: 260 };
+        if (b) (bag.lands = bag.lands || []).push({ id, place: at, a: [a[0], a[1] - 15], b, r0: c * 0.3 * 1.25, r1: c * 0.3, t0: last, d: 260 });
       }
     } else if (!to && dropHit(pk, x, y) && groundDrop({ id: pk.id, from: pk.from, x, y })) {
       const left = isStore(pk.from)
@@ -13306,18 +13202,14 @@ const pickSpot = place => {
     (h => h && [h[0] + (h[4] || 26) / 2, h[1] + (h[4] || 26) / 2])((bag.hits || []).find(h => h[3] === place));
   return s && [s[0], s[1]];
 };
-const landing = place => {
-  const L = bag.land;
-  return !!L && L.place === place && last - L.t0 < L.d;
-}; // a place whose new thing is still flying into it: drawn empty till it lands
+const landing = (place, id) => (bag.lands || []).some(L => L.place === place && (id == null || L.id === id) && last - L.t0 < L.d); // a place whose new thing is still flying into it: drawn empty till it lands
 function drawLand() {
-  const L = bag.land;
-  if (!L) return;
+  bag.lands = (bag.lands || []).filter(L => last - L.t0 < L.d);
+  for (const L of bag.lands) drawLand1(L);
+} // both things of a swap fly, each to its new place (MELO 2026-12-02)
+function drawLand1(L) {
   const u = clamp((last - L.t0) / L.d);
-  if (u >= 1) {
-    bag.land = null;
-    return;
-  }
+  if (u < 0) return;
   const e = ease(u),
     x = lerp(L.a[0], L.b[0], e),
     y = lerp(L.a[1], L.b[1], e) - Math.sin(u * Math.PI) * 18,
@@ -13512,7 +13404,37 @@ function wornNow(k, id) {
     else toastSay(txt);
   }
 }
+function idAt(place) {
+  // what is shown in a place of the panels just now
+  if (typeof place === 'number') return bagSlabs()[place] || null;
+  if (typeof place !== 'string') return null;
+  if (/^f\d$/.test(place)) return (save.fslots || []).filter(Boolean)[+place.slice(1)] || null;
+  if (isStore(place)) {
+    const B = BOXES[place[0]],
+      P = save[B.pos] || {},
+      ST = save[B.st] || {};
+    return Object.keys(P).find(k => String(P[k]) === place.slice(1) && ST[k] > 0) || null;
+  }
+  return WEAR.includes(place) && have(save.equip[place]) ? save.equip[place] : null;
+}
 function bagUp() {
+  // a drop onto a place: whatever stood there and is pushed out flies over to where it goes, as the dropped thing does (MELO 2026-12-02)
+  const d = bag.drag;
+  if (!d || !d.moved || d.over == null) return bagUp0();
+  const to = d.over === 'fz' ? 'f' + Math.min(d.fi ?? 3, Math.max(0, (save.fslots || []).filter(Boolean).length - (/^f\d$/.test(d.from) ? 1 : 0))) : d.over,
+    places = [...new Set([...(bag.spots || []).map(q => q[2]), 'f0', 'f1', 'f2', 'f3'])],
+    pre = new Map(places.map(q => [q, idAt(q)])),
+    id2 = pre.get(to),
+    a2 = id2 && id2 !== 'coin' && pickSpot(to);
+  bagUp0();
+  if (!a2 || id2 === d.id) return;
+  const now = q => idAt(q) === id2,
+    at = [d.from, ...places].find(q => q !== to && now(q) && pre.get(q) !== id2) ?? places.find(q => q !== to && now(q)),
+    b = at != null && pickSpot(at),
+    c = bag.cell || 26;
+  if (b) (bag.lands = bag.lands || []).push({ id: id2, place: at, a: [a2[0], a2[1]], b, r0: c * 0.3, r1: c * 0.3, t0: last, d: 260 });
+}
+function bagUp0() {
   // finger up: without a drag it was only a look; with one, the thing goes where it was dropped if it belongs there
   const d = bag.drag;
   bag.drag = null;
@@ -13958,6 +13880,13 @@ class MView extends View {
   }
 } // the same aisle seen in a mirror: left-below to right-above
 let chv = new MView(0, 0, 40);
+function novaSnd() {
+  // the nova (MELO 2026-12-02): the frost ring's sound, swish and three bell notes, a fifth higher
+  noise(0.5, 0.25, 7500, 2700);
+  sfx(2640, 0.5, 0.07, 'sine');
+  sfx(3960, 0.6, 0.05, 'sine', 0.06);
+  sfx(1980, 0.7, 0.05, 'sine', 0.14);
+}
 function sfx(f, dur, vol, type = 'sine', when = 0) {
   if (AC) tone(f, AC.currentTime + when, dur, vol, type);
 }
@@ -14549,17 +14478,6 @@ function churchHurt(src) {
     noise(0.15, 0.3, 1500, 3000);
     return;
   } // the Guardian Cross: three times in ten a boss's blow (and only a boss's) simply does not land
-  if (Math.random() < stat('heal') / 100) {
-    c.hurt = 0.5;
-    c.healFrom = c.hp;
-    c.hp = Math.min(c.bonus ? 7 : 6, c.hp + dmg);
-    c.fx.push({ k: 'shield', x: p.x, y: p.y, t: 0, T: 0.6, icon: 'heal' });
-    churchBanner(S().healSave, 2);
-    chime(76, 0, 0.1);
-    chime(83, 0.1, 0.1);
-    sfx(1320, 0.3, 0.1, 'sine', 0.04);
-    return;
-  } // the Healing Earring (MELO 2026-11-23): two times in ten a blow, any blow, heals instead, under a dome like the cross's
   c.hp = Math.max(0, c.hp - dmg);
   c.hurt = 0.7;
   sfx(150, 0.22, 0.3, 'triangle');
@@ -16074,17 +15992,15 @@ function churchStrike(e, parry) {
     /* the sound of something catching fire (MELO 2026-11-20) */ if (!shut) churchDamage(e, SPARKD); /* sparks fly even off a shield, but it takes no harm (MELO 2026-12-02) */ /* every attack; rubies on the ring make it come oftener, a block about one more kitchen knife a hit, a large one two (MELO 2026-12-02) */
   } /* sparks 8, was 5 (MELO 2026-11-28) */
   if (Math.random() < statP('frostring')) {
-    c.fx.push({ k: 'frostring', x: e.x, y: e.y, t: 0, T: 0.7, R: 2, hit: [] });
+    c.fx.push({ k: 'frostring', x: e.x, y: e.y, t: 0, T: 0.6, R: 1.5, hit: [] }); /* 1.5 cells (MELO 2026-12-02) */
     noise(0.5, 0.25, 5000, 1800);
     sfx(1760, 0.5, 0.07, 'sine');
     sfx(2640, 0.6, 0.05, 'sine', 0.06);
     sfx(1320, 0.7, 0.05, 'sine', 0.14);
   } /* the Ring of Ice (MELO 2026-11-22): one plain hit in ten sends a ring of frost out across the floor, about three people wide, and every foe it passes is slowed for a second */
   if (Math.random() < statP('nova')) {
-    c.fx.push({ k: 'nova', x: e.x, y: e.y, t: 0, T: 0.6, R: 2, hit: [] });
-    noise(0.35, 0.3, 3200, 900);
-    sfx(1400, 0.3, 0.07, 'square');
-    sfx(2100, 0.35, 0.05, 'sawtooth', 0.04);
+    c.fx.push({ k: 'nova', x: e.x, y: e.y, t: 0, T: 0.65, R: 2, hit: [] }); /* 2 cells, a little wider than the frost ring's 1.5 (MELO 2026-12-02) */
+    novaSnd();
   } /* the Static Ring (MELO 2026-12-02): a ring of lightning runs out across the floor, about as wide as the frost ring, and hurts each foe it reaches once (half a spark), freezing none */
   if (parry && Math.random() < statP('thunder')) {
     const live = c.foes.filter(f => f.hp > 0 && !f.inv);
@@ -16687,17 +16603,18 @@ function updateChurch(dt) {
     if (f.k === 'frostring') {
       const r = f.R * eout(clamp((f.t / f.T) * 1.4));
       for (const e of c.foes)
-        if (e.hp > 0 && !e.inv && !(e.spin > 0) && !shielded(e) && !f.hit.includes(e) && Math.hypot(e.x - f.x, e.y - f.y) <= r) {
+        if (e.hp > 0 && !e.inv && !(e.spin > 0) && !f.hit.includes(e) && Math.hypot(e.x - f.x, e.y - f.y) <= r) {
           f.hit.push(e);
-          e.frz = Math.max(e.frz || 0, 1);
+          if (shielded(e)) churchDamage(e, 0); // a shielded foe: its shield shows, and it is not slowed (MELO 2026-12-02)
+          else e.frz = Math.max(e.frz || 0, 1);
         }
     }
     if (f.k === 'nova') {
       const r = f.R * eout(clamp((f.t / f.T) * 1.4));
       for (const e of c.foes)
-        if (e.hp > 0 && !e.inv && !(e.spin > 0) && !shielded(e) && !f.hit.includes(e) && Math.hypot(e.x - f.x, e.y - f.y) <= r) {
+        if (e.hp > 0 && !e.inv && !(e.spin > 0) && !f.hit.includes(e) && Math.hypot(e.x - f.x, e.y - f.y) <= r) {
           f.hit.push(e);
-          churchDamage(e, NOVAD); /* goes out even from a shielded foe; only the shielded are passed over (MELO 2026-12-02) */
+          churchDamage(e, NOVAD); // a shielded foe: its shield shows and it takes no harm (MELO 2026-12-02) /* goes out even from a shielded foe; only the shielded are passed over (MELO 2026-12-02) */
         }
     }
   } /* the frost ring slows each foe as it reaches it; the nova hurts each once */
@@ -17678,9 +17595,9 @@ function drawChurch(t, dt) {
         poly(ring(r), [255, 226, 110], 0.12 * a);
         const zig = (w, col, al) => {
           ctx.beginPath();
-          for (let i = 0; i <= 60; i++) {
-            const g = (i * TAU) / 60,
-              j = r * (1 + (i % 2 ? 1 : -1) * (0.04 + 0.05 * Math.abs(Math.sin(i * 7.3 + f.t * 40)))),
+          for (let i = 0; i <= 108; i++) {
+            const g = (i * TAU) / 108,
+              j = r * (1 + (i % 2 ? 1 : -1) * (0.009 + 0.011 * Math.abs(Math.sin(i * 7.3 + f.t * 40)))),
               pt = P(f.x + Math.cos(g) * j, f.y + Math.sin(g) * j);
             i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
           }
@@ -17691,7 +17608,7 @@ function drawChurch(t, dt) {
         zig(Math.max(4, s * 0.16), [255, 210, 80], 0.35 * a);
         zig(Math.max(2, s * 0.06), [255, 250, 210], 0.95 * a);
       } /* a crackling yellow edge, its zigzag flickering */
-    } /* rings on the floor: the frost ring and the nova, under the chef and the foes (MELO 2026-12-02) */
+    } /* rings on the floor: the frost ring and the nova, under the chef and the foes (MELO 2026-12-02); not cut at the floor's edges, they may spill over (MELO 2026-12-02) */
   for (const f of c.fx)
     if (f.k === 'splash') {
       const q = P(f.x, f.y),
@@ -18745,7 +18662,7 @@ function drawChurch(t, dt) {
     const q = P(p.x, p.y);
     sayBubble(
       q[0],
-      q[1] - K * (c.banner === S().guardSave || c.banner === S().healSave ? 2.5 : 1.55),
+      q[1] - K * (c.banner === S().guardSave ? 2.5 : 1.55),
       c.banner,
       clamp(s * 0.34, 12.5, 15),
       clamp(c.bannerT * 3),
@@ -18917,6 +18834,11 @@ function forgeWhy(FS) {
   if (its.some(id => ITEMS[id] !== 'mat' && save.uq && save.uq[id])) return S().forgePlain; // a forged piece: only plain gear is forged
   if (its.filter(id => ITEMS[id] !== 'mat').length > 1) return S().forgeOne; // one piece of gear at a time
   if (its.length === 1) return ITEMS[its[0]] === 'mat' ? S().forgeTwo : S().forgeMat1; // one thing alone: a mineral wants a second thing, gear a mineral
+  {
+    const g = its.find(id => ITEMS[id] !== 'mat'),
+      m = g && ITEMS[g] === 'acc' && ACCMAT[baseOf(g)];
+    if (m && its.some(id => ITEMS[id] === 'mat' && matTier(id)[0] !== m)) return S().forgeAcc(S().items[baseOf(g)][0], m);
+  } // a charm with a mineral not its own: refused, so nothing is lost in the fire (MELO 2026-12-02)
   if (its.every(id => ITEMS[id] === 'mat') && new Set(its.map(id => matTier(id)[0])).size > 1) return S().forgeMix; // minerals alone: one colour only, no more turning into one at random (MELO 2026-12-02)
   return null;
 }
@@ -20100,14 +20022,6 @@ if (location.hash) {
             [
               S().title,
               orderText({ beef: true, chili: false, cilantro: true }).replace(/\n/g, '/'),
-              S().dawnDied(1),
-              S().sailorSay(1, 0),
-              S().iNominate(2, 2),
-              S().nominated(1, 0),
-              S().voteExec(2, 0),
-              S().voteSafe(2, 1),
-              S().voteFail(1, 2),
-              S().goodWins,
             ].join(' | '),
         );
       }
