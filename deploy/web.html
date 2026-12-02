@@ -77,6 +77,29 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
 <div id="err"></div>
 <script>
 'use strict';
+// the browser's log kept in memory (MELO 2026-12-02): console output, uncaught errors and rejected promises, the last 400 lines, for the dev menu to copy
+window.__log = [];
+(() => {
+  const keep = (lv, args) => {
+    let t;
+    try {
+      t = Array.from(args, a => (a instanceof Error ? a.stack || a.message : typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' ');
+    } catch (e) {
+      t = String(args[0]);
+    }
+    window.__log.push(new Date().toISOString().slice(11, 23) + ' ' + lv + ' ' + t);
+    if (window.__log.length > 400) window.__log.shift();
+  };
+  for (const lv of ['log', 'info', 'warn', 'error', 'debug']) {
+    const f = console[lv];
+    console[lv] = function () {
+      keep(lv, arguments);
+      return f && f.apply(console, arguments);
+    };
+  }
+  addEventListener('error', e => keep('ERROR', [(e.error && e.error.stack) || e.message + ' @' + e.filename + ':' + e.lineno + ':' + e.colno]));
+  addEventListener('unhandledrejection', e => keep('REJECT', [(e.reason && e.reason.stack) || e.reason]));
+})();
 window.onerror = (m, s, l, c) => {
   document.getElementById('err').textContent += m + ' @' + l + ':' + c + '\n';
 };
@@ -284,6 +307,7 @@ const STR = {
       forgeShort: '要 100 金币。',
       forgeFull: '最多四样。',
       forgeTwo: '至少放两样。',
+      forgeMix: '不同颜色的矿石不能一起锻造。',
       forgeMat1: '至少要有矿石。',
       forgeOne: '装备只放一件。',
       forgePlain: '只能拿基础装备锻造。',
@@ -345,6 +369,9 @@ const STR = {
       devWipe: '清除本地数据',
       devWipeSure: '再点一次，清除所有本地数据',
       devRate: '弹出评星',
+      devLog: '复制日志',
+      devLogOk: n => `已复制 ${n} 行日志`,
+      devLogNo: '复制失败',
       rateShown: '已弹出',
       rateRated: '已评过或达上限',
       rateTF: 'TestFlight 不弹',
@@ -560,6 +587,7 @@ const STR = {
       forgeShort: '要 100 金幣。',
       forgeFull: '最多四樣。',
       forgeTwo: '至少放兩樣。',
+      forgeMix: '不同顏色的礦石不能一起鍛造。',
       forgeMat1: '至少要有礦石。',
       forgeOne: '裝備只放一件。',
       forgePlain: '只能拿基礎裝備鍛造。',
@@ -621,6 +649,9 @@ const STR = {
       devWipe: '清除本機資料',
       devWipeSure: '再點一次，清除所有本機資料',
       devRate: '彈出評星',
+      devLog: '複製日誌',
+      devLogOk: n => `已複製 ${n} 行日誌`,
+      devLogNo: '複製失敗',
       rateShown: '已彈出',
       rateRated: '已評過或達上限',
       rateTF: 'TestFlight 不彈',
@@ -849,6 +880,7 @@ const STR = {
       forgeShort: '100 coins, please.',
       forgeFull: 'Four at most.',
       forgeTwo: 'Two things at least.',
+      forgeMix: 'Minerals of different colours can’t be forged together.',
       forgeMat1: 'At least one mineral, please.',
       forgeOne: 'One piece of gear only.',
       forgePlain: 'Only plain gear can be forged.',
@@ -910,6 +942,9 @@ const STR = {
       devWipe: 'Clear local data',
       devWipeSure: 'Tap again to erase all local data',
       devRate: 'Ask for a rating',
+      devLog: 'Copy the log',
+      devLogOk: n => `Copied ${n} log lines`,
+      devLogNo: 'Couldn’t copy',
       rateShown: 'Shown',
       rateRated: 'Rated or limit hit',
       rateTF: 'Not in TestFlight',
@@ -11042,10 +11077,7 @@ function forgeResult(FS) {
       lo = Math.min(...T.map(e => e[1])),
       hi = Math.max(...T.map(e => e[1])),
       g = (b, t) => b + (t ? t : '');
-    if (kinds.size > 1)
-      return {
-        mats: [g(pick(Object.keys(MATFX)), lo)],
-      }; /* minerals alone (MELO 2026-11-28): mixed colours make one of any colour, at the lowest grade put in */
+    if (kinds.size > 1) return null; /* minerals alone of more than one colour can't be forged (MELO 2026-12-02; once one of any colour at the lowest grade) */
     const mb = T[0][0];
     if (hi >= 2) return { mats: [g(mb, 2)] }; // already the finest: it stays one of the finest
     const p = T.reduce((n, [, t]) => n + (t === hi ? 0.25 : 0.025 * Math.pow(0.1, hi - 1 - t)), 0); // one colour: each of the top grade a 25% chance at the next, a grade lower a tenth of that
@@ -16834,6 +16866,7 @@ function devMenu() {
       [L.devTime, clockPage],
       /* one tap: just the experience still wanting for the next level (MELO 2026-11-21) */ [L.devCut, cutPage],
       [L.devRate, e => devRating(e.currentTarget)],
+      [L.devLog, e => devCopyLog(e.currentTarget)],
     ])
       box.appendChild(
         btn(
@@ -17012,18 +17045,26 @@ function devMenu() {
     g.style.overflowY = 'auto';
     g.style.overscrollBehavior = 'contain';
     g.style.touchAction = 'pan-y';
-    g.style.webkitOverflowScrolling = 'touch'; /* scrolls inside: the list is long (MELO 2026-11-27) */ // every item, drawn as in the backpack: one tap and it is yours
+    g.style.webkitOverflowScrolling = 'touch';
+    g.dataset.scroll = '1'; // touches between the cells must reach it too, or the first swipe is eaten (MELO 2026-12-02) /* scrolls inside: the list is long (MELO 2026-11-27) */ // every item, drawn as in the backpack: one tap and it is yours
     for (const id of ['coin'].concat(Object.keys(ITEMS0))) {
       const cell = btn(
         '',
-        'width:52px;height:52px;overflow:hidden;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,' +
-          (have(id) ? '.05' : '.14') +
-          ');padding:0',
-        () => {
-          devGive(id);
-          cell.style.background = 'rgba(255,255,255,' + (have(id) ? '.05' : '.14') + ')';
-        },
+        'width:52px;height:52px;overflow:hidden;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);padding:0;outline:none;-webkit-tap-highlight-color:transparent;transition:transform .12s,background .12s',
+        () => devGive(id),
       );
+      {
+        const down = () => {
+            cell.style.transform = 'scale(.9)';
+            cell.style.background = 'rgba(255,255,255,.24)';
+          },
+          up = () => {
+            cell.style.transform = '';
+            cell.style.background = 'rgba(255,255,255,.1)';
+          };
+        cell.addEventListener('pointerdown', down);
+        for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) cell.addEventListener(ev, up);
+      } /* pressed, it sinks and lights; let go, it comes back up as it was, whether you have the thing or not (MELO 2026-12-02) */
       cell.title /* the page stays open: tap on for more (MELO 2026-11-28) */ = L.items[id] ? L.items[id][0] : id;
       const cvs = document.createElement('canvas'),
         R = 2;
@@ -17046,6 +17087,41 @@ function devMenu() {
     if (e.target === d) close();
   });
   document.body.appendChild(d);
+}
+function devCopyLog(b) {
+  // the log to the clipboard (MELO 2026-12-02): a header, then every line kept since the page opened
+  const L = S(),
+    lines = window.__log || [],
+    text = [
+      'Ramen Oddities log ' + new Date().toISOString(),
+      navigator.userAgent,
+      'mode ' + mode + ' · ' + innerWidth + '×' + innerHeight + ' @' + devicePixelRatio + ' · lang ' + LANG,
+      '',
+    ]
+      .concat(lines.length ? lines : ['(no log lines)'])
+      .join('\n'),
+    done = ok => {
+      b.textContent = ok ? L.devLogOk(lines.length) : L.devLogNo;
+      chime(ok ? 81 : 57, 0, 0.1);
+      setTimeout(() => (b.textContent = L.devLog), 1600);
+    },
+    fallback = () => {
+      const t = document.createElement('textarea');
+      t.value = text;
+      t.setAttribute('readonly', '');
+      t.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(t);
+      t.select();
+      t.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {}
+      t.remove();
+      done(ok);
+    };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), fallback);
+  else fallback();
 }
 function devHour(h) {
   // time runs forward (never back) to h o'clock; day and night switch over at once
@@ -18815,6 +18891,7 @@ function forgeWhy(FS) {
   if (its.some(id => ITEMS[id] !== 'mat' && save.uq && save.uq[id])) return S().forgePlain; // a forged piece: only plain gear is forged
   if (its.filter(id => ITEMS[id] !== 'mat').length > 1) return S().forgeOne; // one piece of gear at a time
   if (its.length === 1) return ITEMS[its[0]] === 'mat' ? S().forgeTwo : S().forgeMat1; // one thing alone: a mineral wants a second thing, gear a mineral
+  if (its.every(id => ITEMS[id] === 'mat') && new Set(its.map(id => matTier(id)[0])).size > 1) return S().forgeMix; // minerals alone: one colour only, no more turning into one at random (MELO 2026-12-02)
   return null;
 }
 function alchTalk() {

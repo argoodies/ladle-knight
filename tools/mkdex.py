@@ -13,24 +13,24 @@ L = {
   'hant': dict(h2='圖鑑', item='物品', c=['鍛造礦物一', '鍛造礦物二', '鍛造礦物三'], none='無', g=['武器', '飾品', '礦石'],
     mats={'ruby': '紅寶石', 'topaz': '黃寶石', 'sapph': '藍寶石', 'diam': '紫水晶', 'stone': '青石'},
     q=['基礎裝備'], acconly='{n}只認自己的礦石：{m}。', flower='鮮花不能鍛造。',
-    mat='礦石是鍛造的材料，本身不能鍛造。', pick='放入礦石，看看會鍛造出什麼。', dice='🎲 是鍛造時擲出的範圍：成品落在其中任意一點。', sure='沒有骰子：結果是確定的。',
+    mat='礦石是鍛造的材料，本身不能鍛造。', pick='放入礦石，看看會鍛造出什麼。',
     dmg='攻擊傷害{v}', spd='攻速{v}', sep='', end='。', role='{r}{n}', sp='',
-    up='🎲{p}%煉成{a}，{q}%得到{b}。', sure100='一定煉成{a}。', top='已經是最大的，煉出來仍是{a}。', mix='🎲五種礦石隨機一種，各20%：{list}。',
-    mixname=['隨機一種礦石碎', '隨機一種礦石塊', '隨機一種大礦石'], lsep='、', mdone='放進去的礦石會合成一塊。', mhint='至少再放一塊礦石：同色有機會升一級，混色隨機變成一種。'),
+    up='🎲{p}%煉成{a}，{q}%得到{b}。', sure100='一定煉成{a}。', top='已經是最大的，煉出來仍是{a}。', mix='不同顏色的礦石不能一起鍛造。',
+    mixname=['隨機一種礦石碎', '隨機一種礦石塊', '隨機一種大礦石'], lsep='、', mdone='放進去的礦石會合成一塊。', mhint='至少再放一塊同色的礦石，有機會升一級。'),
   'hans': dict(h2='图鉴', item='物品', c=['锻造矿物一', '锻造矿物二', '锻造矿物三'], none='无', g=['武器', '饰品', '矿石'],
     mats={'ruby': '红宝石', 'topaz': '黄宝石', 'sapph': '蓝宝石', 'diam': '紫水晶', 'stone': '青石'},
     q=['基础装备'], acconly='{n}只认自己的矿石：{m}。', flower='鲜花不能锻造。',
-    mat='矿石是锻造的材料，本身不能锻造。', pick='放入矿石，看看会锻造出什么。', dice='🎲 是锻造时掷出的范围：成品落在其中任意一点。', sure='没有骰子：结果是确定的。',
+    mat='矿石是锻造的材料，本身不能锻造。', pick='放入矿石，看看会锻造出什么。',
     dmg='攻击伤害{v}', spd='攻速{v}', sep='', end='。', role='{r}{n}', sp='',
-    up='🎲{p}%炼成{a}，{q}%得到{b}。', sure100='一定炼成{a}。', top='已经是最大的，炼出来仍是{a}。', mix='🎲五种矿石随机一种，各20%：{list}。',
-    mixname=['随机一种矿石碎', '随机一种矿石块', '随机一种大矿石'], lsep='、', mdone='放进去的矿石会合成一块。', mhint='至少再放一块矿石：同色有机会升一级，混色随机变成一种。'),
+    up='🎲{p}%炼成{a}，{q}%得到{b}。', sure100='一定炼成{a}。', top='已经是最大的，炼出来仍是{a}。', mix='不同颜色的矿石不能一起锻造。',
+    mixname=['随机一种矿石碎', '随机一种矿石块', '随机一种大矿石'], lsep='、', mdone='放进去的矿石会合成一块。', mhint='至少再放一块同色的矿石，有机会升一级。'),
   'en': dict(h2='Item guide', item='Item', c=['Forge mineral 1', 'Forge mineral 2', 'Forge mineral 3'], none='None', g=['Weapons', 'Charms', 'Minerals'],
     mats={'ruby': 'Ruby', 'topaz': 'Topaz', 'sapph': 'Sapphire', 'diam': 'Amethyst', 'stone': 'Bluestone'},
     q=['Plain gear'], acconly='The {n} takes only its own mineral: {m}.', flower='A flower can’t be forged.',
-    mat='Minerals are what you forge with; they can’t be forged themselves.', pick='Put minerals in to see what comes out.', dice='🎲 marks a roll: the forged piece lands anywhere in that range.', sure='No dice: this comes out the same every time.',
+    mat='Minerals are what you forge with; they can’t be forged themselves.', pick='Put minerals in to see what comes out.',
     dmg='attack damage {v}', spd='attack speed {v}', sep=' ', end='.', role="{r}'s {n}", sp=' ',
-    up='🎲{p}% to make {a}, {q}% {b}.', sure100='Always makes {a}.', top='Already the largest: it comes out {a} again.', mix='🎲 One of the five at random, 20% each: {list}.',
-    mixname=['A random shard', 'A random block', 'A random large stone'], lsep=', ', mdone='All the minerals put in become one.', mhint='Put at least one more mineral in: one colour may go up a grade, mixed colours turn into one at random.'),
+    up='🎲{p}% to make {a}, {q}% {b}.', sure100='Always makes {a}.', top='Already the largest: it comes out {a} again.', mix='Minerals of different colours can’t be forged together.',
+    mixname=['A random shard', 'A random block', 'A random large stone'], lsep=', ', mdone='All the minerals put in become one.', mhint='Put at least one more of the same colour in: it may go up a grade.'),
 }
 MATS = ['ruby', 'topaz', 'sapph', 'diam', 'stone']
 # the words of the minerals' powers, coloured in a description as in the game (MELO 2026-11-30): names no longer coloured
@@ -48,7 +48,7 @@ def widget(l):
   opts = ''.join(f'<optgroup label="{esc(T["g"][k])}">' + ''.join(f'<option value="{i}">{esc(it[i][0])}</option>' for i in g) + '</optgroup>' for k, g in enumerate(groups))
   sels = f'<label><span>{esc(T["item"])}</span><select class="dx-i">{opts}</select></label>' + ''.join(f'<label><span>{esc(c)}</span><select class="dx-c" data-k="{k}"></select></label>' for k, c in enumerate(T['c']))
   return (f'<!--dex--><div class="dex" data-l="{l}"><div class="dx-sel">{sels}</div>'
-          f'<div class="dx-out"><canvas width="192" height="192"></canvas><div class="dx-txt"><div class="dx-name"></div><div class="dx-q"></div><div class="dx-desc"></div><div class="dx-hint"></div></div></div></div><!--/dex-->\n')
+          f'<div class="dx-out"><canvas width="192" height="192"></canvas><div class="dx-txt"><div class="dx-name"></div><div class="dx-desc"></div></div></div></div><!--/dex-->\n')
 
 for l in L:
   i = s.find(f'<div class="{l}">'); assert i >= 0
@@ -68,7 +68,7 @@ CSS = '''<style id="dexcss">
 .dx-out{display:flex;gap:14px;align-items:center;margin-top:14px}
 .dx-out canvas{width:96px;height:96px;flex:none;background:radial-gradient(circle,rgba(255,255,255,.1),transparent 70%);border-radius:18px;transition:transform .25s}
 .dx-out canvas.pop{transform:scale(1.12)}
-.dx-name{font-size:18px;font-weight:400}
+.dx-name{font-size:18px;font-weight:400;margin-bottom:6px}
 .dx-q{font-size:12px;opacity:.8;margin:2px 0 6px}
 .dx-desc{font-size:14px;opacity:.9}
 .dx-hint{font-size:13px;color:#ffe6aa;opacity:.85;margin-top:6px;min-height:1em}
@@ -113,7 +113,7 @@ function alch(id,ms,l){var T=D.L[l],it=D.items[l],all=[id].concat(ms),G=all.map(
   if(!ms.length)return null;
   function nm(b,t){return it[b+(t?t:'')][0]}
   var lo=Math.min.apply(null,G.map(function(g){return g[1]})),hi=Math.max.apply(null,G.map(function(g){return g[1]}));
-  if(Object.keys(kinds).length>1)return {name:T.mixname[lo],desc:T.mix.replace('{list}',D.mats.map(function(m){return nm(m,lo)}).join(T.lsep)),icon:id,mins:[]};
+  if(Object.keys(kinds).length>1)return {name:it[id][0],desc:T.mix,icon:id,mins:[]};
   var mb=G[0][0];
   if(hi>=2)return {name:nm(mb,2),desc:T.top.replace('{a}',nm(mb,2)),icon:mb+'2',mins:[]};
   var p=G.reduce(function(n,g){return n+(g[1]===hi?.25:.025*Math.pow(.1,hi-1-g[1]))},0);
@@ -121,7 +121,7 @@ function alch(id,ms,l){var T=D.L[l],it=D.items[l],all=[id].concat(ms),G=all.map(
   if(p>=1)return {name:a,desc:T.sure100.replace('{a}',a),icon:mb+(hi+1),mins:[]};
   return {name:a,desc:T.up.replace('{p}',pct(p)).replace('{q}',pct(1-p)).replace('{a}',a).replace('{b}',b),icon:mb+(hi+1),mins:[]}}
 function setup(box){var l=box.getAttribute('data-l'),T=D.L[l],it=D.items[l],si=box.querySelector('.dx-i'),cs=[].slice.call(box.querySelectorAll('.dx-c')),cv=box.querySelector('canvas'),
-  nm=box.querySelector('.dx-name'),q=box.querySelector('.dx-q'),ds=box.querySelector('.dx-desc'),hn=box.querySelector('.dx-hint');
+  nm=box.querySelector('.dx-name'),q={},ds=box.querySelector('.dx-desc'),hn={}; /* under the name only what it does (MELO 2026-12-02) */
   function fill(sel,mbs,val,on){sel.innerHTML='';var o=document.createElement('option');o.value='';o.textContent=on?T.none:'—';sel.appendChild(o);
     mbs.forEach(function(mb){var g=document.createElement('optgroup');g.label=T.mats[mb];['',1,2].forEach(function(t){var e=document.createElement('option');e.value=mb+t;e.textContent=it[mb+t][0];g.appendChild(e)});sel.appendChild(g)});
     sel.value=val&&mbs.indexOf(grade(val)[0])>=0?val:'';sel.disabled=!on;sel.parentNode.classList.toggle('off',!on)}
@@ -132,7 +132,7 @@ function setup(box){var l=box.getAttribute('data-l'),T=D.L[l],it=D.items[l],si=b
     var ms=cs.map(function(c){return c.value}).filter(Boolean);
     if(mbs.length)r=k==='mat'?alch(id,ms,l):forge(id,ms,l);
     if(r&&k==='mat'){nm.textContent=r.name;words(ds,r.desc,l);q.textContent='';hint=T.mdone}
-    else if(r){nm.textContent=r.name;words(ds,r.desc,l);q.textContent='';hint=r.dice?T.dice:T.sure}
+    else if(r){nm.textContent=r.name;words(ds,r.desc,l);q.textContent='';hint=''}
     else{nm.textContent=it[id][0];words(ds,it[id][1],l);q.textContent=k==='mat'?'':T.q[0];hint=k==='mat'?T.mhint:!mbs.length?T.flower:k==='acc'?T.acconly.replace('{n}',it[id][0]).replace('{m}',T.mats[D.acc[id]]):T.pick}
     hn.textContent=hint;paint(cv,r&&r.icon||id,(r?r.mins:[]).map(function(m){return D.tint[m]}));cv.classList.add('pop');setTimeout(function(){cv.classList.remove('pop')},180)}
   si.addEventListener('change',function(){update('item')});cs.forEach(function(c){c.addEventListener('change',function(){update('c')})});si.value='sword';update('item')}
