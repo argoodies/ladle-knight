@@ -127,7 +127,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const sp2 = await sp(), in2 = await box(); await shut(); await tick(.5); const c2 = await js(() => save.coins); await tap(k[0], k[1]); await tick(2.5);
     const say3 = await js(() => bar.keepSay), c3 = await js(() => save.coins), left3 = await box(), recall = await js(() => cardN('recall'));
     note(`recall, coins, coffee in: said "${said0}", sparkle ${sp0}, box ${in0}; tapped: "${say1}", coins ${c1}, box ${left1}; recall and coins taken out: sparkle ${sp2}, box ${in2}; tapped: "${say3}", coins ${c2} -> ${c3}, box ${left3}`);
-    return !said0 && sp0 && /^无法售卖回城之石、金币/.test(say1) && c1 === 0 && left1 === in0 && sp2 && in2 === '{"coffee":1}' && /一共 1 金币/.test(say3) && c3 === c2 + 1 && left3 === '{}' && recall === 1 && c2 === 40; });
+    return !said0 && sp0 && /^我不收回城之石、金币/.test(say1) && c1 === 0 && left1 === in0 && sp2 && in2 === '{"coffee":1}' && /一共 1 金币/.test(say3) && c3 === c2 + 1 && left3 === '{}' && recall === 1 && c2 === 40; });
   await step('acc_forge_any', async note => {      // the furnace takes anything (MELO 2026-12-01): nothing said as things go in; the sparkle over her whenever anything is in it (forgeable or not); tapped, she says why it cannot be forged
     const ok = await goIn(() => enterAlch(), 'alch'); if (!ok) { note('not in the alchemist'); return false; }
     const uq = await js(() => {      /* a backpack of just these (with room to take things back out), put back as it was afterwards */
@@ -139,8 +139,8 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const sparkle = () => js(() => !save.forge && (save.fslots || []).some(Boolean));
     const take = async ids => { await js(() => furnaceOpen()); await tick(.8); for (const id of ids) { const c = await outOf(id, 'f'); if (!c) return false; await tap(c[0], c[1]); await tick(.3); const q = (await js(id => { const h = bag.hits.find(h => h[2] === id && typeof h[3] === 'number'); return h && [h[0] + (h[4] || bag.cell) / 2, h[1] + (h[4] || bag.cell) / 2]; }, id)) || (await freeSpot()); if (!q) return false;      /* onto its own stack, else an empty place */ await tap(q[0], q[1]); await tick(.6); } return true; };
     const CASES = [      // [what goes in, what she says to it; '' : it can be forged]
-      [['coin', 'ruby'], '无法锻造金币。'], [['recall', 'ruby'], '无法锻造回城之石。'], [['coffee', 'ruby'], '无法锻造咖啡。'], [['flower', 'ruby'], '无法锻造鲜花。'],
-      [['facet', 'knife', 'ruby'], '装备只放一件。'], [[uq, 'ruby'], '只能拿基础装备锻造。'], [['ruby'], '至少放两样。'], [['facet'], '至少要有矿石。'],
+      [['coin', 'ruby'], '我不能用金币锻造。'], [['recall', 'ruby'], '我不能用回城之石锻造。'], [['coffee', 'ruby'], '我不能用咖啡锻造。'], [['flower', 'ruby'], '我不能用鲜花锻造。'],
+      [['facet', 'knife', 'ruby'], '一次只能锻造一件装备。'], [[uq, 'ruby'], '只能拿基础装备锻造。'], [['ruby'], '至少放两样。'], [['facet'], '还要放矿石才能锻造。'],
       [['facet', 'ruby'], ''], [['ruby', 'ruby'], ''],
     ];
     const out = []; let good = true; const coins0 = await js(() => save.coins);
