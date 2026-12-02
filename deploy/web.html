@@ -162,17 +162,17 @@ function poly(pts, c, a = 1) {
     ctx.stroke();
   }
 }
-function star4(cx, cy, R, a = 1) {
+function star4(cx, cy, R, a = 1, c1 = [255, 230, 140], c2 = [255, 250, 220]) {
   // the four-pointed star (MELO 2026-11-28): the Slumber Necklace's, and the stars that wheel round a dazed foe
   const st = Array.from({ length: 8 }, (_, i) => {
     const g = -Math.PI / 2 + (i * Math.PI) / 4,
       rr = R * (i % 2 ? 0.29 : 1);
     return [cx + Math.cos(g) * rr, cy + Math.sin(g) * rr];
   });
-  poly(st, [255, 230, 140], a);
+  poly(st, c1, a);
   poly(
     st.map(([u, v]) => [cx + (u - cx) * 0.55, cy + (v - cy) * 0.55]),
-    [255, 250, 220],
+    c2,
     a,
   );
 }
@@ -319,9 +319,10 @@ const STR = {
         spark: ['火花', (v, d = SPARKD) => `攻击时${v}%概率爆出火花，造成${d}点伤害`],
         sparkd: ['火花', v => `火花伤害增加${v}`],
         frostring: ['霜环', v => `攻击时${v}%概率放出霜环`],
-        flame: ['烈焰', (v, g) => `弹刀时${v}%概率点燃敌人，每秒造成${magOf('flame', v, g)}点伤害，持续5秒`],
+        nova: ['新星', (v, d = NOVAD) => `攻击时${v}%概率放出新星，对周围敌人造成${d}点伤害`],
+        flame: ['火焰', (v, g) => `弹刀时${v}%概率点燃敌人，每秒造成${magOf('flame', v, g)}点伤害，持续5秒`],
         freeze: ['寒冰', (v, g) => `弹刀时${v}%概率冰冻敌人，减速${magOf('freeze', v, g)}秒`],
-        thunder: ['雷霆', (v, g) => `弹刀时${v}%概率雷劈一个敌人，造成${magOf('thunder', v, g)}点伤害`],
+        thunder: ['闪电', (v, g) => `弹刀时${v}%概率雷劈一个敌人，造成${magOf('thunder', v, g)}点伤害`],
         parry: ['锋利', v => `弹刀额外造成${v}点伤害`],
         cut: ['沉重', v => `普通攻击额外造成${v}点伤害`],
         might: ['强力', v => `伤害增加${v}%`],
@@ -331,7 +332,7 @@ const STR = {
         speed: ['疾风', v => `移动速度加快${v}%`],
         sleep: ['安眠', v => `弹刀时${v}%概率让恶魔昏睡`],
         knock: ['震退', v => `击退距离额外增加${v}%`],
-        stun: ['眩晕', v => `弹刀时${v}%概率让敌人眩晕`],
+        stun: ['安眠', v => `弹刀时${v}%概率让敌人眩晕`],
       },
       alchHi: '厨师你好。',
       recalled: '回到小镇了。',
@@ -444,7 +445,7 @@ const STR = {
         recall: ['回城之石', '可用它瞬间回到小镇。'],
         coin: ['金币', '钱。'],
         twin: ['双刀', '每次攻击连砍两刀，弹刀时每刀造成3点伤害。'],
-        doom: ['安眠项链', '弹刀时10%概率让敌人眩晕。'],
+        doom: ['新星项链', '攻击时10%概率放出新星，对周围敌人造成15点伤害。'],
         flower: ['鲜花', '毫无用处。'],
         ring: ['火花指环', '攻击时10%概率爆出火花，造成30点伤害。'],
         icering: ['冰霜指环', '攻击时10%概率放出霜环。'],
@@ -599,9 +600,10 @@ const STR = {
         spark: ['火花', (v, d = SPARKD) => `攻擊時${v}%機率爆出火花，造成${d}點傷害`],
         sparkd: ['火花', v => `火花傷害增加${v}`],
         frostring: ['霜環', v => `攻擊時${v}%機率放出霜環`],
-        flame: ['烈焰', (v, g) => `彈刀時${v}%機率點燃敵人，每秒造成${magOf('flame', v, g)}點傷害，持續5秒`],
+        nova: ['新星', (v, d = NOVAD) => `攻擊時${v}%機率放出新星，對周圍敵人造成${d}點傷害`],
+        flame: ['火焰', (v, g) => `彈刀時${v}%機率點燃敵人，每秒造成${magOf('flame', v, g)}點傷害，持續5秒`],
         freeze: ['寒冰', (v, g) => `彈刀時${v}%機率冰凍敵人，減速${magOf('freeze', v, g)}秒`],
-        thunder: ['雷霆', (v, g) => `彈刀時${v}%機率雷劈一個敵人，造成${magOf('thunder', v, g)}點傷害`],
+        thunder: ['閃電', (v, g) => `彈刀時${v}%機率雷劈一個敵人，造成${magOf('thunder', v, g)}點傷害`],
         parry: ['鋒利', v => `彈刀額外造成${v}點傷害`],
         cut: ['沉重', v => `普通攻擊額外造成${v}點傷害`],
         might: ['強力', v => `傷害增加${v}%`],
@@ -611,7 +613,7 @@ const STR = {
         speed: ['疾風', v => `移動速度加快${v}%`],
         sleep: ['安眠', v => `彈刀時${v}%機率讓惡魔昏睡`],
         knock: ['震退', v => `擊退距離額外增加${v}%`],
-        stun: ['眩暈', v => `彈刀時${v}%機率讓敵人眩暈`],
+        stun: ['安眠', v => `彈刀時${v}%機率讓敵人眩暈`],
       },
       alchHi: '廚師你好。',
       recalled: '回到小鎮了。',
@@ -724,7 +726,7 @@ const STR = {
         recall: ['回城之石', '可用它瞬間回到小鎮。'],
         coin: ['金幣', '錢。'],
         twin: ['雙刀', '每次攻擊連砍兩刀，彈刀時每刀造成3點傷害。'],
-        doom: ['安眠項鍊', '彈刀時10%機率讓敵人眩暈。'],
+        doom: ['新星項鍊', '攻擊時10%機率放出新星，對周圍敵人造成15點傷害。'],
         flower: ['鮮花', '毫無用處。'],
         ring: ['火花指環', '攻擊時10%機率爆出火花，造成30點傷害。'],
         icering: ['冰霜指環', '攻擊時10%機率放出霜環。'],
@@ -892,9 +894,10 @@ const STR = {
         spark: ['Sparking', (v, d = SPARKD) => `${v}% chance on hits to burst into sparks for ${d} damage`],
         sparkd: ['Sparking', v => `sparks deal ${v} more damage`],
         frostring: ['Frosty', v => `${v}% chance on hits to send out a frost ring`],
+        nova: ['Novaed', (v, d = NOVAD) => `${v}% chance on hits to send out a nova that deals ${d} damage to foes around`],
         flame: ['Blazing', (v, g) => `${v}% chance on parries to set the foe alight for ${magOf('flame', v, g)} damage a second over 5 seconds`],
         freeze: ['Icy', (v, g) => `${v}% chance on parries to freeze the foe, slowed for ${magOf('freeze', v, g)} s`],
-        thunder: ['Thundering', (v, g) => `${v}% chance on parries to strike a random foe with lightning for ${magOf('thunder', v, g)} damage`],
+        thunder: ['Lightning', (v, g) => `${v}% chance on parries to strike a random foe with lightning for ${magOf('thunder', v, g)} damage`],
         parry: ['Keen', v => `parries deal ${v} extra damage`],
         cut: ['Heavy', v => `plain hits deal ${v} extra damage`],
         might: ['Mighty', v => `damage +${v}%`],
@@ -904,7 +907,7 @@ const STR = {
         speed: ['Swift', v => `move ${v}% faster`],
         sleep: ['Slumbering', v => `${v}% chance on parries to put a demon to sleep`],
         knock: ['Shoving', v => `knockbacks go ${v}% further`],
-        stun: ['Dazing', v => `${v}% chance on parries to daze the foe`],
+        stun: ['Slumbering', v => `${v}% chance on parries to daze the foe`],
       },
       alchHi: 'Hello chef.',
       recalled: 'Back in town.',
@@ -1017,7 +1020,7 @@ const STR = {
         recall: ['Recall Stone', 'Use it to return to town in an instant.'],
         coin: ['Coin', 'Money.'],
         twin: ['Twin Blades', 'Every attack cuts twice; parries deal 3 damage a cut.'],
-        doom: ['Slumber Necklace', 'Parries have a 10% chance to daze the foe.'],
+        doom: ['Nova Necklace', 'Hits have a 10% chance to send out a nova that deals 15 damage to foes around.'],
         flower: ['Flower', 'Does nothing.'],
         ring: ['Ring of Sparks', 'Hits have a 10% chance to burst into sparks for 30 damage.'],
         icering: ['Ring of Frost', 'Hits have a 10% chance to send out a frost ring.'],
@@ -1178,24 +1181,24 @@ const WORDC = {
   /* amethyst (once diamond) purple, everything of speed purple; iron dark grey (MELO 2026-11-30); 伤害 and 攻速 are not coloured words, their numbers coloured only when a mineral is in them (mark) */ WORDS =
     {
       hans: {
-        ruby: '火花 烈焰 点燃',
-        topaz: '雷霆 雷劈 眩晕',
+        ruby: '火花 火焰 点燃',
+        topaz: '闪电 雷劈 新星',
         sapph: '霜环 寒冰 冰冻',
-        diam: '迅捷 疾风 移动速度 速度',
+        diam: '迅捷 疾风 眩晕 移动速度 速度',
         stone: '强力 守护 格挡',
       },
       hant: {
-        ruby: '火花 烈焰 點燃',
-        topaz: '雷霆 雷劈 眩暈',
+        ruby: '火花 火焰 點燃',
+        topaz: '閃電 雷劈 新星',
         sapph: '霜環 寒冰 冰凍',
-        diam: '迅捷 疾風 移動速度 速度',
+        diam: '迅捷 疾風 眩暈 移動速度 速度',
         stone: '強力 守護 格擋',
       },
       en: {
         ruby: 'Sparking|sparks|Blazing|alight',
-        topaz: 'Thundering|lightning|Dazing|daze',
+        topaz: 'Lightning|lightning|Novaed|nova',
         sapph: 'Frosty|frost ring|Icy|freeze',
-        diam: 'Swift-striking|Swift|faster|(?<![Aa]ttack )[Ss]peed',
+        diam: 'Dazing|daze|Swift-striking|Swift|faster|(?<![Aa]ttack )[Ss]peed',
         stone: 'Mighty|Guarding|block',
       },
     },
@@ -10954,6 +10957,7 @@ const ITEMS = new Proxy(ITEMS0, {
 const AFX = {
     spark: 8,
     frostring: 8,
+    nova: 8,
     flame: 15,
     freeze: 15,
     thunder: 15,
@@ -10973,27 +10977,28 @@ const AFX = {
     ruby: 'flame',
     topaz: 'thunder',
     sapph: 'freeze',
-    diam: 'haste',
+    diam: 'stun',
     stone: 'might',
-  } /* five kinds only (MELO 2026-11-28): 红宝石 蓝宝石 黄宝石 钻石 铁矿; iron multiplies all damage, diamond for attack speed */,
-  AMATFX = { ruby: 'spark', topaz: 'stun', sapph: 'frostring', diam: 'speed', stone: 'block' } /* ruby on the Ring of Sparks: the sparks hit harder, not more often (MELO 2026-12-02) */,
+  } /* amethyst on a weapon: a parry may daze the foe, no more attack speed (MELO 2026-12-02) */ /* five kinds only (MELO 2026-11-28): 红宝石 蓝宝石 黄宝石 钻石 铁矿; iron multiplies all damage, diamond for attack speed */,
+  AMATFX = { ruby: 'spark', topaz: 'nova', sapph: 'frostring', diam: 'speed', stone: 'block' } /* ruby on the Ring of Sparks: the sparks hit harder, not more often (MELO 2026-12-02) */,
   TIERV = {
-    flame: [1, 2, 4],
-    thunder: [1, 2, 4],
-    freeze: [1, 2, 4],
-    spark: [1, 2, 4],
-    frostring: [1, 2, 4],
-    stun: [1, 2, 4],
-    block: [1, 2, 4],
-    haste: [100 / 12, 100 / 6, 100 / 3], /* amethyst: three large ones at best +100%, twice as quick (MELO 2026-12-02) */
-    might: [67, 133, 267], /* iron: a block about +100% on average, a large one +200%, three large at best +800% (MELO 2026-12-02) */
-    speed: [15, 30, 60],
+    flame: [20, 40, 80],
+    thunder: [20, 40, 80],
+    freeze: [20, 40, 80],
+    spark: [20, 40, 80],
+    frostring: [20, 40, 80],
+    stun: [14, 28, 56],
+    nova: [20, 40, 80],
+    block: [12, 24, 48],
+    haste: [20, 40, 80],
+    might: [50, 100, 200],
+    speed: [36, 72, 144],
   } /* what one shard, block or large one adds when forged (MELO 2026-12-02): the block is the measure, a shard half of it, a large one twice; added up, the sum is the ceiling and the piece lands below it */,
   ACCMAT = { ring: 'ruby', doom: 'topaz', icering: 'sapph', swift: 'diam', guard: 'stone' },
   TIERK = [1, 1.6, 2.4], // what each ore or gem lends a forged piece; a flawless one more, a perfect one more again
   BASEFX = {
     guard: { block: 20 },
-    doom: { stun: 10 },
+    doom: { nova: 10 },
     ring: { spark: 10 },
     icering: { frostring: 10 },
     swift: { speed: 20 } /* the plain charms (MELO 2026-12-02): a cross 20%, sparks and frost rings five hits in fifty, the necklace's daze held back as it breaks a foe's attack, the earring +20% */,
@@ -11048,6 +11053,7 @@ function forgeResult(FS) {
       A = {},
       G = {},
       H = {},
+      VS = {},
       add = (k, v) => {
         A[k] = (A[k] || 0) + v;
       };
@@ -11060,10 +11066,14 @@ function forgeResult(FS) {
       const [mb, t] = matTier(m);
       if (acc && mb !== acc) continue;
       const k = acc ? AMATFX[mb] : MATFX[mb];
-      add(k, TIERV[k][t]);
+      (VS[k] = VS[k] || []).push(TIERV[k][t]);
       G[k] = Math.min(G[k] ?? 9, t);
       H[k] = Math.max(H[k] ?? -1, t); // the finest of each colour: how hot, how loud, how long (MELO 2026-12-02)
-    } /* G: the lowest grade of each colour put in */ /* iron on a weapon: a shard doubles the damage, a block triples it, a large one five times (MELO 2026-11-28) */
+    }
+    for (const k in VS) {
+      const v = VS[k].sort((a, b) => b - a);
+      add(k, v[0] + v.slice(1).reduce((n, x) => n + x / 8, 0));
+    } /* not a straight sum (MELO 2026-12-02): the finest mineral of a colour counts in full, every other only an eighth of its own (a shard 20, three 25; a block 40, three 50; a large one 80, three 100) */ /* G: the lowest grade of each colour put in */ /* iron on a weapon: a shard doubles the damage, a block triples it, a large one five times (MELO 2026-11-28) */
     const score = mats.reduce((n, m) => {
       const [mb, t] = matTier(m);
       return n + (t + 1) * (ORES.includes(mb) ? 1 : 1.5);
@@ -11107,6 +11117,7 @@ function roleOf(afx, L) {
   return r ? r[L === 'hans' ? 0 : L === 'hant' ? 1 : 2] : null;
 }
 const SPARKD = 30; // a spark's damage
+const NOVAD = 15; // a nova's, half a spark's: it reaches every foe around (MELO 2026-12-02)
 const PROCQ = { flame: 0.25, thunder: 0.25, freeze: 0.25, spark: 0.25, frostring: 0.25, block: 0.11, stun: 0.12 }; /* each shard (1), block (2) or large one (4) is that many tries more, each cutting the chance of missing by q (MELO 2026-12-02): never past 100, and gently up to it. A parry's gem: a shard 1-2 in 10, three large ones nearly always; sparks and frost rings five in fifty plain, nearly every hit with three large; the cross 20% to about 80%; the necklace held back */
 const procP = (k, u) => Math.round(100 * (1 - Math.pow(1 - PROCQ[k], u)));
 const orP = (a, b) => Math.round(100 * (1 - (1 - a / 100) * (1 - b / 100))); // two chances together
@@ -11117,11 +11128,11 @@ function statP(k) {
     const id = save.equip[sl];
     if (!id || !have(id) || ITEMS[id] !== slotKind(sl) || (ACCS.includes(sl) && ACCS.slice(0, ACCS.indexOf(sl)).some(k2 => save.equip[k2] && baseOf(save.equip[k2]) === baseOf(id)))) continue;
     const f = BASEFX[baseOf(id)];
-    if (f && f[k]) miss *= 1 - f[k] / 100;
+    if (f && f[k]) miss -= f[k] / 100;
     const u = save.uq && save.uq[id];
-    if (u) for (const [a, v] of u.a) if (a === k) miss *= 1 - v / 100;
+    if (u) for (const [a, v] of u.a) if (a === k) miss -= v / 100;
   }
-  return 1 - miss;
+  return Math.min(1, 1 - miss); // added up, at most sure
 }
 const MAG = { flame: [6, 12, 24], thunder: [30, 60, 120], freeze: [1.5, 3, 6] }; /* a block: a parry worth six more kitchen-knife hits (burn 12×5, lightning 60) (MELO 2026-12-02) */ /* a gem's strength by the finest one put in, shard, block or large; only the chance adds up, so three large ones are no hotter than one (MELO 2026-12-02) */
 const magOf = (k, v, g) => (g != null && MAG[k] ? MAG[k][g] : k === 'flame' ? burnD(v) : k === 'thunder' ? thunderD(v) : frzD(v));
@@ -11135,7 +11146,7 @@ function wMag(k) {
 const frzD = v => Math.round((30 * v) / 16) / 10; // seconds frozen: a sapphire block (16%) 3, a shard 1.5, a large one 6 (MELO 2026-12-02)
 const burnD = v => Math.max(1, Math.round((12 * v) / 16)); // a burn a second: a ruby block (16%) 12, a shard 6, a large one 24 (MELO 2026-12-02)
 const thunderD = v => Math.max(1, Math.round((60 * v) / 16)); // lightning: a topaz block (16%) 60, a shard 15, a large one 240 (MELO 2026-12-02)
-const CHANCE = ['spark', 'frostring', 'flame', 'freeze', 'thunder', 'block', 'heal', 'sleep', 'stun']; // the affixes that are a chance of something
+const CHANCE = ['spark', 'frostring', 'nova', 'flame', 'freeze', 'thunder', 'block', 'heal', 'sleep', 'stun']; // the affixes that are a chance of something
 function forgeAffixes(A, score, H = {}) {
   const f = forgeAffixes0(A, score, 3);
   for (const e of f.a) if (MAG[e[0]] && H[e[0]] != null) e.push(H[e[0]]); // [power, chance, finest grade]
@@ -11153,8 +11164,8 @@ function forgeAffixes0(A, score, n0) {
   return {
     q: n,
     a: ks.map(k => {
-      const v = PROCQ[k] ? procP(k, A[k] * rnd(0.5, 1)) : A[k] * rnd(0.5, 1); // a chance: shards, blocks and large ones are tries, each one more cutting what is missed
-      /* the minerals put in set the ceiling, the more and finer the higher; the piece lands anywhere from half of it up to it (MELO 2026-11-28) */ return [
+      const v = A[k] * rnd(0.85, 1);
+      /* the minerals put in set the ceiling, the more and finer the higher; the piece lands between 85% of it and it, less left to chance (MELO 2026-12-02; was half) */ return [
         k,
         AFX[k] <= 1
           ? Math.min(3, Math.max(1, Math.round(v)))
@@ -11196,7 +11207,7 @@ for (const l in STR) {
           ); // every affix lends the name a word (MELO 2026-11-28); three of them, a Clocktower role's name instead (MELO 2026-11-28)
       if (ITEMS0[u.b] === 'acc') {
         const A = Object.assign({}, BASEFX[u.b]);
-        for (const [k2, v] of u.a) A[k2] = PROCQ[k2] ? orP(A[k2] || 0, v) : (A[k2] || 0) + v;
+        for (const [k2, v] of u.a) A[k2] = (A[k2] || 0) + v;
         return [
           o[u.b][0],
           Object.keys(A)
@@ -11214,6 +11225,7 @@ for (const l in STR) {
                   u.b,
                   u.a.reduce((n, [k2, v]) => n + (k2 === 'might' ? v : 0), 0),
                   L,
+                  u.a.reduce((n, [k2, v]) => n + (k2 === 'haste' ? v : 0), 0),
                 ),
                 wSpd(
                   u.b,
@@ -11406,14 +11418,17 @@ function wDesc(id, L) {
         wSpd(id, 0, L) +
         '。'; /* no "一把X。" before it (MELO 2026-11-30) */
 } // and its damage, the plain hit's (MELO 2026-11-28)
-const wDmg = (b, mt, L) => {
-  const d = Math.max(1, Math.round((WPN[b].cut || 1) * DMGK * (1 + mt / 100)));
+const SPDCAP = 999,
+  spdK = h => 1 + h / 100, // amethyst: attack speed, at most +100% with three large ones (MELO 2026-12-02)
+  dmgK = mt => 1 + mt / 100; // iron: damage
+const wDmg = (b, mt, L, h = 0) => {
+  const d = Math.max(1, Math.round((WPN[b].cut || 1) * DMGK * dmgK(mt)));
   return (L === 'en' ? 'attack damage ' : L === 'hans' ? '攻击伤害' : '攻擊傷害') + (mt > 0 ? mark('s', d) : d); // its number in iron's colour only when iron is in it (MELO 2026-11-30)
 }; // a forged weapon's damage, iron worked in
 const KNIFECD = 0.42,
   DMGK = 5 /* every weapon's damage, and fire's, sparks' and lightning's, five times what it was (MELO 2026-11-30) */,
   wSpd = (b, h, L) => {
-    const v = Math.round(((10 * KNIFECD) / (WPN[b].cd || KNIFECD)) * (1 + h / 100));
+    const v = Math.round(((10 * KNIFECD) / (WPN[b].cd || KNIFECD)) * spdK(h));
     return (L === 'en' ? 'attack speed ' : '攻速') + (h > 0 ? mark('d', v) : v) + (WPN[b].twin ? '×2' : ''); // in amethyst's only when amethyst is in it; a pair strikes twice each time, so its speed ×2 (MELO 2026-11-30)
   }; // attack speed against the kitchen knife's 10 (MELO 2026-11-30): swings a second over the knife's, amethyst worked in
 for (const l in STR) {
@@ -11661,7 +11676,8 @@ const AFXMAT = {
     flame: 'ruby',
     spark: 'ruby',
     thunder: 'topaz',
-    stun: 'topaz',
+    stun: 'diam',
+    nova: 'topaz',
     freeze: 'sapph',
     frostring: 'sapph',
     haste: 'diam',
@@ -16059,7 +16075,7 @@ function churchStrike(e, parry) {
     e.dash = 0;
     e.combo = 0;
     sfx(660, 0.3, 0.08, 'triangle');
-  } /* topaz on a charm: a parry may daze the foe (MELO 2026-11-28) */
+  } /* amethyst on a weapon: a parry may daze the foe for a second (MELO 2026-12-02) */
   if (parry && e.boss && Math.random() < stat('sleep') / 100) {
     e.stun = 3;
     e.wind = 0;
@@ -16069,7 +16085,7 @@ function churchStrike(e, parry) {
     sfx(392, 0.7, 0.07, 'sine', 0.15);
   } // the Exorcist's Knife: three parries in ten put a boss (and only a boss) to sleep for three seconds, and no blow wakes it
   const shut = shielded(e);
-  const mt = 1 + stat('might') / 100;
+  const mt = dmgK(stat('might'));
   churchDamage(
     e,
     Math.max(
@@ -16101,6 +16117,12 @@ function churchStrike(e, parry) {
     sfx(2640, 0.6, 0.05, 'sine', 0.06);
     sfx(1320, 0.7, 0.05, 'sine', 0.14);
   } /* the Ring of Ice (MELO 2026-11-22): one plain hit in ten sends a ring of frost out across the floor, about three people wide, and every foe it passes is slowed for a second */
+  if (!shut && Math.random() < statP('nova')) {
+    c.fx.push({ k: 'nova', x: e.x, y: e.y, t: 0, T: 0.6, R: 2, hit: [] });
+    noise(0.35, 0.3, 3200, 900);
+    sfx(1400, 0.3, 0.07, 'square');
+    sfx(2100, 0.35, 0.05, 'sawtooth', 0.04);
+  } /* the Nova Necklace (MELO 2026-12-02): a ring of lightning runs out across the floor, about as wide as the frost ring, and hurts each foe it reaches once (half a spark), freezing none */
   if (parry && Math.random() < statP('thunder')) {
     const live = c.foes.filter(f => f.hp > 0 && !f.inv);
     if (live.length) {
@@ -16123,7 +16145,7 @@ function churchHit(e) {
     b = chv.P(e.x, e.y),
     knife = armed(),
     parry = knife && parryable(e);
-  p.cd = knife ? (wpn().cd || 0.42) / (1 + stat('haste') / 100) : 0.9; /* no cap: a large amethyst +400% (MELO 2026-12-02) */
+  p.cd = knife ? (wpn().cd || 0.42) / spdK(stat('haste')) : 0.9; /* at most +100% (MELO 2026-12-02) */
   /* diamond: attack speed (MELO 2026-11-28) */ p.sw = 0.2;
   p.sa = Math.atan2(b[1] - a[1], b[0] - a[0]);
   noise(0.13, knife ? 0.5 : 0.3, knife ? 3200 : 900, knife ? 800 : 300); // the swing
@@ -16145,7 +16167,7 @@ function churchHit(e) {
   } // a spear thrusts, a bow looses an arrow: no arc
   if (e.inv || e.spin > 0) return;
   churchStrike(e, parry);
-  if (wpn().twin && e.hp > 0) p.second = { e, t: 0.16, parry };
+  if (wpn().twin && e.hp > 0) p.second = { e, t: Math.min(0.16, p.cd * 0.5), parry }; // always before the next swing, however quick (MELO 2026-12-02)
 }
 function churchTalk(n) {
   const c = church,
@@ -16707,7 +16729,15 @@ function updateChurch(dt) {
           e.frz = Math.max(e.frz || 0, 1);
         }
     }
-  } /* the frost ring slows each foe as it reaches it */
+    if (f.k === 'nova') {
+      const r = f.R * eout(clamp((f.t / f.T) * 1.4));
+      for (const e of c.foes)
+        if (e.hp > 0 && !e.inv && !(e.spin > 0) && !f.hit.includes(e) && Math.hypot(e.x - f.x, e.y - f.y) <= r) {
+          f.hit.push(e);
+          churchDamage(e, NOVAD);
+        }
+    }
+  } /* the frost ring slows each foe as it reaches it; the nova hurts each once */
   c.fx = c.fx.filter(f => f.t < f.T);
   if (c.pass) {
     const q = c.pass,
@@ -17635,6 +17665,71 @@ function drawChurch(t, dt) {
     poly(pts, [190, 110, 240], 0.8 * (1 - u));
   }
   for (const f of c.fx)
+    if (f.k === 'frostring' || f.k === 'nova') {
+      const u = f.t / f.T;
+      if (f.k === 'frostring') {
+        const r = f.R * eout(clamp(u * 1.4)),
+          a = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4,
+          ring = k => {
+            const out = [];
+            for (let i = 0; i < 48; i++) {
+              const g = (i * TAU) / 48;
+              out.push(P(f.x + Math.cos(g) * k, f.y + Math.sin(g) * k));
+            }
+            return out;
+          }; /* the Ring of Ice's frost ring, flat on the floor, widening */
+        poly(ring(r), [170, 214, 255], 0.16 * a);
+        ctx.beginPath();
+        ring(r).forEach((pt, i) => (i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1])));
+        ctx.closePath();
+        ctx.strokeStyle = css([220, 240, 255], 0.9 * a);
+        ctx.lineWidth = Math.max(2, s * 0.08);
+        ctx.stroke();
+        for (let i = 0; i < 16; i++) {
+          const g = (i * TAU) / 16,
+            pt = P(f.x + Math.cos(g) * r, f.y + Math.sin(g) * r),
+            k = s * 0.1;
+          poly(
+            [
+              [pt[0], pt[1] - k * 1.6],
+              [pt[0] + k * 0.6, pt[1]],
+              [pt[0], pt[1] + k * 0.5],
+              [pt[0] - k * 0.6, pt[1]],
+            ],
+            [200, 232, 255],
+            0.85 * a,
+          );
+        }
+      } /* little ice crystals riding its edge */
+      else if (f.k === 'nova') {
+        const r = f.R * eout(clamp(u * 1.4)),
+          a = u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45,
+          ring = k => {
+            const out = [];
+            for (let i = 0; i < 48; i++) {
+              const g = (i * TAU) / 48;
+              out.push(P(f.x + Math.cos(g) * k, f.y + Math.sin(g) * k));
+            }
+            return out;
+          }; /* the Nova Necklace's ring of lightning, flat on the floor, widening */
+        poly(ring(r), [255, 226, 110], 0.12 * a);
+        const zig = (w, col, al) => {
+          ctx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const g = (i * TAU) / 60,
+              j = r * (1 + (i % 2 ? 1 : -1) * (0.04 + 0.05 * Math.abs(Math.sin(i * 7.3 + f.t * 40)))),
+              pt = P(f.x + Math.cos(g) * j, f.y + Math.sin(g) * j);
+            i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]);
+          }
+          ctx.strokeStyle = css(col, al);
+          ctx.lineWidth = w;
+          ctx.stroke();
+        };
+        zig(Math.max(4, s * 0.16), [255, 210, 80], 0.35 * a);
+        zig(Math.max(2, s * 0.06), [255, 250, 210], 0.95 * a);
+      } /* a crackling yellow edge, its zigzag flickering */
+    } /* rings on the floor: the frost ring and the nova, under the chef and the foes (MELO 2026-12-02) */
+  for (const f of c.fx)
     if (f.k === 'splash') {
       const q = P(f.x, f.y),
         u = f.t / f.T,
@@ -18204,8 +18299,8 @@ function drawChurch(t, dt) {
               sx = x + Math.cos(g) * k * 0.32,
               sy = y - k * (top - 0.25) + Math.sin(g) * k * 0.1,
               r = k * 0.14;
-            star4(sx, sy, r);
-          } // dizzy: three little stars wheel round its head
+            star4(sx, sy, r, 1, [190, 130, 255], [236, 214, 255]);
+          } // dizzy: three little purple stars wheel round its head (amethyst's, MELO 2026-12-02)
         if (e.hp > 0 && !(e.app > 0) && e.max > MINHP && (big || e.hp < e.max)) {
           const bw = k * (big ? 0.9 : 0.6),
             bh = Math.max(3, k * 0.08),
@@ -18534,40 +18629,8 @@ function drawChurch(t, dt) {
         );
       }
     } // ice cracks out from it
-    else if (f.k === 'frostring') {
-      const r = f.R * eout(clamp(u * 1.4)),
-        a = u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4,
-        ring = k => {
-          const out = [];
-          for (let i = 0; i < 48; i++) {
-            const g = (i * TAU) / 48;
-            out.push(P(f.x + Math.cos(g) * k, f.y + Math.sin(g) * k));
-          }
-          return out;
-        }; /* the Ring of Ice's frost ring, flat on the floor, widening */
-      poly(ring(r), [170, 214, 255], 0.16 * a);
-      ctx.beginPath();
-      ring(r).forEach((pt, i) => (i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1])));
-      ctx.closePath();
-      ctx.strokeStyle = css([220, 240, 255], 0.9 * a);
-      ctx.lineWidth = Math.max(2, s * 0.08);
-      ctx.stroke();
-      for (let i = 0; i < 16; i++) {
-        const g = (i * TAU) / 16,
-          pt = P(f.x + Math.cos(g) * r, f.y + Math.sin(g) * r),
-          k = s * 0.1;
-        poly(
-          [
-            [pt[0], pt[1] - k * 1.6],
-            [pt[0] + k * 0.6, pt[1]],
-            [pt[0], pt[1] + k * 0.5],
-            [pt[0] - k * 0.6, pt[1]],
-          ],
-          [200, 232, 255],
-          0.85 * a,
-        );
-      }
-    } /* little ice crystals riding its edge */
+    else if (f.k === 'frostring' || f.k === 'nova') {
+    } /* the frost ring and the nova are drawn on the floor, under everyone (MELO 2026-12-02) */
     else if (f.k === 'shard') {
       const cy = q[1] - K * 0.6,
         e = eout(u);
