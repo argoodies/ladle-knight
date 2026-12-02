@@ -9223,11 +9223,7 @@ function drawFallen(x, y, K, u, dir, t) {
     ang = dir * (st * 0.18 + fall * 1.32),
     sink = st * K * 0.12 * (1 - fall);
   ell(x + dir * fall * K * 0.45, y + K * 0.02, K * (0.36 + 0.5 * fall), K * (0.1 + 0.06 * fall), [20, 12, 40], 0.3); // the shadow spreads as he lies down
-  {
-    const kx = x + dir * K * (0.5 + 1.1 * fall),
-      ky = y + K * (0.1 + 0.12 * fall) - Math.sin(Math.min(1, fall * 1.4) * Math.PI) * K * 0.35;
-    if (u > 0.2) drawKnifeFlat(kx, ky, K * 0.34, dir * (1.4 + fall * 3));
-  } // the knife, dropped, skids away across the floor
+  /* no weapon dropped as he falls: only he and his hat (MELO 2026-12-02) */
   ctx.save();
   ctx.translate(x, y + sink);
   ctx.rotate(ang);
@@ -9374,14 +9370,6 @@ function drawStar(x, y, r, c, a = 1) {
   }
   poly(pts, c, a);
 }
-function drawKnifeFlat(x, y, r, rot) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.scale(1, 0.55);
-  drawKnife(0, 0, r, 1);
-  ctx.restore();
-} // the knife lying on the floor, foreshortened
 function drawKnife(x, y, r, a = 1, blade = [226, 232, 244], rot = -0.6) {
   // the kitchen knife, as a picture (rot: how it leans; in the hand, nearly upright)
   ctx.save();
