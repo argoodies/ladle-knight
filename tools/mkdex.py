@@ -96,16 +96,15 @@ function forge(id,ms,l){var F=D.F,T=D.L[l],k=D.kind[id],acc=k==='acc'&&D.acc[id]
   for(var x0 in VS){var vv=VS[x0].sort(function(a,b){return b-a});A[x0]=vv[0]+vv.slice(1).reduce(function(n,v){return n+v/8},0)}
   if(!kinds.length)return null;
   kinds=kinds.map(function(x,i){return [x,i]}).sort(function(a,b){return A[b[0]]/F.TIERV[b[0]][1]-A[a[0]]/F.TIERV[a[0]][1]||a[1]-b[1]}).map(function(e){return e[0]});
-  function pP(x,u){return Math.round(100*(1-Math.pow(1-F.PROCQ[x],u)))}function orP(a,b){return Math.round(100*(1-(1-a/100)*(1-b/100)))}
   function rng(x){var cap=F.CHANCE.indexOf(x)>=0?100:x==='might'?9999:999,lo=Math.max(1,Math.round(A[x]*.85)),hi=Math.max(1,Math.round(A[x]));if(F.AFX[x]<=1)return [Math.min(3,lo),Math.min(3,hi)];return [Math.min(cap,lo),Math.min(cap,hi)]}
   function show(r){return r[0]===r[1]?''+r[0]:'🎲'+r[0]+'~'+r[1]}
   var X=F.afx[l],base=D.items[l][id][0],name,parts=[],dice=false;
   function put(x,r,d){if(r[0]!==r[1])dice=true;if(d&&d[0]!==d[1])dice=true;parts.push(X[x][1].replace('{v}',show(r)).replace('{d}',show(d||[10,10])).replace(/undefined|NaN/,F.MAG[x]&&H[x]!=null?''+F.MAG[x][H[x]]:''))}
   if(acc){var B=F.BASEFX[id]||{},keys=Object.keys(B);kinds.forEach(function(x){if(keys.indexOf(x)<0)keys.push(x)});
     var sd=('sparkd' in A)?rng('sparkd'):[0,0];keys.forEach(function(x){if(x==='sparkd'&&'spark' in B)return;var r=x in A?rng(x):[0,0],b=B[x]||0,cap=F.CHANCE.indexOf(x)>=0?100:999;put(x,[Math.min(cap,b+r[0]),Math.min(cap,b+r[1])],x==='nova'?[F.NOVAD,F.NOVAD]:[F.SPARKD,F.SPARKD])});name=base}
-  else{var mt=('might' in A)?rng('might'):[0,0],hs=('haste' in A)?rng('haste'):[0,0],sk=function(h){return 1+h/100},c=F.cut[id]||1,d=[Math.max(1,Math.round(c*(1+mt[0]/100))),Math.max(1,Math.round(c*(1+mt[1]/100)))];if(d[0]!==d[1])dice=true;parts.push(T.dmg.replace('{v}',mt[1]>0?'\u000es'+show(d)+'\u000f':show(d)));
-    var b0=10*F.KNIFECD/(F.cd[id]||F.KNIFECD),sp=[Math.round(b0*sk(hs[0])),Math.round(b0*sk(hs[1]))];if(sp[0]!==sp[1])dice=true;parts.push(T.spd.replace('{v}',(hs[1]>0?'\u000ed'+show(sp)+'\u000f':show(sp))+(F.twin[id]?'×2':'')));
-    kinds.forEach(function(x){if(x!=='might'&&x!=='haste')put(x,rng(x))});
+  else{var mt=('might' in A)?rng('might'):[0,0],c=F.cut[id]||1,d=[Math.max(1,Math.round(c*(1+mt[0]/100))),Math.max(1,Math.round(c*(1+mt[1]/100)))];if(d[0]!==d[1])dice=true;parts.push(T.dmg.replace('{v}',mt[1]>0?'\u000es'+show(d)+'\u000f':show(d)));
+    var b0=10*F.KNIFECD/(F.cd[id]||F.KNIFECD),sp=Math.round(b0);parts.push(T.spd.replace('{v}',sp+(F.twin[id]?'×2':'')));
+    kinds.forEach(function(x){if(x!=='might')put(x,rng(x))});
     var role=kinds.length>=3&&F.ROLE3[mins.slice(0,3).sort().join()];
     name=role?T.role.replace('{r}',role[l==='hans'?0:l==='hant'?1:2]).replace('{n}',base):kinds.map(function(x){return X[x][0]}).filter(function(w){return base.indexOf(w)<0}).map(function(w){return w+T.sp}).join('')+base}
   return {name:name,desc:parts.map(function(p){return (l==='en'?p.charAt(0).toUpperCase()+p.slice(1):p)+T.end}).join(T.sep),n:kinds.length,mins:mins,dice:dice}}
