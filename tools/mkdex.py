@@ -12,21 +12,21 @@ s = open(F, encoding='utf-8').read()
 L = {
   'hant': dict(h2='圖鑑', item='物品', c=['鍛造礦物一', '鍛造礦物二', '鍛造礦物三'], none='無', g=['武器', '飾品', '礦石'],
     mats={'ruby': '紅寶石', 'topaz': '黃寶石', 'sapph': '藍寶石', 'diam': '紫水晶', 'stone': '青石'},
-    q=['基礎裝備', '一鍛造色', '二鍛造色', '三鍛造色'], acconly='{n}只認自己的礦石：{m}。', flower='鮮花不能鍛造。',
+    q=['基礎裝備'], acconly='{n}只認自己的礦石：{m}。', flower='鮮花不能鍛造。',
     mat='礦石是鍛造的材料，本身不能鍛造。', pick='放入礦石，看看會鍛造出什麼。', dice='🎲 是鍛造時擲出的範圍：成品落在其中任意一點。', sure='沒有骰子：結果是確定的。',
     dmg='攻擊傷害{v}', spd='攻速{v}', sep='', end='。', role='{r}{n}', sp='',
     up='🎲{p}%煉成{a}，{q}%得到{b}。', sure100='一定煉成{a}。', top='已經是最大的，煉出來仍是{a}。', mix='🎲五種礦石隨機一種，各20%：{list}。',
     mixname=['隨機一種礦石碎', '隨機一種礦石塊', '隨機一種大礦石'], lsep='、', mdone='放進去的礦石會合成一塊。', mhint='至少再放一塊礦石：同色有機會升一級，混色隨機變成一種。'),
   'hans': dict(h2='图鉴', item='物品', c=['锻造矿物一', '锻造矿物二', '锻造矿物三'], none='无', g=['武器', '饰品', '矿石'],
     mats={'ruby': '红宝石', 'topaz': '黄宝石', 'sapph': '蓝宝石', 'diam': '紫水晶', 'stone': '青石'},
-    q=['基础装备', '一锻造色', '二锻造色', '三锻造色'], acconly='{n}只认自己的矿石：{m}。', flower='鲜花不能锻造。',
+    q=['基础装备'], acconly='{n}只认自己的矿石：{m}。', flower='鲜花不能锻造。',
     mat='矿石是锻造的材料，本身不能锻造。', pick='放入矿石，看看会锻造出什么。', dice='🎲 是锻造时掷出的范围：成品落在其中任意一点。', sure='没有骰子：结果是确定的。',
     dmg='攻击伤害{v}', spd='攻速{v}', sep='', end='。', role='{r}{n}', sp='',
     up='🎲{p}%炼成{a}，{q}%得到{b}。', sure100='一定炼成{a}。', top='已经是最大的，炼出来仍是{a}。', mix='🎲五种矿石随机一种，各20%：{list}。',
     mixname=['随机一种矿石碎', '随机一种矿石块', '随机一种大矿石'], lsep='、', mdone='放进去的矿石会合成一块。', mhint='至少再放一块矿石：同色有机会升一级，混色随机变成一种。'),
   'en': dict(h2='Item guide', item='Item', c=['Forge mineral 1', 'Forge mineral 2', 'Forge mineral 3'], none='None', g=['Weapons', 'Charms', 'Minerals'],
     mats={'ruby': 'Ruby', 'topaz': 'Topaz', 'sapph': 'Sapphire', 'diam': 'Amethyst', 'stone': 'Bluestone'},
-    q=['Plain gear', 'One forge colour', 'Two forge colours', 'Three forge colours'], acconly='The {n} takes only its own mineral: {m}.', flower='A flower can’t be forged.',
+    q=['Plain gear'], acconly='The {n} takes only its own mineral: {m}.', flower='A flower can’t be forged.',
     mat='Minerals are what you forge with; they can’t be forged themselves.', pick='Put minerals in to see what comes out.', dice='🎲 marks a roll: the forged piece lands anywhere in that range.', sure='No dice: this comes out the same every time.',
     dmg='attack damage {v}', spd='attack speed {v}', sep=' ', end='.', role="{r}'s {n}", sp=' ',
     up='🎲{p}% to make {a}, {q}% {b}.', sure100='Always makes {a}.', top='Already the largest: it comes out {a} again.', mix='🎲 One of the five at random, 20% each: {list}.',
@@ -91,18 +91,19 @@ function paint(cv,id,cols){var all=D.kind[id]==='acc';icon(id,function(im){var x
   var g=bc.createLinearGradient(bb[0],bb[1],bb[2],bb[3]);cols.forEach(function(c,i){g.addColorStop(i/cols.length,rgb(c));g.addColorStop((i+1)/cols.length,rgb(c))});
   bc.fillStyle=g;bc.fillRect(0,0,W,W);var wh=function(c){return c.join()==='255,255,255'};if(cols.some(wh)){bc.globalCompositeOperation='screen';var w=bc.createLinearGradient(bb[0],bb[1],bb[2],bb[3]);cols.forEach(function(c,i){var s='rgba(255,255,255,'+(wh(c)?.6:0)+')';w.addColorStop(i/cols.length,s);w.addColorStop((i+1)/cols.length,s)});bc.fillStyle=w;bc.fillRect(0,0,W,W)}bc.globalCompositeOperation='destination-in';bc.drawImage(mk,0,0);x.drawImage(a,0,0);x.drawImage(b,0,0)})}
 function grade(m){var t=/([12])$/.exec(m);return [m.replace(/[12]$/,''),t?+t[1]:0]}
-function forge(id,ms,l){var F=D.F,T=D.L[l],k=D.kind[id],acc=k==='acc'&&D.acc[id],A={},kinds=[],mins=[];
-  ms.forEach(function(m){var g=grade(m),mb=g[0];if(acc&&mb!==acc)return;var x=acc?F.AMATFX[mb]:F.MATFX[mb];if(!(x in A)){A[x]=0;kinds.push(x);mins.push(mb)}A[x]+=F.AFX[x]*F.TIERK[g[1]]});
+function forge(id,ms,l){var F=D.F,T=D.L[l],k=D.kind[id],acc=k==='acc'&&D.acc[id],A={},H={},kinds=[],mins=[];
+  ms.forEach(function(m){var g=grade(m),mb=g[0];if(acc&&mb!==acc)return;var x=acc?F.AMATFX[mb]:F.MATFX[mb];if(!(x in A)){A[x]=0;kinds.push(x);mins.push(mb)}A[x]+=F.TIERV[x][g[1]];H[x]=Math.max(H[x]==null?-1:H[x],g[1])});
   if(!kinds.length)return null;
-  kinds=kinds.map(function(x,i){return [x,i]}).sort(function(a,b){return A[b[0]]/F.AFX[b[0]]-A[a[0]]/F.AFX[a[0]]||a[1]-b[1]}).map(function(e){return e[0]});
-  function rng(x){var cap=F.CHANCE.indexOf(x)>=0?100:x==='might'?9999:999,lo=Math.max(1,Math.round(A[x]*.5)),hi=Math.max(1,Math.round(A[x]));if(F.AFX[x]<=1)return [Math.min(3,lo),Math.min(3,hi)];return [Math.min(cap,lo),Math.min(cap,hi)]}
+  kinds=kinds.map(function(x,i){return [x,i]}).sort(function(a,b){return A[b[0]]/F.TIERV[b[0]][1]-A[a[0]]/F.TIERV[a[0]][1]||a[1]-b[1]}).map(function(e){return e[0]});
+  function pP(x,u){return Math.round(100*(1-Math.pow(1-F.PROCQ[x],u)))}function orP(a,b){return Math.round(100*(1-(1-a/100)*(1-b/100)))}
+  function rng(x){if(F.PROCQ[x])return [pP(x,A[x]*.5),pP(x,A[x])];var cap=F.CHANCE.indexOf(x)>=0?100:x==='might'?9999:999,lo=Math.max(1,Math.round(A[x]*.5)),hi=Math.max(1,Math.round(A[x]));if(F.AFX[x]<=1)return [Math.min(3,lo),Math.min(3,hi)];return [Math.min(cap,lo),Math.min(cap,hi)]}
   function show(r){return r[0]===r[1]?''+r[0]:'🎲'+r[0]+'~'+r[1]}
   var X=F.afx[l],base=D.items[l][id][0],name,parts=[],dice=false;
-  function put(x,r){if(r[0]!==r[1])dice=true;parts.push(X[x][1].replace('{v}',show(r)))}
+  function put(x,r,d){if(r[0]!==r[1])dice=true;if(d&&d[0]!==d[1])dice=true;parts.push(X[x][1].replace('{v}',show(r)).replace('{d}',show(d||[10,10])).replace(/undefined|NaN/,F.MAG[x]&&H[x]!=null?''+F.MAG[x][H[x]]:''))}
   if(acc){var B=F.BASEFX[id]||{},keys=Object.keys(B);kinds.forEach(function(x){if(keys.indexOf(x)<0)keys.push(x)});
-    keys.forEach(function(x){var r=x in A?rng(x):[0,0],b=B[x]||0,cap=F.CHANCE.indexOf(x)>=0?100:999;put(x,[Math.min(cap,b+r[0]),Math.min(cap,b+r[1])])});name=base}
+    var sd=('sparkd' in A)?rng('sparkd'):[0,0];keys.forEach(function(x){if(x==='sparkd'&&'spark' in B)return;var r=x in A?rng(x):[0,0],b=B[x]||0,cap=F.CHANCE.indexOf(x)>=0?100:999;put(x,F.PROCQ[x]?[orP(b,r[0]),orP(b,r[1])]:[Math.min(cap,b+r[0]),Math.min(cap,b+r[1])],[30,30])});name=base}
   else{var mt=('might' in A)?rng('might'):[0,0],c=F.cut[id]||1,d=[Math.max(1,Math.round(c*(1+mt[0]/100))),Math.max(1,Math.round(c*(1+mt[1]/100)))];if(d[0]!==d[1])dice=true;parts.push(T.dmg.replace('{v}',mt[1]>0?'\u000es'+show(d)+'\u000f':show(d)));
-    var hs=('haste' in A)?rng('haste'):[0,0],b0=10*F.KNIFECD/(F.cd[id]||F.KNIFECD),sp=[Math.round(b0*(1+Math.min(100,hs[0])/100)),Math.round(b0*(1+Math.min(100,hs[1])/100))];if(sp[0]!==sp[1])dice=true;parts.push(T.spd.replace('{v}',(hs[1]>0?'\u000ed'+show(sp)+'\u000f':show(sp))+(F.twin[id]?'×2':'')));
+    var hs=('haste' in A)?rng('haste'):[0,0],b0=10*F.KNIFECD/(F.cd[id]||F.KNIFECD),sp=[Math.round(b0*(1+hs[0]/100)),Math.round(b0*(1+hs[1]/100))];if(sp[0]!==sp[1])dice=true;parts.push(T.spd.replace('{v}',(hs[1]>0?'\u000ed'+show(sp)+'\u000f':show(sp))+(F.twin[id]?'×2':'')));
     kinds.forEach(function(x){if(x!=='might'&&x!=='haste')put(x,rng(x))});
     var role=kinds.length>=3&&F.ROLE3[mins.slice(0,3).sort().join()];
     name=role?T.role.replace('{r}',role[l==='hans'?0:l==='hant'?1:2]).replace('{n}',base):kinds.map(function(x){return X[x][0]}).filter(function(w){return base.indexOf(w)<0}).map(function(w){return w+T.sp}).join('')+base}
@@ -131,7 +132,7 @@ function setup(box){var l=box.getAttribute('data-l'),T=D.L[l],it=D.items[l],si=b
     var ms=cs.map(function(c){return c.value}).filter(Boolean);
     if(mbs.length)r=k==='mat'?alch(id,ms,l):forge(id,ms,l);
     if(r&&k==='mat'){nm.textContent=r.name;words(ds,r.desc,l);q.textContent='';hint=T.mdone}
-    else if(r){nm.textContent=r.name;words(ds,r.desc,l);q.textContent=T.q[r.n];hint=r.dice?T.dice:T.sure}
+    else if(r){nm.textContent=r.name;words(ds,r.desc,l);q.textContent='';hint=r.dice?T.dice:T.sure}
     else{nm.textContent=it[id][0];words(ds,it[id][1],l);q.textContent=k==='mat'?'':T.q[0];hint=k==='mat'?T.mhint:!mbs.length?T.flower:k==='acc'?T.acconly.replace('{n}',it[id][0]).replace('{m}',T.mats[D.acc[id]]):T.pick}
     hn.textContent=hint;paint(cv,r&&r.icon||id,(r?r.mins:[]).map(function(m){return D.tint[m]}));cv.classList.add('pop');setTimeout(function(){cv.classList.remove('pop')},180)}
   si.addEventListener('change',function(){update('item')});cs.forEach(function(c){c.addEventListener('change',function(){update('c')})});si.value='sword';update('item')}
