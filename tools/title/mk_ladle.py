@@ -56,7 +56,7 @@ L = {
 }
 def english():
     out, x = [], 0
-    for ch in ('The Little Ladle Knight' if LITTLE else 'The Ladle Knight'):
+    for ch in ('The Little Ladle Knight' if LITTLE else 'Ladle Knight'):
         if ch == ' ': x += 56; continue
         if ch in MEL:
             ps, x0 = MEL[ch]; w = max(q[0] for p in ps for q in p) - x0
