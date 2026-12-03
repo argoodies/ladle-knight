@@ -27,7 +27,7 @@ SCENES_ALL = {
       setInterval(() => { bar.cat.meowT = 1.2; bar.cat.sit = 999; bar.keepSayT = bar.mySayT = bar.whoSayT = 0; }, 50); }, 300);""",
  3: """setTimeout(() => { G.n = 1; G.t = HALF + 20; enterLib(); fade = 0; Object.assign(lib, { x: 1.35, y: 1.75, path: [], say: '', sayT: 0 }); setInterval(() => { lib.sayT = 0; }, 50); }, 300);""",
  4: """setTimeout(() => { G.n = 1; G.t = HALF + 20; mode = 'world'; $('title').style.display = 'none'; zoomOut = zoomTarget = 1; fade = 0; tapHint = () => {}; { const st = document.createElement('style'); st.textContent = '#zoom,#lang,#enter{display:none!important}'; document.head.appendChild(st); } player.x = TDOOR[0] + .5; player.y = TDOOR[1] + 1.5; player.path = []; }, 300);""",
- 5: """setTimeout(() => { save.knife = true; save.equip.weapon = 'knife'; save.cards.coffee = Math.max(2, cardN('coffee')); save.equip.drink = save.equip.drink2 = 'coffee'; /* 0.1.18: an iced coffee on each side of the hearts (MELO 2026-12-01) */ enterChurch(); fade = 0; const c = church, p = c.p; c.tier = 2; p.x = p.tx = TORCH[0] + 1.0; p.y = p.ty = TORCH[1] + .35; c.cam = null; churchIgnite();
+ 5: """setTimeout(() => { save.equip.weapon = 'facet'; /* 0.1.20: the ladle in his hand (MELO 2026-12-03) */ save.cards.coffee = Math.max(2, cardN('coffee')); save.equip.drink = save.equip.drink2 = 'coffee'; /* 0.1.18: an iced coffee on each side of the hearts (MELO 2026-12-01) */ enterChurch(); fade = 0; const c = church, p = c.p; c.tier = 2; p.x = p.tx = TORCH[0] + 1.0; p.y = p.ty = TORCH[1] + .35; c.cam = null; churchIgnite();
       setInterval(() => { c.foes.forEach(f => { f.app = 0; f.cd = 99; f.wt = 99; f.wind = 0; });
         /* 0.1.19 (MELO 2026-12-02): nothing stands in front of the whirlwind or right behind the torch; any other foe whose figure would overlap one on screen moves along its row to the nearest clear spot, once */
         if (!c.__clear && c.foes.length) { c.__clear = 1; const ob = [...c.foes.filter(f => f.kind === 'whirl').map(f => [f.x, f.y]), [TORCH[0], TORCH[1]]], hit = (x, y, o) => Math.abs((x - y) - (o[0] - o[1])) < 1.6 && Math.abs((x + y) - (o[0] + o[1])) < 3.2, done = [];
@@ -48,7 +48,7 @@ ONLY = [int(x) for x in os.environ.get("ONLY", "").split(",") if x]
 SCENES = {k: v for k, v in SCENES_ALL.items() if not ONLY or k in ONLY}
 def page(n, lang):
     src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
-    src = src.replace("if (!storyRain) for (let i = 0; i < 3; i++) {", "if (!storyRain && !window.__noGeese) for (let i = 0; i < 3; i++) {", 1)
+    src = src.replace("  if (!storyRain)\n    for (let i = 0; i < 3; i++) {", "  if (!storyRain && !window.__noGeese)\n    for (let i = 0; i < 3; i++) {", 1)      # no birds across the title
     src = src.replace("const cookT = () =>", "let cookT = () =>", 1)
     i = src.rfind('</body>'); p = f'/dev/shm/botc/shot{n}.html'
     open(p, 'w', encoding='utf-8').write(src[:i] + '<script>' + COMMON + SCENES_ALL[n] + '</script>' + src[i:]); return p
