@@ -24,21 +24,30 @@ def width(font, text, size, track=0):
     hm, cm = font['hmtx'], font.getBestCmap(); k = size / font['head'].unitsPerEm
     return sum(hm[cm[ord(c)]][0] * k for c in text) + track * (len(text) - 1)
 MARK = '--no-mark' not in sys.argv
+ANG = '--angular' in sys.argv
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def build(ZT):
     CX = 600
     # the English, big: the blackletter line
     EN, ES = 'Ladle Knight', 150
     ew = width(FR, EN, ES); en_d, _, eb = run(FR, EN, ES, CX - ew / 2, 330)
-    # the emblem line over it: a small ladle mark, then the Chinese name. The mark (MELO 2026-12-03, 'B'): seen face on, a round bowl with a
-    # thin crescent cut in it for its hollow, a straight handle down to the right; as plain as the chapter cards' cross and tree
+    # the emblem line over it: a small ladle mark, then the Chinese name. The mark (MELO 2026-12-03, 'E'): the ladle side on, a half-round
+    # bowl, its long handle up to the right ending in a little hook; as plain as the chapter cards' cross and tree
     ZS, GAP, MS = 64, 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
     zw = width(ZH, ZT, ZS, 4); mw = 22.5 * MS if MARK else 0
     if not MARK: GAP = 0
     x0 = CX - (mw + GAP + zw) / 2; zy = 150
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, 4)
+    if ANG:      # --angular: the Chinese in the old 拉面怪奇物语 lettering instead (tools/title/zh_angular.py)
+        import zh_angular
+        f = ZS / 262; xa = x0 + mw + GAP; ps = []
+        for k, polys in enumerate(zh_angular.glyphs(ZT, 22)):
+            ps += [[(xa + (x + 16 + k * 262) * f, zy + (y - 115) * f) for x, y in p] for p in polys]
+        zh_d = ' '.join('M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in p) + 'Z' for p in ps)
+        zb = [min(x for p in ps for x, _ in p), min(y for p in ps for _, y in p), max(x for p in ps for x, _ in p), max(y for p in ps for _, y in p)]
     mx, my = x0 + mw / 2 - 0.7 * MS, zy - 0.2 * MS
-    mark = (f'<g transform="translate({mx:.1f},{my:.1f}) scale({MS})"><path fill-rule="evenodd" d="M-3,-11 a7.5,7.5 0 1 0 0.01,0 Z '
-            f'M-6.2,-7.6 a5,5 0 0 1 6.4,-1.2 a6.2,6.2 0 0 0 -6.4,1.2 Z"/><path d="M2.2,-0.8 L10.4,9.6 a1.5,1.5 0 0 1 -2.3,1.8 L-0.2,1.2 Z"/></g>')
+    mark = (f'<g transform="translate({mx:.1f},{my:.1f}) scale({MS})"><path d="M-10,2 A7,7 0 0 0 4,2 Z"/>'
+            f'<path d="M1.6,2 L7.6,-10 Q8.6,-12.2 10.8,-11.2 L11.4,-10.9 L10.7,-9.5 L10.1,-9.8 Q9.3,-10.2 8.9,-9.4 L3.8,2 Z"/></g>')
     # three drips under the blackletter, as on the cards
     dr = ''
     xs = []; x = CX - ew / 2
@@ -52,7 +61,7 @@ def build(ZT):
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff">{mark}<path d="{zh_d}"/><path d="{en_d}"/>{dr}</g></svg>'
     return svg
 SV = {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # Simplified with Simplified Chinese; Traditional with Traditional and English (MELO 2026-12-03)
-for k, v in SV.items(): open(os.path.join(ROOT, f'assets/logo/title-frak-{k}.svg'), 'w').write(v + '\n')
+for k, v in SV.items(): open(os.path.join(ROOT, f'assets/logo/title-frak-{k}' + ('-angular' if ANG else '') + '.svg'), 'w').write(v + '\n')
 if '--apply' in sys.argv:
     p = os.path.join(ROOT, 'index.html'); h = open(p, encoding='utf-8').read()
     for l in ('hans', 'hant', 'en'):
