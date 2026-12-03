@@ -9,12 +9,22 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ZH, FR = TTFont('/tmp/nf/cjk/ChironSungHK-Black.ttf'), TTFont('/tmp/nf/cjk/Frak.ttf')
+SW = {}
 def run(font, text, size, x, base, track=0):
     """text set at size px, its baseline at base, starting at x; returns (svg path d, advance end x, bounds)"""
     gs, cm, hm = font.getGlyphSet(), font.getBestCmap(), font['hmtx']
     k = size / font['head'].unitsPerEm; d = []; bb = [1e9, 1e9, -1e9, -1e9]
     for ch in text:
-        gn = cm[ord(ch)]; pen = SVGPathPen(gs); tp = TransformPen(pen, (k, 0, 0, -k, x, base)); gs[gn].draw(tp); d.append(pen.getCommands())
+        gn = cm[ord(ch)]
+        if ch in '勺' and font is ZH and TRAIL:
+            import swing_shao; X = x; g, (dx, dy) = swing_shao.nodot(font, ch)
+            d.append(swing_shao.d_of(g, lambda u, v: (X + u * k, base - v * k))); SW['dot'] = (X + dx * k, base - dy * k)
+        elif ch in '勺' and font is ZH and SWING:
+            import swing_shao; X = x; f = lambda u, v: (X + u * k, base - v * k)
+            g, cr, (t0, h0) = swing_shao.shao(font, ch, split=True); d.append(swing_shao.d_of(g, f))
+            SW['d'], SW['a'], SW['b'] = swing_shao.d_of(cr, f), f(*t0), f(*h0)      # the cut drawn on its own, in the icon's colours
+        else:
+            pen = SVGPathPen(gs); tp = TransformPen(pen, (k, 0, 0, -k, x, base)); gs[gn].draw(tp); d.append(pen.getCommands())
         bp = BoundsPen(gs); gs[gn].draw(bp)
         if bp.bounds:
             a, b, c, e = bp.bounds; bb = [min(bb[0], x + a * k), min(bb[1], base - e * k), max(bb[2], x + c * k), max(bb[3], base - b * k)]
@@ -23,7 +33,10 @@ def run(font, text, size, x, base, track=0):
 def width(font, text, size, track=0):
     hm, cm = font['hmtx'], font.getBestCmap(); k = size / font['head'].unitsPerEm
     return sum(hm[cm[ord(c)]][0] * k for c in text) + track * (len(text) - 1)
-MARK = '--no-mark' not in sys.argv      # the mark: the swing from the app icon (MELO 2026-12-03); --ladle for the old 'E' ladle
+MARK = '--mark' in sys.argv      # the small mark before the Chinese: off now the swing runs through 勺 itself (MELO 2026-12-03); --mark brings it back
+SWING = '--swing' in sys.argv      # 勺 with a short swing through it in place of its dot (tools/title/swing_shao.py), superseded by:
+TRAIL = '--trail' in sys.argv      # one long swing across the whole title, through the place of 勺's dot (tools/title/title_trail.py), dropped too
+MID = '--no-mid' not in sys.argv      # the plain white cut set in a gap one character wide between 汤勺 and 骑士 (MELO 2026-12-03)
 LADLE = '--ladle' in sys.argv
 ANG = '--angular' in sys.argv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +52,11 @@ def build(ZT):
     if not MARK: GAP = 0
     x0 = CX - (mw + GAP + zw) / 2; zy = 150      # the mark and the Chinese centred together (MELO 2026-12-03)
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, 4)
+    if MID:      # 汤勺, a gap one character wide holding the cut, 骑士: the whole line centred
+        zw = width(ZH, ZT, ZS, 4) + ZS + 4; x0 = CX - zw / 2
+        d1, xe, b1 = run(ZH, ZT[:2], ZS, x0, zy + ZS * 0.36, 4); d2, _, b2 = run(ZH, ZT[2:], ZS, xe + ZS + 4, zy + ZS * 0.36, 4)
+        zh_d, zb = d1 + ' ' + d2, [min(b1[0], b2[0]), min(b1[1], b2[1]), max(b1[2], b2[2]), max(b1[3], b2[3])]
+        mw, GAP = ZS * 0.8, 0; x0 = xe + (ZS - mw) / 2      # the mark's box, centred in the gap
     if ANG:      # --angular: the Chinese in the old 拉面怪奇物语 lettering instead (tools/title/zh_angular.py)
         import zh_angular
         f = ZS / 262; xa = x0 + mw + GAP; ps = []
@@ -63,6 +81,7 @@ def build(ZT):
             o_.append((cx + math.cos(a) * (R0 + w / 2), cy + math.sin(a) * (R0 + w / 2))); i_.append((cx + math.cos(a) * (R0 - w / 2), cy + math.sin(a) * (R0 - w / 2)))
         pts = o_ + i_[::-1]; X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0, Y1 = min(y for _, y in pts), max(y for _, y in pts)
         f = mw / (X1 - X0); oy = zy - (Y1 - Y0) * f / 2 + ZS * 0.02
+        if MID: oy = (zb[1] + zb[3]) / 2 - (Y1 - Y0) * f / 2      # level with the middle of the characters
         mark = '<path d="M' + ' L'.join(f'{x0 + (x - X0) * f:.1f},{oy + (y - Y0) * f:.1f}' for x, y in pts) + 'Z"/>'
     # three drips under the blackletter, as on the cards
     dr = ''
@@ -72,13 +91,36 @@ def build(ZT):
     for i, l in ((1, 20), (6, 14), (10, 26)):      # under the a, the K and the h, from their feet
         b = xs[i]; x = (b[0] + b[2]) / 2 + (6 if i == 6 else 0); y = 330 - 8
         dr += f'<path d="M{x - 6:.1f},{y:.1f} Q{x - 5:.1f},{y + 8 + l * 0.7:.1f} {x:.1f},{y + 8 + l:.1f} Q{x + 5:.1f},{y + 8 + l * 0.7:.1f} {x + 6:.1f},{y:.1f} Z"/>'
-    L, T = min(eb[0], x0) - 12, min(zb[1], zy - 12 * MS) - 10; R, B = max(eb[2], x0 + mw + GAP + zw) + 12, max(eb[3], 330 + 40) + 6
+    L, T = min(eb[0], x0, zb[0]) - 12, min(zb[1], zy - 12 * MS) - 10; R, B = max(eb[2], x0 + mw + GAP + zw) + 12, max(eb[3], 330 + 40) + 6
     hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw      # the box even about the centre line, so the game centres the line on the page
-    if not MARK: mark = ''      # --no-mark: the Chinese alone, centred
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff">{mark}<path d="{zh_d}"/><path d="{en_d}"/>{dr}</g></svg>'
+    if not MARK and not MID: mark = ''      # --no-mark: the Chinese alone, centred
+    cut = ''; mask = ''
+    if SW.get('dot'):      # the long trail
+        import title_trail
+        pts, t0, h0, sp, ud, sc = title_trail.trail(SW['dot'], float(os.environ.get('TR_EY', 340)), ud=float(os.environ.get('TR_UD', 0.35)), th=float(os.environ.get('TR_TH', 0.03)))      # 'A' (MELO 2026-12-03)
+        P = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + 'Z'
+        grad = lambda gid, stops: (f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{t0[0]:.1f}" y1="{t0[1]:.1f}" x2="{h0[0]:.1f}" y2="{h0[1]:.1f}">' + ''.join(f'<stop offset="{o}" stop-color="{c}" stop-opacity="{a}"/>' for o, c, a in stops) + '</linearGradient>')
+        defs = (grad('swg', [(0, '#ffb060', 0), (ud * 0.6, '#ffc070', 0.45), (ud, '#ffd49a', 0.95), (0.85, '#fff6e1', 1), (1, '#ffffff', 1)])      # bright by the time it reaches the dot
+                + grad('swm', [(0, '#fff', 1), (ud * 0.6, '#fff', 1), (ud, '#000', 1), (1, '#000', 1)])
+                + f'<mask id="cutm" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="5000" height="5000"><rect x="-2000" y="-2000" width="5000" height="5000" fill="#fff"/>'
+                  f'<path d="{P}" fill="url(#swm)" stroke="url(#swm)" stroke-width="4" stroke-linejoin="round"/></mask>')
+        cut = f'<defs>{defs}</defs><path fill="url(#swg)" d="{P}"/>' + ''.join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{c}"/>' for x, y, r, c in sp)
+        mask = ' mask="url(#cutm)"'
+        SW.clear()
+        xs_ = [x for x, _ in pts[len(pts) // 3:]] + [x + r for x, _, r, _ in sp]; ys_ = [y for _, y in pts] + [y - r for _, y, r, _ in sp] + [y + r for _, y, r, _ in sp]
+        n_ = len(pts) // 2; vis = pts[int(n_ * ud * 0.6):n_] + pts[n_:len(pts) - int(n_ * ud * 0.6)]      # the part bright enough to see
+        R = max(R, max(xs_) + 6); B = max(B, max(ys_) + 6); T = min(T, min(y for _, y in vis) - 4)      # room for the trail's head and its sparks (its faint tail may run off the left)
+        hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw
+    if SW.get('d'):      # the cut through 勺 in the icon's light (MELO 2026-12-03): warm orange at its tail, white-hot at its head
+        (ax, ay), (bx, by) = SW['a'], SW['b']
+        cut = (f'<defs><linearGradient id="swg" gradientUnits="userSpaceOnUse" x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}">'
+               '<stop offset="0" stop-color="#ffb060" stop-opacity="0.7"/><stop offset="0.55" stop-color="#ffc882"/><stop offset="0.9" stop-color="#fff6e1"/>'
+               f'<stop offset="1" stop-color="#ffffff"/></linearGradient></defs><path fill="url(#swg)" d="{SW["d"]}"/>')
+        SW.clear()
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff"{mask}>{mark}<path d="{zh_d}"/><path d="{en_d}"/>{dr}</g>{cut}</svg>'
     return svg
 SV = {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # Simplified with Simplified Chinese; Traditional with Traditional and English (MELO 2026-12-03)
-for k, v in SV.items(): open(os.path.join(ROOT, f'assets/logo/title-frak-{k}' + ('-angular' if ANG else '') + '.svg'), 'w').write(v + '\n')
+for k, v in SV.items(): open(os.environ.get('TR_OUT', os.path.join(ROOT, f'assets/logo/title-frak-{k}' + ('-angular' if ANG else '') + '.svg')).replace('{k}', k), 'w').write(v + '\n')
 if '--apply' in sys.argv:
     p = os.path.join(ROOT, 'index.html'); h = open(p, encoding='utf-8').read()
     for l in ('hans', 'hant', 'en'):
