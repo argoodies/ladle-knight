@@ -119,11 +119,54 @@ def build(ZT):
         SW.clear()
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff"{mask}>{mark}<path d="{zh_d}"/><path d="{en_d}"/>{dr}</g>{cut}</svg>'
     return svg
-SV = {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # Simplified with Simplified Chinese; Traditional with Traditional and English (MELO 2026-12-03)
+def cut_pts():
+    """the icon's cut, as in build(): a crescent along the circle through its three points, in its own unit box"""
+    import math
+    (ax, ay), (bx, by), (qx, qy) = (0.1, 0.55), (0.5, 0.56), (0.94, 0.84)
+    d = 2 * (ax * (by - qy) + bx * (qy - ay) + qx * (ay - by))
+    cx = ((ax*ax + ay*ay) * (by - qy) + (bx*bx + by*by) * (qy - ay) + (qx*qx + qy*qy) * (ay - by)) / d
+    cy = ((ax*ax + ay*ay) * (qx - bx) + (bx*bx + by*by) * (ax - qx) + (qx*qx + qy*qy) * (bx - ax)) / d
+    R0 = math.hypot(ax - cx, ay - cy); aA, aC = math.atan2(ay - cy, ax - cx), math.atan2(qy - cy, qx - cx)
+    span = (aC - aA) % (2 * math.pi); n = 80; o_, i_ = [], []
+    if span > math.pi: span -= 2 * math.pi
+    for k in range(n + 1):
+        u = k / n; a = aA + span * u; w = 0.12 * math.sin(math.pi * u ** 1.6) ** 0.8
+        o_.append((cx + math.cos(a) * (R0 + w / 2), cy + math.sin(a) * (R0 + w / 2))); i_.append((cx + math.cos(a) * (R0 - w / 2), cy + math.sin(a) * (R0 - w / 2)))
+    return o_ + i_[::-1]
+def build_ul(lang):
+    """one language alone, the cut swept under it like an underline (MELO 2026-12-03)"""
+    CX = 600
+    if lang == 'en':
+        EN, ES = 'Ladle Knight', 150; ew = width(FR, EN, ES); d, _, b = run(FR, EN, ES, CX - ew / 2, 330); dr = ''
+        xs = []; x = CX - ew / 2
+        for ch in EN:
+            w = width(FR, ch, ES); _, _, bb = run(FR, ch, ES, x, 330); xs.append(bb); x += w
+        for i, l in ((1, 20), (6, 14), (10, 26)):
+            bb = xs[i]; x = (bb[0] + bb[2]) / 2 + (6 if i == 6 else 0); y = 330 - 8
+            dr += f'<path d="M{x - 6:.1f},{y:.1f} Q{x - 5:.1f},{y + 8 + l * 0.7:.1f} {x:.1f},{y + 8 + l:.1f} Q{x + 5:.1f},{y + 8 + l * 0.7:.1f} {x + 6:.1f},{y:.1f} Z"/>'
+        b = [b[0], b[1], b[2], max(b[3], 330 + 40)]; uy = b[3] + 4
+    else:
+        ZT, ZS = {'hans': '汤勺骑士', 'hant': '湯勺騎士'}[lang], 150
+        zw = width(ZH, ZT, ZS, 8); d, _, b = run(ZH, ZT, ZS, CX - zw / 2, 300, 8); uy = b[3] + 18; dr = ''
+    if RAMEN:      # the old 拉面怪奇物语 lettering instead (assets/logo/ladle-<lang>.svg, tools/title/mk_ladle.py; MELO 2026-12-03)
+        d = re.search(r' d="([^"]*)"', open(os.path.join(ROOT, f'assets/logo/ladle-{lang}.svg')).read()).group(1); dr = ''
+        xy = [tuple(map(float, m)) for m in re.findall(r'(-?[\d.]+),(-?[\d.]+)', d)]
+        b = [min(x for x, _ in xy), min(y for _, y in xy), max(x for x, _ in xy), max(y for _, y in xy)]
+        CX = (b[0] + b[2]) / 2; uy = b[3] + (b[3] - b[1]) * 0.12
+    pts = cut_pts(); X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0 = min(y for _, y in pts)
+    tw = b[2] - b[0]; fx = tw * 1.08 / (X1 - X0); fy = fx * float(os.environ.get('UL_FLAT', 0.35))      # a little wider than the words, flattened into a sweep
+    ul = [(CX - tw * 0.54 + (x - X0) * fx, uy + (y - Y0) * fy) for x, y in pts]
+    L, T, R, B = min(b[0], min(x for x, _ in ul)) - 12, b[1] - 12, max(b[2], max(x for x, _ in ul)) + 12, max(y for _, y in ul) + 12
+    hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw
+    P = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in ul) + 'Z'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff"><path d="{d}"/>{dr}<path d="{P}"/></g></svg>'
+UL = '--no-ul' not in sys.argv
+RAMEN = '--frak' not in sys.argv      # --frak: the blackletter English and the HK Chinese
+SV = {k: build_ul(k) for k in ('hans', 'hant', 'en')} if UL else {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # was: {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # Simplified with Simplified Chinese; Traditional with Traditional and English (MELO 2026-12-03)
 for k, v in SV.items(): open(os.environ.get('TR_OUT', os.path.join(ROOT, f'assets/logo/title-frak-{k}' + ('-angular' if ANG else '') + '.svg')).replace('{k}', k), 'w').write(v + '\n')
 if '--apply' in sys.argv:
     p = os.path.join(ROOT, 'index.html'); h = open(p, encoding='utf-8').read()
     for l in ('hans', 'hant', 'en'):
-        m = re.search(l + r': `(<svg[^`]*)`', h); h = h[:m.start(1)] + SV['hans' if l == 'hans' else 'hant'] + h[m.end(1):]
+        m = re.search(l + r': `(<svg[^`]*)`', h); h = h[:m.start(1)] + SV[l if l in SV else 'hant'] + h[m.end(1):]
     open(p, 'w', encoding='utf-8').write(h)
 print({k: len(v) for k, v in SV.items()})
