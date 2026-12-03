@@ -9643,6 +9643,20 @@ function drawHeavy(x, y, r, a = 1, rot = -0.6, hl = 0.8) {
   ctx.restore(); /* its back, darker, as on the kitchen knife */
   ctx.restore();
 }
+function swingArc(cx, cy, R, aT, aH, th, col, al) {
+  /* a cut, as the app icon and the title's mark draw it (MELO 2026-12-03): a crescent along the circle round (cx, cy) from its tail at
+     angle aT to its head at aH, sharp at both ends, thickest near the head (th at most), set across the circle's line */
+  const n = 28;
+  ctx.beginPath();
+  for (let k = 0; k <= 2 * n + 1; k++) {
+    const out = k <= n, i = out ? k : 2 * n + 1 - k, u = i / n, a = aT + (aH - aT) * u,
+      w = th * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.6)), 0.8), r = R + (out ? w : -w) / 2;
+    ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fillStyle = css(col, al);
+  ctx.fill();
+}
 function ladleHandle(x, y, R0, ang, len) {
   // the ladle's handle from its cup's rim (cup of radius R0 at x, y) out along ang: a steel shank, then the wooden grip; len: from the cup's centre to the grip's end
   const c = Math.cos(ang),
@@ -18511,22 +18525,12 @@ function drawChurch(t, dt) {
         if (p.sw2 > 0) {
           const u = 1 - p.sw2 / 0.2,
             a0 = p.sa + 1.1 - u * 1.2;
-          ctx.beginPath();
-          ctx.arc(q[0], y - K * 0.5, K * 1.15, a0 - 1.0, a0);
-          ctx.strokeStyle = css([255, 255, 255], 0.9 * (1 - u));
-          ctx.lineWidth = K * 0.14;
-          ctx.lineCap = 'round';
-          ctx.stroke();
+          swingArc(q[0], y - K * 0.5, K * 1.15, a0, a0 - 1.1, K * 0.2, [255, 255, 255], 0.9 * (1 - u)); /* the second blade's cut, the other way round */
         }
         if (p.sw > 0) {
           const u = 1 - p.sw / 0.2,
             a0 = p.sa - 1.1 + u * 1.2;
-          ctx.beginPath();
-          ctx.arc(q[0], y - K * 0.5, K * 1.05, a0, a0 + 1.0);
-          ctx.strokeStyle = css(sl ? [214, 208, 255] : [255, 255, 255], 0.9 * (1 - u));
-          ctx.lineWidth = K * 0.16;
-          ctx.lineCap = 'round';
-          ctx.stroke();
+          swingArc(q[0], y - K * 0.5, K * 1.05, a0 - 0.1, a0 + 1.0, K * 0.22, sl ? [214, 208, 255] : [255, 255, 255], 0.9 * (1 - u));
         }
       },
     });
