@@ -8571,31 +8571,21 @@ function drawWordmark(g, W, H, i, st) {
       g.fillStyle = col;
       g.beginPath(); // one path, filled once, so a dim (locked) emblem has no darker overlaps
       if (mark === 'cross') {
-        g.rect(-1.6, -12, 3.2, 24);
-        g.rect(-8, -5.6, 16, 3.2);
-        for (const [px, py, ax, ay] of [
-          [0, -12, 0, -1],
-          [0, 12, 0, 1],
-          [-8, -4, -1, 0],
-          [8, -4, 1, 0],
-        ]) {
-          g.moveTo(px + ay * 3.2, py + ax * 3.2);
-          g.lineTo(px + ax * 2.2, py + ay * 2.2);
-          g.lineTo(px - ay * 3.2, py - ax * 3.2);
-          g.closePath();
-        } // its four ends flared
+        g.rect(-1.5, -12, 3, 24);
+        g.rect(-6, -6, 12, 3); /* the church's own cross (MELO 2026-12-03): plain square bars, the arm a third of the way down, half as wide as it is tall */
       } else if (mark === 'tree') {
-        for (const [yy, w] of [
-          [-12, 4.5],
-          [-6, 7],
-          [0, 9.5],
+        g.rect(-0.9, 6, 1.8, 6.5); /* the trunk */
+        for (const [yb, h, hw] of [
+          [7, 9, 6.4],
+          [1.5, 8, 4.9],
+          [-3.5, 7, 3.2],
         ]) {
-          g.moveTo(0, yy - 6);
-          g.lineTo(-w, yy + 4);
-          g.lineTo(w, yy + 4);
+          g.moveTo(0, yb - h);
+          g.lineTo(hw, yb);
+          g.lineTo(0, yb + hw * 0.5);
+          g.lineTo(-hw, yb);
           g.closePath();
-        } // a little fir, three tiers
-        g.rect(-1.5, 4, 3, 7);
+        } /* the town's pine (MELO 2026-12-03): three pyramids stacked, each seen from its corner, so every tier ends in a shallow V */
       }
       g.fill('nonzero');
       g.restore();
