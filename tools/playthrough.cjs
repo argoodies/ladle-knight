@@ -46,7 +46,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
   await step('new_game', async note => {
     const r = await js(() => ({ key: SAVEKEY, coins: save.coins, cards: Object.assign({}, save.cards) }));
     note(`key ${r.key}; coins ${r.coins}; cards ${JSON.stringify(r.cards)}`);
-    return r.key === 'ramen_0118' && r.coins === 100 && r.cards.knife === 1 && r.cards.facet === 1 && !r.cards.recall; });
+    return r.key === 'ramen_0120' && r.coins === 100 && r.cards.knife === 1 && r.cards.facet === 1 && !r.cards.recall; });
   await step('title_day', async note => { await js(() => { setLang('hans'); G.n = 0; nWant = () => 0; titleT0 = 5; }); await tick(2); const m = await js(() => mode); note('mode ' + m); return m === 'title'; });
   await step('town', async note => { await tap(195, 600); await tick(2); const m = await js(() => mode); note('after a tap: ' + m); if (m === 'title') { await js(() => { mode = 'world'; $('title').style.display = 'none'; }); note('a tap did not leave the title, forced'); return false; } return true; });
 
