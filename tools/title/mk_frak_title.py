@@ -23,6 +23,7 @@ def run(font, text, size, x, base, track=0):
 def width(font, text, size, track=0):
     hm, cm = font['hmtx'], font.getBestCmap(); k = size / font['head'].unitsPerEm
     return sum(hm[cm[ord(c)]][0] * k for c in text) + track * (len(text) - 1)
+MARK = '--mark' in sys.argv
 def build(ZT):
     CX = 600
     # the English, big: the blackletter line
@@ -30,7 +31,8 @@ def build(ZT):
     ew = width(FR, EN, ES); en_d, _, eb = run(FR, EN, ES, CX - ew / 2, 330)
     # the emblem line over it: a ladle seen from the side (its round bowl, the handle rising from its rim and hooking over), then 湯勺騎士
     ZS, GAP, MS = 64, 22, 3.0      # Chinese size, gap after the mark, the mark's scale (24 units tall at 1)
-    zw = width(ZH, ZT, ZS, 4); mw = 12 * MS
+    zw = width(ZH, ZT, ZS, 4); mw = 12 * MS if MARK else 0
+    if not MARK: GAP = 0
     x0 = CX - (mw + GAP + zw) / 2; zy = 150
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, 4)
     mx, my = x0 + mw / 2, zy - 1.0 * MS
@@ -52,6 +54,7 @@ def build(ZT):
         b = xs[i]; x = (b[0] + b[2]) / 2 + (6 if i == 6 else 0); y = 330 - 8
         dr += f'<path d="M{x - 6:.1f},{y:.1f} Q{x - 5:.1f},{y + 8 + l * 0.7:.1f} {x:.1f},{y + 8 + l:.1f} Q{x + 5:.1f},{y + 8 + l * 0.7:.1f} {x + 6:.1f},{y:.1f} Z"/>'
     L, T = min(eb[0], x0) - 12, zy - 19 * MS - 10; R, B = max(eb[2], x0 + mw + GAP + zw) + 12, max(eb[3], 330 + 40) + 6
+    if not MARK: mark = ''; T = zb[1] - 10      # no ladle mark on the title (MELO 2026-12-03): the Chinese alone, centred
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff">{mark}<path d="{zh_d}"/><path d="{en_d}"/>{dr}</g></svg>'
     return svg
 SV = {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # Simplified with Simplified Chinese; Traditional with Traditional and English (MELO 2026-12-03)
