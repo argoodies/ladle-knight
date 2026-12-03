@@ -25,7 +25,7 @@ L = {
     up='🎲{p}%炼成{a}，{q}%得到{b}。', sure100='一定炼成{a}。', top='已经是最大的，炼出来仍是{a}。', mix='不同颜色的矿石不能一起锻造。',
     lsep='、', mdone='放进去的矿石会合成一块。', mhint='至少再放一块同色的矿石，有机会升一级。'),
   'en': dict(h2='Item guide', item='Item', c=['Forge mineral 1', 'Forge mineral 2', 'Forge mineral 3'], none='None', g=['Weapons', 'Charms', 'Minerals'],
-    mats={'ruby': 'Ruby', 'topaz': 'Topaz', 'sapph': 'Sapphire', 'diam': 'Amethyst', 'stone': 'Bluestone'},
+    mats={'ruby': 'Ruby', 'topaz': 'Topaz', 'sapph': 'Sapphire', 'diam': 'Amethyst', 'stone': 'Cyanstone'},
     q=['Plain gear'], acconly='The {n} takes only its own mineral: {m}.', flower='A flower can’t be forged.',
     mat='Minerals are what you forge with; they can’t be forged themselves.', pick='Put minerals in to see what comes out.',
     dmg='attack damage {v}', spd='attack speed {v}', sep=' ', end='.', role="{r}'s {n}", sp=' ',
