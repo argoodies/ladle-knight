@@ -23,7 +23,8 @@ def run(font, text, size, x, base, track=0):
 def width(font, text, size, track=0):
     hm, cm = font['hmtx'], font.getBestCmap(); k = size / font['head'].unitsPerEm
     return sum(hm[cm[ord(c)]][0] * k for c in text) + track * (len(text) - 1)
-MARK = '--mark' in sys.argv      # no ladle mark by default (MELO 2026-12-03); --mark brings the 'E' one back
+MARK = '--no-mark' not in sys.argv      # the mark: the swing from the app icon (MELO 2026-12-03); --ladle for the old 'E' ladle
+LADLE = '--ladle' in sys.argv
 ANG = '--angular' in sys.argv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def build(ZT):
@@ -34,7 +35,7 @@ def build(ZT):
     # the emblem line over it: a small ladle mark, then the Chinese name. The mark (MELO 2026-12-03, 'E'): the ladle side on, a half-round
     # bowl, its long handle up to the right ending in a little hook; as plain as the chapter cards' cross and tree
     ZS, GAP, MS = 64, 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
-    zw = width(ZH, ZT, ZS, 4); mw = 22.5 * MS if MARK else 0
+    zw = width(ZH, ZT, ZS, 4); mw = (22.5 * MS if LADLE else ZS * 1.2) if MARK else 0
     if not MARK: GAP = 0
     x0 = CX - (mw + GAP + zw) / 2; zy = 150
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, 4)
@@ -48,6 +49,21 @@ def build(ZT):
     mx, my = x0 + mw / 2 - 0.7 * MS, zy - 0.2 * MS
     mark = (f'<g transform="translate({mx:.1f},{my:.1f}) scale({MS})"><path d="M-10,2 A7,7 0 0 0 4,2 Z"/>'
             f'<path d="M1.6,2 L7.6,-10 Q8.6,-12.2 10.8,-11.2 L11.4,-10.9 L10.7,-9.5 L10.1,-9.8 Q9.3,-10.2 8.9,-9.4 L3.8,2 Z"/></g>')
+    if not LADLE:      # the icon's cut: the circle through its three points, a crescent thick in the middle, thinning to a point at both ends, sharpest at the tail
+        import math
+        (ax, ay), (bx, by), (qx, qy) = (0.1, 0.55), (0.5, 0.56), (0.94, 0.84)
+        d = 2 * (ax * (by - qy) + bx * (qy - ay) + qx * (ay - by))
+        cx = ((ax*ax + ay*ay) * (by - qy) + (bx*bx + by*by) * (qy - ay) + (qx*qx + qy*qy) * (ay - by)) / d
+        cy = ((ax*ax + ay*ay) * (qx - bx) + (bx*bx + by*by) * (ax - qx) + (qx*qx + qy*qy) * (bx - ax)) / d
+        R0 = math.hypot(ax - cx, ay - cy); aA, aC = math.atan2(ay - cy, ax - cx), math.atan2(qy - cy, qx - cx)
+        span = (aC - aA) % (2 * math.pi); n = 60; o_, i_ = [], []
+        if span > math.pi: span -= 2 * math.pi
+        for k in range(n + 1):
+            u = k / n; a = aA + span * u; w = 0.2 * math.sin(math.pi * u ** 1.6) ** 0.8      # thicker than the icon's, to hold up this small
+            o_.append((cx + math.cos(a) * (R0 + w / 2), cy + math.sin(a) * (R0 + w / 2))); i_.append((cx + math.cos(a) * (R0 - w / 2), cy + math.sin(a) * (R0 - w / 2)))
+        pts = o_ + i_[::-1]; X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0, Y1 = min(y for _, y in pts), max(y for _, y in pts)
+        f = mw / (X1 - X0); oy = zy - (Y1 - Y0) * f / 2 + ZS * 0.02
+        mark = '<path d="M' + ' L'.join(f'{x0 + (x - X0) * f:.1f},{oy + (y - Y0) * f:.1f}' for x, y in pts) + 'Z"/>'
     # three drips under the blackletter, as on the cards
     dr = ''
     xs = []; x = CX - ew / 2
