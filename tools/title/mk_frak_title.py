@@ -152,10 +152,11 @@ def build_ul(lang):
         d = re.search(r' d="([^"]*)"', open(os.path.join(ROOT, f'assets/logo/ladle-{lang}.svg')).read()).group(1); dr = ''
         xy = [tuple(map(float, m)) for m in re.findall(r'(-?[\d.]+),(-?[\d.]+)', d)]
         b = [min(x for x, _ in xy), min(y for _, y in xy), max(x for x, _ in xy), max(y for _, y in xy)]
-        CX = (b[0] + b[2]) / 2; uy = b[3] + (b[3] - b[1]) * 0.12
+        CX = (b[0] + b[2]) / 2; uy = b[3] - (b[3] - b[1]) * float(os.environ.get('UL_IN', 0.2))      # tucked up into the letters' feet (MELO 2026-12-03)
     pts = cut_pts(); X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0 = min(y for _, y in pts)
-    tw = b[2] - b[0]; fx = tw * 1.08 / (X1 - X0); fy = fx * float(os.environ.get('UL_FLAT', 0.35))      # a little wider than the words, flattened into a sweep
-    ul = [(CX - tw * 0.54 + (x - X0) * fx, uy + (y - Y0) * fy) for x, y in pts]
+    tw = b[2] - b[0]; UW, UC = float(os.environ.get('UL_W', 0.5)), float(os.environ.get('UL_C', 0.62))      # 'C' (MELO 2026-12-03)      # its length as a share of the words', and where its middle sits along them
+    fx = tw * UW / (X1 - X0); fy = fx * float(os.environ.get('UL_FLAT', 1))
+    ul = [(b[0] + tw * UC - tw * UW / 2 + (x - X0) * fx, uy + (y - Y0) * fy) for x, y in pts]
     L, T, R, B = min(b[0], min(x for x, _ in ul)) - 12, b[1] - 12, max(b[2], max(x for x, _ in ul)) + 12, max(y for _, y in ul) + 12
     hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw
     P = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in ul) + 'Z'
