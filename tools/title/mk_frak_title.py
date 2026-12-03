@@ -23,7 +23,7 @@ def run(font, text, size, x, base, track=0):
 def width(font, text, size, track=0):
     hm, cm = font['hmtx'], font.getBestCmap(); k = size / font['head'].unitsPerEm
     return sum(hm[cm[ord(c)]][0] * k for c in text) + track * (len(text) - 1)
-MARK = '--no-mark' not in sys.argv
+MARK = '--mark' in sys.argv      # no ladle mark by default (MELO 2026-12-03); --mark brings the 'E' one back
 ANG = '--angular' in sys.argv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def build(ZT):
