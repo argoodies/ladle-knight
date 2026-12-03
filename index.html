@@ -9654,20 +9654,28 @@ function ladleHandle(x, y, R0, ang, len) {
   line([at(g0), at(len - w)], [150, 100, 62], w * 1.75);
   circ(...at(len - w), w * 0.88, [150, 100, 62]);
 }
+function ladleIn(x, y, R0) {
+  /* inside the ladle's rim, clipped there (the caller saves and restores): a half sphere seen straight into, lit from the upper left, so
+     its wall steps from dark at the upper left to light at the lower right, with no flat floor (MELO 2026-12-03: it read as a basin) */
+  const r = R0 * 0.88; /* the rim a thinner ring (MELO 2026-12-03, was 0.82) */
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.clip();
+  const T = [[112, 120, 152], [150, 158, 186], [186, 194, 216], [222, 228, 242]];
+  for (let k = 0; k < T.length; k++) {
+    const q = k / T.length;
+    circ(x + r * 0.34 * q, y + r * 0.34 * q, r * (1 - 0.3 * q), T[k]);
+  } /* flat steps of steel, darkest under the rim at the upper left, lightest on the far wall at the lower right (MELO 2026-12-03: flat tones, no gradient) */
+}
 function ladleAt(x, y, R0, ang, fill) {
   // the ramen pot's ladle seen from the front, its cup at x, y (radius R0), the handle out along ang; fill: what is in it (MELO 2026-12-03)
   ladleHandle(x, y, R0, ang, R0 * 3.1);
   circ(x, y, R0, [222, 228, 242]); /* the rim */
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, R0 * 0.82, 0, TAU);
-  ctx.clip();
-  ctx.fillStyle = css([132, 140, 168]);
-  ctx.fillRect(x - R0, y - R0, R0 * 2, R0 * 2);
-  circ(x + R0 * 0.24, y + R0 * 0.24, R0 * 0.72, [214, 220, 236]); /* hollow, lit from the upper left */
+  ladleIn(x, y, R0);
   if (fill === 'noodle') {
     const cx = x, cy = y;
-    circ(cx, cy, R0 * 0.82, [236, 212, 140]);
+    circ(cx, cy, R0 * 0.88, [236, 212, 140]);
     for (let i = 0; i < 6; i++) {
       const rr = R0 * (0.12 + 0.13 * i), off = i * 1.3;
       ctx.beginPath();
@@ -9676,7 +9684,7 @@ function ladleAt(x, y, R0, ang, fill) {
       ctx.lineWidth = R0 * 0.13;
       ctx.stroke();
     }
-  } else if (fill) circ(x, y, R0 * 0.82, fill); /* full to the rim (MELO 2026-12-03): a coil of noodles like the bowl's, or plain soup; no gleam */
+  } else if (fill) circ(x, y, R0 * 0.88, fill); /* full to the rim (MELO 2026-12-03): a coil of noodles like the bowl's, or plain soup; no gleam */
   ctx.restore();
 }
 function drawFacet(x, y, r, a = 1, rot = -0.6, hl = 0.85) {
@@ -9696,12 +9704,7 @@ function drawFacet(x, y, r, a = 1, rot = -0.6, hl = 0.85) {
   line([[-r * 0.03, gy + r * 0.02], [-r * 0.03, ey - r * 0.1]], [176, 122, 80], Math.max(1, r * 0.05)); /* light along the wood */
   circ(0, cy, R0, [222, 228, 242]); /* the cup, its rim lit all round */
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(0, cy, R0 * 0.82, 0, TAU);
-  ctx.clip(); /* inside the rim: a half sphere seen straight into, the light from the upper left */
-  ctx.fillStyle = css([132, 140, 168]);
-  ctx.fillRect(-R0, cy - R0, R0 * 2, R0 * 2); /* the near wall under the rim, at the upper left, in shade */
-  circ(R0 * 0.24, cy + R0 * 0.24, R0 * 0.72, [214, 220, 236]); /* the far wall, at the lower right, in the light */
+  ladleIn(0, cy, R0);
   ctx.restore();
   ctx.restore();
 }
@@ -12094,12 +12097,7 @@ function drawItem0(id, x, y, r) {
       oy = cy - h * 0.05; // the cup's round mouth square to us (MELO 2026-12-03): we look straight into it
     circ(cx, oy, R0, [222, 228, 242]); /* the cup, its rim lit all round */
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, oy, R0 * 0.82, 0, TAU);
-    ctx.clip(); /* inside the rim: a half sphere seen straight into, the light from the upper left */
-    ctx.fillStyle = css([132, 140, 168]);
-    ctx.fillRect(cx - R0, oy - R0, R0 * 2, R0 * 2); /* the near wall under the rim at the upper left in shade (MELO 2026-12-03: hollow, not a dome) */
-    circ(cx + R0 * 0.24, oy + R0 * 0.24, R0 * 0.72, [214, 220, 236]); /* the far wall, at the lower right, in the light */
+    ladleIn(cx, oy, R0);
     ctx.restore();
     ctx.restore();
   }
