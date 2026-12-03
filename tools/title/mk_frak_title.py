@@ -36,7 +36,7 @@ def width(font, text, size, track=0):
 MARK = '--mark' in sys.argv      # the small mark before the Chinese: off now the swing runs through 勺 itself (MELO 2026-12-03); --mark brings it back
 SWING = '--swing' in sys.argv      # 勺 with a short swing through it in place of its dot (tools/title/swing_shao.py), superseded by:
 TRAIL = '--trail' in sys.argv      # one long swing across the whole title, through the place of 勺's dot (tools/title/title_trail.py), dropped too
-MID = '--no-mid' not in sys.argv      # the plain white cut set in a gap one character wide between 汤勺 and 骑士 (MELO 2026-12-03)
+MID = '--mid' in sys.argv      # the plain white cut set in a gap one character wide between 汤勺 and 骑士 (MELO 2026-12-03)
 LADLE = '--ladle' in sys.argv
 ANG = '--angular' in sys.argv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -93,7 +93,14 @@ def build(ZT):
         dr += f'<path d="M{x - 6:.1f},{y:.1f} Q{x - 5:.1f},{y + 8 + l * 0.7:.1f} {x:.1f},{y + 8 + l:.1f} Q{x + 5:.1f},{y + 8 + l * 0.7:.1f} {x + 6:.1f},{y:.1f} Z"/>'
     L, T = min(eb[0], x0, zb[0]) - 12, min(zb[1], zy - 12 * MS) - 10; R, B = max(eb[2], x0 + mw + GAP + zw) + 12, max(eb[3], 330 + 40) + 6
     hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw      # the box even about the centre line, so the game centres the line on the page
-    if not MARK and not MID: mark = ''      # --no-mark: the Chinese alone, centred
+    if not MARK and not MID: mark = ''
+    if ZUL:      # the short cut, at the icon's curve, swept under the Chinese line and into it (MELO 2026-12-03, the title screen's 'C')
+        pts = cut_pts(); X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0 = min(y for _, y in pts)
+        tw = zb[2] - zb[0]; UW, UC = float(os.environ.get('ZU_W', 0.44)), float(os.environ.get('ZU_C', 0.62)); fx = tw * UW / (X1 - X0)
+        uy = zb[3] - (zb[3] - zb[1]) * float(os.environ.get('ZU_IN', 0.1))
+        ul = [(zb[0] + tw * UC - tw * UW / 2 + (x - X0) * fx, uy + (y - Y0) * fx) for x, y in pts]
+        mark = '<path d="M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in ul) + 'Z"/>'
+        R = max(R, max(x for x, _ in ul) + 12); hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw      # --no-mark: the Chinese alone, centred
     cut = ''; mask = ''
     if SW.get('dot'):      # the long trail
         import title_trail
@@ -161,7 +168,8 @@ def build_ul(lang):
     hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw
     P = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in ul) + 'Z'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff"><path d="{d}"/>{dr}<path d="{P}"/></g></svg>'
-UL = '--no-ul' not in sys.argv
+UL = '--ul' in sys.argv      # one language each, the cut under it; superseded by ZUL
+ZUL = '--no-zul' not in sys.argv      # the two-line title with the short cut under the Chinese (MELO 2026-12-03)
 RAMEN = '--frak' not in sys.argv      # --frak: the blackletter English and the HK Chinese
 SV = {k: build_ul(k) for k in ('hans', 'hant', 'en')} if UL else {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # was: {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # Simplified with Simplified Chinese; Traditional with Traditional and English (MELO 2026-12-03)
 for k, v in SV.items(): open(os.environ.get('TR_OUT', os.path.join(ROOT, f'assets/logo/title-frak-{k}' + ('-angular' if ANG else '') + '.svg')).replace('{k}', k), 'w').write(v + '\n')
