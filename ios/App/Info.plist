@@ -4,8 +4,8 @@
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>zh-Hant</string>
   <key>CFBundleLocalizations</key><array><string>zh-Hant</string><string>zh-Hans</string><string>en</string></array>
-  <key>CFBundleDisplayName</key><string>拉麵怪奇物語</string>
-  <key>CFBundleName</key><string>拉麵怪奇物語</string>
+  <key>CFBundleDisplayName</key><string>湯勺騎士</string>
+  <key>CFBundleName</key><string>湯勺騎士</string>
   <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
   <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
