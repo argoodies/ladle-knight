@@ -37,7 +37,7 @@ def build(ZT):
     ZS, GAP, MS = 64, 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
     zw = width(ZH, ZT, ZS, 4); mw = (22.5 * MS if LADLE else ZS * 1.2) if MARK else 0
     if not MARK: GAP = 0
-    x0 = CX - (mw + GAP + zw) / 2; zy = 150
+    x0 = CX - zw / 2 - GAP - mw; zy = 150      # the Chinese itself centred, the mark just before it (MELO 2026-12-03)
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, 4)
     if ANG:      # --angular: the Chinese in the old 拉面怪奇物语 lettering instead (tools/title/zh_angular.py)
         import zh_angular
@@ -73,6 +73,7 @@ def build(ZT):
         b = xs[i]; x = (b[0] + b[2]) / 2 + (6 if i == 6 else 0); y = 330 - 8
         dr += f'<path d="M{x - 6:.1f},{y:.1f} Q{x - 5:.1f},{y + 8 + l * 0.7:.1f} {x:.1f},{y + 8 + l:.1f} Q{x + 5:.1f},{y + 8 + l * 0.7:.1f} {x + 6:.1f},{y:.1f} Z"/>'
     L, T = min(eb[0], x0) - 12, min(zb[1], zy - 12 * MS) - 10; R, B = max(eb[2], x0 + mw + GAP + zw) + 12, max(eb[3], 330 + 40) + 6
+    hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw      # the box even about the centre line, so the game centres the Chinese, not the mark and the Chinese together
     if not MARK: mark = ''      # --no-mark: the Chinese alone, centred
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff">{mark}<path d="{zh_d}"/><path d="{en_d}"/>{dr}</g></svg>'
     return svg
