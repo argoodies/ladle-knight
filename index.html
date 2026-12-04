@@ -9573,7 +9573,8 @@ const FIRE_UP = 6 /* when the small fire, grown to fill its round, suddenly shoo
     const a = fireAge(f);
     return 0.2 + 0.4 * (fireSz(a) - 0.16) / 0.84 + 0.4 * fireBurst(a);
   };
-function drawFirePillar(P, f, t, s) {
+function drawFirePillar(P, f, t, s, mode = 'body') {
+  /* mode (MELO 2026-12-04, so what stands in front of it hides it): 'body' the flames, drawn among everything on the floor in its place; 'cut' the same shape cut out of the thicket's dark; 'glow' only its light, over the dark */
   /* the pillar of fire where the great demon burned (MELO 2026-12-04): its light on the thicket (no pine shadows: MELO 2026-12-04), then the flames themselves, from the floor up past the top of the screen, and embers rising */
   const g = fireGrow(f);
   if (g <= 0) return;
@@ -9589,15 +9590,19 @@ function drawFirePillar(P, f, t, s) {
     rim = [...Array(32)].map((_, i) => P(f.x + Math.cos((i / 32) * TAU) * R, f.y + Math.sin((i / 32) * TAU) * R, 0)),
     hw = Math.max(...rim.map(q => Math.abs(q[0] - b[0]))) * spread,
     hv = Math.max(...rim.map(q => Math.abs(q[1] - b[1]))) * spread;
+  const OP = mode === 'cut' ? 'destination-out' : 'lighter';
+  if (mode === 'glow') {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    glow(b[0], b[1] - s * 0.8, s * 7 * g * fl, [255, 110, 40], 0.42 * g);
+    glow(b[0], b[1] - s * 0.4, s * 2.6 * g, [255, 180, 90], 0.6 * g);
+    ctx.restore();
+    return;
+  }
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = OP;
   ell(b[0], b[1], hw * 1.1, hv * 1.1, [190, 36, 24], 0.5 * fin);
   ell(b[0], b[1], hw * 0.75, hv * 0.75, [255, 96, 32], 0.45 * fin) /* the round of ground burning, in the pillar's own reds */;
-  glow(b[0], b[1] - s * 0.8, s * 7 * g * fl, [255, 110, 40], 0.42 * g);
-  glow(b[0], b[1] - s * 0.4, s * 2.6 * g, [255, 180, 90], 0.6 * g);
-  ctx.restore();
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
   for (const [wk, col, al] of [
     [1.0, [190, 36, 24], 0.5],
     [0.7, [255, 96, 32], 0.6],
@@ -9631,27 +9636,7 @@ function drawFirePillar(P, f, t, s) {
     ctx.closePath();
     ctx.fill();
   }
-  for (let i = 0; i < 16; i++) {
-    const a0 = (i / 16) * TAU + t * 0.4,
-      h = s * (0.5 + 0.35 * Math.abs(Math.sin(t * 9 + i * 2))) * (0.7 + 0.3 * g) * (0.35 + 0.65 * sz),
-      bx = b[0] + Math.cos(a0) * hw * 1.02,
-      by = b[1] + Math.sin(a0) * hv * 1.02,
-      sw = Math.sin(t * 8 + i) * s * 0.08;
-    for (const [wk, col, al] of [
-      [1.0, [190, 36, 24], 0.5],
-      [0.7, [255, 96, 32], 0.6],
-      [0.42, [255, 190, 90], 0.75],
-    ])
-      poly(
-        [
-          [bx - s * 0.17 * wk * (0.4 + 0.6 * sz), by],
-          [bx + s * 0.17 * wk * (0.4 + 0.6 * sz), by],
-          [bx + sw, by - h * (0.45 + 0.55 * wk)],
-        ],
-        col,
-        al * fin,
-      );
-  } /* little tongues of flame all round the round's edge, layered in the pillar's own colours (MELO 2026-12-04) */
+  if (mode === 'cut') return ctx.restore();
   for (let i = 0; i < 36; i++) {
     const h1 = Math.sin(i * 12.9898) * 43758.5453,
       rr = h1 - Math.floor(h1),
@@ -9662,31 +9647,88 @@ function drawFirePillar(P, f, t, s) {
   } /* embers rising */
   ctx.restore();
 }
-function drawBurn(P, f, t, s) {
-  /* one flame of the line of fire the great demon's arrow leaves, two seconds, in the pillar's colours; drawn in its place among everything on the floor, so what stands in front hides it (MELO 2026-12-04) */
-  const q = P(f.x, f.y, 0),
-    al = clamp(f.t / 0.12) * clamp((2 - f.t) / 0.5),
-    sd = f.x * 7.3 + f.y * 3.1,
-    h = s * (0.32 + 0.1 * Math.sin(t * 11 + sd)) * (0.6 + 0.4 * clamp(f.t / 0.3));
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ell(q[0], q[1], s * 0.2, s * 0.09, [190, 36, 24], 0.35 * al);
-  for (const [wk, col, a] of [
-    [1.0, [190, 36, 24], 0.5],
-    [0.7, [255, 96, 32], 0.6],
-    [0.42, [255, 190, 90], 0.75],
-  ])
+function pillarRim(f, s) {
+  /* the ruby's fire all round the pillar's round, standing in place; each flame its own place among the rest, so the torch and the towers before it hide it (MELO 2026-12-04) */
+  const fa = fireAge(f),
+    sz = fireSz(fa),
+    fin = clamp(fa / 1.6),
+    R = 1.1 * sz * 1.02;
+  if (fireGrow(f) <= 0) return [];
+  return [...Array(16)].map((_, i) => {
+    const a0 = (i / 16) * TAU;
+    return { x: f.x + Math.cos(a0) * R, y: f.y + Math.sin(a0) * R, k: s * 0.6 * (0.45 + 0.55 * sz), al: fin, sd: i * 1.9 };
+  });
+}
+function rubyFlames(x, y, k, t, fa, sd = 0, gl = 1) {
+  /* the ruby's fire, as on a foe set alight: little flames licking up; the thicket's fires all burn with it (MELO 2026-12-04) */
+  if (gl) glow(x, y - k * 0.6, k * 1.1, [255, 140, 60], 0.6 * fa * gl);
+  for (let i = 0; i < 6; i++) {
+    const ph = (t * 2.2 + i / 6 + sd * 0.37) % 1,
+      fx2 = x + Math.sin(i * 2.1 + t * 3 + sd) * k * 0.26,
+      fy = y - k * (0.2 + ph * 1.2),
+      r2 = k * 0.2 * (1 - ph * 0.7);
     poly(
       [
-        [q[0] - s * 0.13 * wk, q[1]],
-        [q[0] + s * 0.13 * wk, q[1]],
-        [q[0] + Math.sin(t * 8 + sd) * s * 0.05, q[1] - h * (0.45 + 0.55 * wk)],
+        [fx2, fy - r2 * 2.2],
+        [fx2 + r2, fy],
+        [fx2, fy + r2 * 0.8],
+        [fx2 - r2, fy],
       ],
-      col,
-      a * al,
+      mix([255, 220, 120], [240, 90, 40], ph),
+      0.9 * fa * (1 - ph * 0.5),
     );
-  ctx.restore();
+  }
 }
+function drawBurn(P, f, t, s) {
+  /* one flame of the line of fire the great demon's arrow leaves, two seconds, the ruby's fire; drawn in its place among everything on the floor, so what stands in front hides it (MELO 2026-12-04) */
+  const q = P(f.x, f.y, 0),
+    al = clamp(f.t / 0.12) * clamp((2 - f.t) / 0.5);
+  rubyFlames(q[0], q[1], s * 0.5 * (0.6 + 0.4 * clamp(f.t / 0.3)), t, al, f.x * 7.3 + f.y * 3.1, 0.6);
+}
+function fireNear(f) {
+  /* after the pillar shoots up, the pines and watchtowers within 2 cells of it catch, one after another, slowly: a pine all over its topmost cone, a watchtower at the tops of its posts (MELO 2026-12-04) */
+  if (!f) return [];
+  const fa = fireAge(f),
+    L = [],
+    dd = (x, y) => Math.hypot(x - f.x, y - f.y),
+    near = (x, y) => dd(x, y) <= 2; /* within 2 cells of it (MELO 2026-12-04) */
+  for (const [x, y] of PINES)
+    if (near(x, y))
+      L.push({
+        d: dd(x, y),
+        pts: [
+          [-0.16, 0.12, 1.5, 0.62],
+          [0.12, -0.16, 1.5, 0.62],
+          [0.1, 0.1, 1.48, 0.7],
+          [0, 0, 1.78, 0.6],
+        ].map(([ox, oy, z, sc]) => ({ x: x + ox, y: y + oy, z, k: x + y + 0.01, sc })),
+      });
+  for (const [x, y] of TOWERS)
+    if (near(x, y)) {
+      const x0 = x - 0.5,
+        y0 = y - 0.5;
+      L.push({
+        d: dd(x, y),
+        pts: [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+          [1, 1],
+        ].map(([a, b]) => ({ x: x0 + a, y: y0 + b, z: TOWH + 0.55, k: a && b ? x + y + 1.07 : x + y + 0.525, sc: 0.8 })) /* over the deck's rails; the nearest post's after the post itself */,
+      });
+    }
+  L.sort((a, b) => a.d - b.d);
+  const out = [];
+  L.forEach((o, i) => {
+    const al = clamp((fa - FIRE_UP - 1.2 - i * 0.9) / 3);
+    if (al > 0) for (const p of o.pts) out.push({ ...p, al });
+  });
+  return out;
+}
+function drawNearFire(P, o, t, s) {
+  const q = P(o.x, o.y, o.z);
+  rubyFlames(q[0], q[1] + s * 0.12, s * 0.75 * o.sc * (0.5 + 0.5 * o.al), t, o.al, o.x * 5.3 + o.y * 2.9);
+} /* the ruby's fire on them */
 let darkCv = null; /* the thicket's dark drawn aside, so the burning lines can open holes of light in it */
 function drawTopple(x, y, K, u, dir, body) {
   // anyone falling as the chef falls: a stagger, then toppling about the feet to lie on the floor; body draws them standing at 0,0
@@ -11623,8 +11665,8 @@ const WPN = {
   longspear: { form: 'spear', cd: 0.6, cut: 2, reach: 1.5 },
   ironspear: { form: 'spear', cd: 0.72, cut: 3, reach: 1.5, big: 1.3, col: [168, 174, 190] }, // spears (MELO 2026-11-28): a little softer than a knife, but they reach a cell and a half (MELO 2026-11-28; was two)
   longbow: { form: 'bow', cd: 0.38, cut: 1, parry: 2, reach: 4 },
-  javelin: { form: 'jav', cd: 1.05, cut: 5, reach: 4, col: [214, 220, 232] } /* the javelin (MELO 2026-12-04): thrown as far as a bow reaches, slow, but it hits very hard */,
-  twinjav: { form: 'jav', cd: 1.6, cut: 4, twin: 1, reach: 4, col: [214, 220, 232] } /* the twin javelins: one in each hand, both thrown */,
+  javelin: { form: 'jav', cd: 0.7, cut: 2, reach: 4, /* damage 10, speed 6 (MELO 2026-12-04; was 25 / 4) */ col: [214, 220, 232] } /* the javelin (MELO 2026-12-04): thrown as far as a bow reaches, slow, but it hits very hard */,
+  twinjav: { form: 'jav', cd: 1.05, cut: 1.6, twin: 1, reach: 4, /* damage 8, speed 4×2 (MELO 2026-12-04; was 20 / 3×2) */ col: [214, 220, 232] } /* the twin javelins: one in each hand, both thrown */,
   heavybow: { form: 'bow', cd: 0.38, cut: 1.4, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] },
 }; // bows: softer still, but they reach four; hammers, spears and bows hit a little harder (MELO 2026-11-29): hammers ~70-85%, spears ~70-90%, bows ~55% of the kitchen knife's damage a second
 const WNAME = {
@@ -14561,7 +14603,7 @@ function archerAI(e, dx, dy, d, dt) {
       e.n = (e.n || 0) + 1;
       if (e.n >= (e.burst || 1)) {
         e.n = 0;
-        e.burst = big ? 3 + Math.floor(Math.random() * 3) : Math.random() < 0.5 ? 1 : 2;
+        e.burst = 3 + Math.floor(Math.random() * 3);
         if (Math.random() < 0.7) {
           let bx = e.x,
             by = e.y;
@@ -14580,8 +14622,8 @@ function archerAI(e, dx, dy, d, dt) {
           e.wy = by;
           e.mv = 2.2;
         }
-        e.cd = big ? rnd(0.15, 0.3) : rnd(0.5, 0.9);
-      } else e.cd = big ? 0.18 : 0.45; /* the great demon looses three times as often (MELO 2026-12-04) */
+        e.cd = rnd(0.15, 0.3);
+      } else e.cd = 0.18; /* small demon and great alike, quick volleys of three to five (MELO 2026-12-04: the small one at the great one's pace) */
     }
     return;
   }
@@ -14594,8 +14636,9 @@ function archerAI(e, dx, dy, d, dt) {
   if (d > (big ? 5.5 : 3.9)) walk(p.x, p.y, 1.8);
   else if (d < 2) walk(e.x - dx, e.y - dy, 1.4);
   if (e.cd <= 0 && d <= (big ? 6 : 4.1)) {
-    e.wind = e.windT = big ? 0.25 : 0.7;
-    sfx(700, 0.5, 0.04, 'sawtooth');
+    e.wind = e.windT = 0.25;
+    noise(0.25, 0.06, 500, 260);
+    sfx(98, 0.25, 0.05, 'triangle'); /* the bow drawn: a low soft creak, no ding (MELO 2026-12-04: the ding was harsh) */
   }
 }
 const cut2Head = b => [b.x - 0.8, b.y + 0.8]; /* where the fallen great demon's head lies: it falls to the right on screen */
@@ -14603,8 +14646,9 @@ const C2_DARK = 2.5 /* the great demon down: a while as it is, then down to blac
   C2_ON = 4.5 /* out of the black on the body, as a small flame starts on it */,
   C2_UP = C2_ON + 0.1 + FIRE_UP /* the pillar */,
   cut2Black = u => (u < C2_ON ? clamp((u - C2_DARK) / 1.5) : 1 - clamp((u - C2_ON) / 1.8)),
-  cut2Zoom = u => 1 - 0.32 * ease(clamp((u - C2_UP - 0.6) / 4.5)), /* the fire up, the camera slowly draws back, and stays */
-  cut2Card = q => q.t - (C2_UP + 4.6); /* then over the still picture the chapter's title slowly comes up */
+  cut2Pull = u => ease(clamp((u - C2_UP - 0.6) / 8)) /* the fire up, the camera draws back over eight seconds, as the church story's last scene does (MELO 2026-12-04; was 4.5 and eased again on top) */,
+  cut2Zoom = u => 1 - 0.32 * cut2Pull(u),
+  cut2Card = q => q.t - (C2_UP + 8.4); /* then over the still picture the chapter's title slowly comes up */
 function cut2Step(dt) {
   /* the thicket's ending (MELO 2026-12-04): the great demon falls; a while, then down to black; out of the black on its body, a small flame slowly starting;
      it grows and grows, then all at once shoots up into the sky; the camera slowly draws back; the chapter's title; down to black again, and back, as after the church's story: the chest */
@@ -14999,11 +15043,9 @@ function enterChurch(ch = 1) {
       bell(196, 0.12);
       return;
     } /* won before: the fire, the torch, and the flower girl */
-    c.exitOpen = true;
-    c.gate = [CX1 - 0.6, CW / 2];
     bell(196, 0.12);
     return;
-  } /* the thicket: the circle home is there until the torch is lit, and again once it is won */
+  } /* the thicket: as in the church, no circle home on coming in (MELO 2026-12-04, 0.1.22); it comes only once the chapter is won */
   if (!save.ch1 && SCA.whirlwind_story) {
     save.ch1 = { x: 5.5, y: CW / 2 };
     saveNow();
@@ -18210,14 +18252,14 @@ function drawChurch(t, dt) {
     K = s * 0.8,
     Hh = 5;
   const hd = c.cut2 ? cut2Head(c.cut2.b) : null,
-    cb = hd && c.cut2.t >= C2_ON - 0.4 ? (c.cut2.t < C2_UP + 0.6 ? [hd[0] + 0.6, hd[1] - 0.4] : [lerp(hd[0] + 0.6, CL / 2, 0.45), lerp(hd[1] - 0.4, CW / 2, 0.45)]) : null, /* the ending: the camera on the fallen great demon, then drawn back to a still view of the thicket */
+    cb = hd && c.cut2.t >= C2_ON - 0.4 ? [lerp(hd[0] + 0.6, lerp(hd[0] + 0.6, CL / 2, 0.45), cut2Pull(c.cut2.t)), lerp(hd[1] - 0.4, lerp(hd[1] - 0.4, CW / 2, 0.45), cut2Pull(c.cut2.t))] : null, /* the ending: the camera on the fallen great demon, then drawn back to a still view of the thicket */
     fx = (cb ? cb[0] : p.x) - 1.4,
     fy = lerp(cb ? cb[1] : p.y, 3.5, 0.6);
   if (!c.cam) c.cam = [fx, fy];
   {
-    const slow = c.cut2 && c.cut2.t > C2_UP,
-      k = 1 - Math.pow(slow ? 0.4 : 0.01, dt); /* drawing back, and coming back after, it moves slowly */
-    c.zk = lerp(c.zk || 1, c.cut2 ? cut2Zoom(c.cut2.t) : 1, 1 - Math.pow(slow ? 0.3 : 0.01, dt));
+    const pull = c.cut2 && c.cut2.t > C2_UP,
+      k = pull ? 1 : 1 - Math.pow(0.01, dt); /* drawing back, it follows the eased pull itself, steady (MELO 2026-12-04) */
+    c.zk = pull ? cut2Zoom(c.cut2.t) : lerp(c.zk || 1, c.cut2 ? cut2Zoom(c.cut2.t) : 1, 1 - Math.pow(0.01, dt));
     c.cam[0] = lerp(c.cam[0], fx, k);
     c.cam[1] = lerp(c.cam[1], fy, k);
   }
@@ -18660,6 +18702,19 @@ function drawChurch(t, dt) {
           circ(q[0], q[1], Math.max(2, s * 0.065), [240, 255, 200], 0.4 + 0.6 * al);
         },
       }); /* the fireflies, each in its place among the pines and the towers */
+    for (const o of fireNear(c.fire)) objs.push({ k: o.k, d: () => drawNearFire(P, o, t, s) });
+    if (c.fire) {
+      const f = c.fire;
+      objs.push({ k: f.x + f.y, d: () => drawFirePillar(P, f, t, s, 'body') });
+      for (const o of pillarRim(f, s))
+        objs.push({
+          k: o.x + o.y,
+          d: () => {
+            const q = P(o.x, o.y, 0);
+            rubyFlames(q[0], q[1], o.k, t, o.al, o.sd, 0);
+          },
+        });
+    } /* the pillar and the flames round it in their places among everything else (MELO 2026-12-04: the torch before it hid nothing) */
     for (const [x, y] of TOWERS) {
       const w = 1.0,
         h = TOWH,
@@ -19225,26 +19280,7 @@ function drawChurch(t, dt) {
           glow(x, by, k * 0.45, [236, 200, 120], 0.5);
           drawScales(x, by, k * 0.2, 0.95);
         } // under the Advocate's shield: a small pair of scales floats above it
-        if (e.burnN > 0 && e.hp > 0) {
-          const fa = Math.min(1, Math.max(e.burn, 0) / 0.3 + 0.2);
-          glow(x, y - k * 0.6, k * 1.1, [255, 140, 60], 0.6 * fa);
-          for (let i = 0; i < 6; i++) {
-            const ph = (t * 2.2 + i / 6) % 1,
-              fx2 = x + Math.sin(i * 2.1 + t * 3) * k * 0.26,
-              fy = y - k * (0.2 + ph * 1.2),
-              r2 = k * 0.2 * (1 - ph * 0.7);
-            poly(
-              [
-                [fx2, fy - r2 * 2.2],
-                [fx2 + r2, fy],
-                [fx2, fy + r2 * 0.8],
-                [fx2 - r2, fy],
-              ],
-              mix([255, 220, 120], [240, 90, 40], ph),
-              0.9 * fa * (1 - ph * 0.5),
-            );
-          }
-        } // on fire: little flames lick up it
+        if (e.burnN > 0 && e.hp > 0) rubyFlames(x, y, k, t, Math.min(1, Math.max(e.burn, 0) / 0.3 + 0.2)); // on fire: little flames lick up it
         if (e.stun > 0 && e.hp > 0)
           for (let i = 0; i < 3; i++) {
             const g = t * 5 + (i * TAU) / 3,
@@ -19335,9 +19371,11 @@ function drawChurch(t, dt) {
   if (c.ch2) {
     const q = P(TORCH[0], TORCH[1], 0.6),
       f = clamp(c.torchF || 0),
-      bn = (c.burns || []).map(b => [b.x, b.y, 0.15, clamp(b.t / 0.12) * clamp((2 - b.t) / 0.5), 0.6]).concat(fliesNow(t).map(f => [f[0], f[1], f[2], f[3] * 0.6, 0.45])) /* the lines of fire and the fireflies light their own bit of the dark */,
-      g2 = bn.length ? ((darkCv = darkCv || document.createElement('canvas')), darkCv.getContext('2d')) : ctx;
-    if (bn.length) {
+      bn = (c.burns || []).map(b => [b.x, b.y, 0.15, clamp(b.t / 0.12) * clamp((2 - b.t) / 0.5), 0.6]).concat(fliesNow(t).map(f => [f[0], f[1], f[2], f[3] * 0.6, 0.45]))
+        .concat(fireNear(c.fire).map(o => [o.x, o.y, o.z, o.al * 0.8, 0.9]))
+        .concat(c.fire ? pillarRim(c.fire, s).map(o => [o.x, o.y, 0.2, o.al * 0.7, 0.6]) : []) /* the lines of fire and the fireflies light their own bit of the dark */,
+      g2 = bn.length || c.fire ? ((darkCv = darkCv || document.createElement('canvas')), darkCv.getContext('2d')) : ctx;
+    if (g2 !== ctx) {
       const cv = ctx.canvas;
       if (darkCv.width !== cv.width || darkCv.height !== cv.height) {
         darkCv.width = cv.width;
@@ -19353,7 +19391,16 @@ function drawChurch(t, dt) {
     g.addColorStop(1, css([6, 8, 22], 0.4)); /* lighter than it was (MELO 2026-12-04: not so heavy) */
     g2.fillStyle = g;
     g2.fillRect(0, 0, W, H);
-    if (bn.length) {
+    if (g2 !== ctx) {
+      if (c.fire) {
+        const c0 = ctx;
+        ctx = g2;
+        try {
+          drawFirePillar(P, c.fire, t, s, 'cut');
+        } finally {
+          ctx = c0;
+        }
+      } /* the pillar's own shape cut out of the dark, so it burns bright and still sits behind what stands before it */
       g2.globalCompositeOperation = 'destination-out';
       for (const [bx, by, bz, al, br] of bn) {
         const o = P(bx, by, bz),
@@ -19370,7 +19417,7 @@ function drawChurch(t, dt) {
       ctx.drawImage(darkCv, 0, 0);
       ctx.restore();
     } /* the lines of fire light their own patch of the dark (MELO 2026-12-04) */
-    if (c.fire) drawFirePillar(P, c.fire, t, s);
+    if (c.fire) drawFirePillar(P, c.fire, t, s, 'glow');
     } /* the thicket's dark over everything on the floor, chef and foes too; the torch lit opens only a small ring of it (MELO 2026-12-04); the shots, waves and beams are drawn after, so they still show */
   if (LIT > 0 && c.storyIn) {
     const WL = [255, 246, 228],
@@ -19477,7 +19524,7 @@ function drawChurch(t, dt) {
       [0.18, 0.4],
       [0.07, 0.95],
     ]) {
-      ctx.strokeStyle = wd < 0.1 ? css([255, 200, 190], al) : css([255, 50, 60], al);
+      ctx.strokeStyle = wd < 0.1 ? css(b.fire ? [255, 226, 150] : [255, 200, 190], al) : css(b.fire ? [255, 110, 40] : [255, 50, 60], al);
       ctx.lineWidth = K * wd;
       ctx.beginPath();
       ctx.moveTo(a0[0], a0[1]);
@@ -19485,7 +19532,7 @@ function drawChurch(t, dt) {
       ctx.stroke();
     }
     ctx.restore();
-    glow(a1[0], a1[1], K * 0.35, [255, 60, 60], 0.5);
+    glow(a1[0], a1[1], K * 0.35, b.fire ? [255, 140, 60] : [255, 60, 60], 0.5);
   } /* the archer's shot: just a short red beam of light (MELO 2026-12-04) */
   for (const w of c.waves) {
     const wz = w.z0 ? lerp(w.z0, 0.55, clamp(w.t / 1.2)) : 0.55,
