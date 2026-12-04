@@ -10997,12 +10997,13 @@ function gemPassive(e) {
 function churchDrop(e) {
   // every vortex demon, small or great, always leaves one plain thing when you fell it (MELO 2026-11-28), on the floor by its body, picked up with a tap; other foes leave nothing
   if (e.kind !== 'whirl' && !e.suck && e.kind !== 'archer' && e.kind !== 'bigdemon') return; /* in the thicket, its demons, as the church's whirlwinds (MELO 2026-12-04) */
-  const n = 1;
-  for (let k = 0; k < n; k++) {
+  const ids = [lootPick()];
+  if (e.suck) ids.push(pick(['ruby', 'topaz', 'sapph', 'diam', 'stone']));
+  else if (e.kind === 'bigdemon') ids.push(pick(['ruby', 'ruby1'])); /* besides its one thing: the great whirlwind a shard of any of the five, even odds; the great demon a ruby shard or a ruby block, half and half (MELO 2026-12-04) */
+  ids.forEach((id, k) => {
     const p = groundNear('church', e.x, e.y, k, 0.95);
-    const id = lootPick();
     groundPut('church', id, p[0], p[1], 0.35 + k * 0.2, lootN(id));
-  }
+  });
 }
 function drawScales(x, y, r, a = 1) {
   // a little gold pair of scales: a post, a beam, two pans on strings
