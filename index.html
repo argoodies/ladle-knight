@@ -20016,9 +20016,10 @@ $('langMenu')
       e.stopPropagation();
       setLang(b.dataset.l);
       $('langMenu').classList.remove('open');
+      if (mode === 'title') toastSay((SWITCHED[LANG] || SWITCHED.en)[b.dataset.l]); /* on the title screen the chef says it again, in the language just picked (MELO 2026-12-04); elsewhere he says nothing (MELO 2026-11-18) */
       chime(74, 0, 0.12, 0.8);
     }),
-  ); // the chef says nothing about it now (MELO 2026-11-18)
+  );
 setLang(langPref);
 const ZOOM_ICO = [
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
