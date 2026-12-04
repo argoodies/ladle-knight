@@ -9560,11 +9560,7 @@ function drawFallen(x, y, K, u, dir, t) {
     );
     ctx.restore();
   }
-  if (u > 0.6) {
-    ctx.fillStyle = css([8, 6, 20], 0.75 * clamp((u - 0.6) / 0.4));
-    ctx.fillRect(0, 0, W, H);
-  } // and the lights go out
-}
+} /* the lights going out are drawn over the whole scene by the church (fallDark), not here among the floor's things, where whoever stood in front of him stayed lit (MELO 2026-12-04) */
 function drawWhiteHair(x, y, k, a = 1) {
   // the great whirlwind's shock of white hair, one outline so the cap runs straight into the locks: over the top, down the right lock, back along a ragged fringe, down the left lock
   const hy = y - 1.01 * k,
@@ -14459,7 +14455,8 @@ const FLIES = [
     [0.85, 5.8],
     [10.9, 8.2],
     [13.25, 6.7],
-  ] /* a cloud of fireflies at one spot on each of the four edges of the thicket; nothing to bump into (MELO 2026-12-04) */,
+    ...TOWERS,
+  ] /* and one under each watchtower (MELO 2026-12-04) */ /* a cloud of fireflies at one spot on each of the four edges of the thicket; nothing to bump into (MELO 2026-12-04) */,
   fliesNow = t =>
     FLIES.map(([cx, cy], ci) => {
       const sd = ci * 5.3;
@@ -14474,7 +14471,7 @@ const bowOn = () => armed() && (wpn().form === 'bow' || wpn().form === 'jav'); /
 function churchBump(o) {
   const c = church,
     more = (c.chest ? [[c.chest.x, c.chest.y]] : []).concat((c.npcs || []).filter(n => n.a > 0.3).map(n => [n.x, n.y]));
-  const solid = c.ch2 ? [TORCH, ...TOWERS.map(q => [q[0], q[1], 0.62]), ...PINES.map(q => [q[0], q[1], 0.34]), ...(c.fire ? [[c.fire.x, c.fire.y, 1.4]] : [])] : [TORCH, ...CANDLES]; /* nobody walks into the fire (MELO 2026-12-04) */ /* the thicket: the towers' posts and the pines are solid (MELO 2026-12-04) */
+  const solid = c.ch2 ? [TORCH, ...TOWERS.flatMap(q => [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].map(([a, b]) => [q[0] + a, q[1] + b, 0.1])) /* only the four thin posts: under the deck one walks freely (MELO 2026-12-04) */, ...PINES.map(q => [q[0], q[1], 0.34]), ...(c.fire ? [[c.fire.x, c.fire.y, 1.4]] : [])] : [TORCH, ...CANDLES]; /* nobody walks into the fire (MELO 2026-12-04) */ /* the thicket: the towers' posts and the pines are solid (MELO 2026-12-04) */
   for (const [x, y, r = 0.42] of [...solid, ...more]) {
     // the chest and whoever has come to say thanks are solid too
     const dx = o.x - x,
@@ -14812,7 +14809,7 @@ function ch2Practice() {
   c.fire = { x: b.x, y: b.y, t0: -99 };
   c.npcs = [{ who: 'flower', x: TORCH[0] + 1.5, y: my - 1.4, a: 1, mark: true }];
   Object.assign(c, { practice: true, done: true, torchOn: true, torchF: 1, lit: 1, chest: null, tier: 1, fight: false, exitOpen: false, cut2: null, cut2Done: false });
-  c.gate = [CX1 - 1.2, CW / 2]; /* the circle home by where the chef comes in, not by the flower girl (MELO 2026-12-04) */
+  c.gate = ch2Gate(); /* the circle home by where the chef comes in, not by the flower girl (MELO 2026-12-04) */
 }
 function churchSpawn(tier = 1, bosses = false) {
   // the foes of a round: see above
@@ -15117,6 +15114,10 @@ function enterChurch(ch = 1) {
     p.x = p.tx = CX1 - 1.8; /* a step in from the circle home, between the near towers */
     if (save.ch2) {
       ch2Practice();
+      if (c.fire && Math.hypot(p.x - c.fire.x, p.y - c.fire.y) < 2) {
+        p.x = p.tx = c.gate[0] - 0.6;
+        p.y = p.ty = c.gate[1];
+      } /* the pillar burns where he would come in: he comes in by the circle home instead (MELO 2026-12-04) */
       bell(196, 0.12);
       return;
     } /* won before: the fire, the torch, and the flower girl */
@@ -15190,11 +15191,26 @@ function churchPractice() {
   });
   c.gate = gateBy(c.npcs[0]); // no circle home here: it comes only with her chapter-two line, once a run is won (MELO 2026-11-27)
 }
+function ch2Gate() {
+  /* the thicket's circle home: by where the chef comes in; if the pillar of fire burns there, the nearest open spot well clear of it (MELO 2026-12-04) */
+  const f = church.fire,
+    S0 = [CX1 - 1.8, CW / 2],
+    C = [];
+  for (let x = CX1 - 1.2; x > 1.4; x -= 0.6)
+    for (let y = CY0 + 0.9; y < CY1 - 0.85; y += 0.65)
+      if (!TOWERS.some(q => Math.hypot(q[0] - x, q[1] - y) < 1.4) && !PINES.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.9) && Math.hypot(TORCH[0] - x, TORCH[1] - y) > 1.1) C.push([x, y]);
+  const away = q => (f ? Math.hypot(f.x - q[0], f.y - q[1]) : 99),
+    near = q => Math.hypot(q[0] - S0[0] - 0.6, q[1] - S0[1]);
+  C.sort((a, b) => near(a) - near(b));
+  const seen = q => !f || q[0] + q[1] > f.x + f.y + 1.2 || Math.abs(q[1] - q[0] - (f.y - f.x)) > 2.6; /* not up behind the pillar on screen, where it would hide the circle */
+  return C.find(q => away(q) >= 2.6 && seen(q)) || C.find(q => away(q) >= 2.6) || C.reduce((a, b) => (away(b) > away(a) ? b : a));
+}
 function churchEnded() {
   // the run is won and she has said so: she and the opened chest stay where they are (talk to her again and she says it again); the body lies there, the torch burns, the lights stay up. Come back in, and she is waiting before the cross
   Object.assign(church, { fly: null, ended: true, exitOpen: false });
-  /* at the ending the circle home waits until the flower girl has told you chapter two is still being made (MELO 2026-11-27) */ church.gate =
-    [CX1 - 1.2, CW / 2]; // where you came in, by the door (MELO 2026-11-29; was beside her)
+  /* at the ending the circle home waits until the flower girl has told you chapter two is still being made (MELO 2026-11-27) */ church.gate = church.ch2
+    ? ch2Gate()
+    : [CX1 - 1.2, CW / 2]; // where you came in, by the door (MELO 2026-11-29; was beside her)
   chime(86, 0, 0.12);
   chime(91, 0.12, 0.12);
 }
@@ -19882,6 +19898,13 @@ function drawChurch(t, dt) {
       s * 0.3,
     );
   }
+  if (c.down > 0) {
+    const u = 1 - c.down / 2.2;
+    if (u > 0.6) {
+      ctx.fillStyle = css([8, 6, 20], 0.75 * clamp((u - 0.6) / 0.4));
+      ctx.fillRect(0, 0, W, H);
+    }
+  } /* fallDark: he falls, and the lights go out over everything and everyone (MELO 2026-12-04: the demons in front of him stayed lit) */
   for (const n of c.npcs)
     if (n.mark && n.a >= 1 && n.at && !(c.say && c.say.n === n)) {
       const a = n.at,
