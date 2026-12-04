@@ -160,7 +160,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await shut(); await js(() => { const k = JSON.parse(window.__keep); Object.assign(save, k); save.fslots = []; saveNow(); });
     note(out.join('; ') + `; coins ${coins0} -> ${coins1}`); return good && coins1 === coins0; });
   await step('acc_forge', async note => {
-    await js(() => { bag.pick = null; bag.desc = null; save.cards.ruby = 1; save.cards.facet = Math.max(1, cardN('facet')); save.coins = Math.max(save.coins, 200); save.forge = null; save.fslots = []; furnaceOpen(); }); await tick(.8);
+    await js(() => { bag.pick = null; bag.desc = null; save.cards.ruby = 1; save.cards.facet = cardN('facet') + 1; /* one more than the one in his hand (a new game starts holding the ladle), so one lies in the backpack */ save.coins = Math.max(save.coins, 200); save.forge = null; save.fslots = []; furnaceOpen(); }); await tick(.8);
     for (const [k, id] of ['facet', 'ruby'].entries()) { const c = await js(id => { const h = bag.hits.find(h => h[2] === id && typeof h[3] === 'number'); return h && [h[0] + (h[4] || bag.cell) / 2, h[1] + (h[4] || bag.cell) / 2]; }, id); await tap(c[0], c[1]); await tick(.3); const R = await js(k => alc.fslotR[k], k); await tap((R[0] + R[2]) / 2, (R[1] + R[3]) / 2); await tick(.3); }
     const fs0 = await js(() => (save.fslots || []).filter(Boolean)); await shut(); await tick(.3);
     const c0 = await js(() => save.coins); await js(() => alchTalk()); await tick(1); const started = await js(() => !!save.forge);
