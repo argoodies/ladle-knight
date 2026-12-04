@@ -2077,6 +2077,7 @@ function hushAudio() {
     master.gain.cancelScheduledValues(t);
     master.gain.setTargetAtTime(0, t, 0.012);
     if (boilGain) boilGain.gain.value = 0;
+    if (fireAmb) fireAmb.g.gain.value = 0;
   } catch (e) {}
   setTimeout(() => {
     if (document.hidden && ctx.state === 'running') {
@@ -2160,8 +2161,73 @@ window.addEventListener('pageshow', e => {
 });
 window.addEventListener('focus', () => wakeAudio(false));
 for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => wakeAudio(true), true);
+let fireAmb = null;
+function fireAmbBuild() {
+  /* a fire burning (MELO 2026-12-04): a low soft roar and the crackle and pop of wood, looped; its loudness follows the thicket's fire */
+  const SR = AC.sampleRate,
+    L = (SR * 4) | 0,
+    rb = AC.createBuffer(1, L, SR),
+    rd = rb.getChannelData(0);
+  let br = 0;
+  for (let i = 0; i < L; i++) {
+    br = (br + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    rd[i] = br * 3.2;
+  } /* brown noise: the roar */
+  const cb = AC.createBuffer(1, L, SR),
+    cd = cb.getChannelData(0);
+  for (let k = 0; k < 150; k++) {
+    const i0 = (Math.random() * (L - SR * 0.02)) | 0,
+      big = Math.random() < 0.12,
+      a = big ? 0.7 + 0.3 * Math.random() : 0.15 + 0.4 * Math.random(),
+      len = (SR * (big ? 0.006 + 0.008 * Math.random() : 0.001 + 0.003 * Math.random())) | 0;
+    for (let i = 0; i < len; i++) cd[i0 + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / (len * 0.3));
+  } /* the crackle: little ticks, now and then a bigger pop of a knot */
+  const g = AC.createGain(),
+    rs = AC.createBufferSource(),
+    lp = AC.createBiquadFilter(),
+    rg = AC.createGain(),
+    cs = AC.createBufferSource(),
+    hp = AC.createBiquadFilter(),
+    cg = AC.createGain();
+  g.gain.value = 0;
+  rs.buffer = rb;
+  rs.loop = true;
+  lp.type = 'lowpass';
+  lp.frequency.value = 520;
+  rg.gain.value = 0.9;
+  cs.buffer = cb;
+  cs.loop = true;
+  hp.type = 'highpass';
+  hp.frequency.value = 900;
+  cg.gain.value = 0.55;
+  rs.connect(lp);
+  lp.connect(rg);
+  rg.connect(g);
+  cs.connect(hp);
+  hp.connect(cg);
+  cg.connect(g);
+  g.connect(master);
+  rs.start();
+  cs.start();
+  return { g, lp, ac: AC };
+}
+function fireAmbTick() {
+  const c = church,
+    f = mode === 'church' && c.ch2 && c.fire;
+  let v = 0;
+  if (f) {
+    const fa = fireAge(f);
+    v = clamp(fa / 1.6) * (0.06 + 0.14 * clamp((fireSz(fa) - 0.16) / 0.84) + 0.3 * fireBurst(fa)); /* a small fire's crackle, growing; the pillar, much louder */
+  }
+  if (!v && !fireAmb) return;
+  if (!fireAmb || fireAmb.ac !== AC) fireAmb = fireAmbBuild();
+  const t = AC.currentTime;
+  fireAmb.g.gain.setTargetAtTime(v, t, 0.25);
+  fireAmb.lp.frequency.setTargetAtTime(f ? 380 + 500 * fireBurst(fireAge(f)) : 380, t, 0.3);
+}
 function musicTick() {
   if (!AC || AC.state !== 'running') return;
+  fireAmbTick();
   if (boilGain && mode !== 'stall' && boilGain.gain.value > 0) boilGain.gain.value = 0; // the simmer is a shop sound only
   if (nextBar < AC.currentTime - 0.05) nextBar = AC.currentTime + 0.15; // came back after being away: pick the music up right now
   while (nextBar < AC.currentTime + 1.2) {
@@ -14551,7 +14617,7 @@ function ch2Spawn(full) {
   /* the thicket's fight (MELO 2026-12-04): first, to show the way, only the witches on the two near towers; both down, the first wave: a witch on each tower, two on the ground (one more comes whenever one falls), and the red-tailed archer; it falls, the rest go with it */
   const c = church;
   if (!full) {
-    for (const [x, y] of TOWERS.filter(q => q[1] > CW / 2)) ch2Foe('witch', x, y, { tower: true, z: TOWH + 0.12, cd: rnd(1.5, 3.5) }); /* the two towers on the near side, nearest the camera (MELO 2026-12-04) */
+    for (const [x, y] of TOWERS.slice().sort(() => Math.random() - 0.5).slice(0, 2)) ch2Foe('witch', x, y, { tower: true, z: TOWH + 0.12, cd: rnd(1.5, 3.5) }); /* two witches, on two towers at random (MELO 2026-12-04) */
     c.bossOut = false;
     return;
   }
@@ -14563,12 +14629,28 @@ function ch2Spawn(full) {
     ch2Foe('adv', x, y, { tower: true, z: TOWH + 0.12, boss: true, cast: 1.5, last: null, wt: 1 });
     free = ts.slice(1);
   } /* round 4: a Devil's Advocate up on one of the towers, for certain (MELO 2026-12-04) */
-  for (const [x, y] of free.slice(0, Math.min(free.length, 1 + Math.floor(Math.random() * 4))))
-    ch2Foe('witch', x, y, { tower: true, z: TOWH + 0.12, cd: rnd(1.5, 4.5) }); /* one to four towers manned, at random (MELO 2026-12-04) */
-  for (let i = 0; i < 4; i++) ch2Ground(); /* one wave a round, as the church's: four on the ground, none coming after (MELO 2026-12-04) */
   const last = tier >= TIERS;
-  ch2Foe('archer', 3.8, CW / 2 + (last ? -1.6 : 0), { boss: true, cd: 2.2 });
-  if (last) ch2Foe('bigdemon', 3.2, CW / 2 + 1.6, { boss: true, cd: 2.8 }); /* round 5: the great demon besides (MELO 2026-12-04) */
+  if (last) {
+    for (const [x, y] of ts.slice(0, 2)) ch2Foe('adv', x, y, { tower: true, z: TOWH + 0.12, boss: true, cast: 1.5, last: null, wt: 1 });
+  } /* round 5, the great demon's: only two Devil's Advocates on two towers at random, no witches, nobody on the ground but the demons (MELO 2026-12-04) */ else {
+    for (const [x, y] of free.slice(0, 2)) ch2Foe('witch', x, y, { tower: true, z: TOWH + 0.12, cd: rnd(1.5, 4.5) }); /* two witches a round, on two towers at random (MELO 2026-12-04) */
+    for (let i = 0; i < 4; i++) ch2Ground(); /* one wave a round, as the church's: four on the ground, none coming after (MELO 2026-12-04) */
+  }
+  const spots = [
+      [-1.3, -0.9],
+      [-0.5, -1.7],
+      [-1.9, -0.2],
+      [-0.1, -2.2],
+      [-2.3, -1.1],
+      [-1.2, -2.3],
+    ].map(([dx, dy]) => [TORCH[0] + dx, TORCH[1] + dy]),
+    spot = () => {
+      const q = spots.find(([x, y]) => Math.hypot(c.p.x - x, c.p.y - y) > 1.3 && !c.foes.some(f => f.hp > 0 && Math.hypot(f.x - x, f.y - y) < 1)) || spots[0];
+      spots.splice(spots.indexOf(q), 1);
+      return q;
+    }; /* the demons come up just behind the torch, as seen, clear of the chef and each other (MELO 2026-12-04) */
+  ch2Foe('archer', ...spot(), { boss: true, cd: 2.2 });
+  if (last) ch2Foe('bigdemon', ...spot(), { boss: true, cd: 2.8 }); /* round 5: the great demon besides (MELO 2026-12-04) */
   c.respawnT = 4;
   c.bossOut = true;
   bell(110, 0.14);
@@ -14682,13 +14764,7 @@ function cut2Step(dt) {
   }
   if (at(C2_ON + 0.1)) {
     const [hx, hy] = cut2Head(q.b);
-    c.fire = { x: (q.b.x + hx) / 2, y: (q.b.y + hy) / 2, t0: T };
-    ignite(0.5);
-  }
-  if (at(C2_UP)) {
-    noise(2.4, 0.32, 200, 900);
-    sfx(70, 2.2, 0.18, 'sawtooth');
-    bell(98, 0.12);
+    c.fire = { x: (q.b.x + hx) / 2, y: (q.b.y + hy) / 2, t0: T }; /* no ruby's catch: the fire's own crackle comes up with it (fireAmbTick, MELO 2026-12-04) */
   }
   if (cut2Card(q) > 7.6) cut2End();
 }
@@ -14735,7 +14811,7 @@ function ch2Practice() {
   c.fire = { x: b.x, y: b.y, t0: -99 };
   c.npcs = [{ who: 'flower', x: TORCH[0] + 1.5, y: my - 1.4, a: 1, mark: true }];
   Object.assign(c, { practice: true, done: true, torchOn: true, torchF: 1, lit: 1, chest: null, tier: 1, fight: false, exitOpen: false, cut2: null, cut2Done: false });
-  c.gate = gateBy(c.npcs[0]);
+  c.gate = [CX1 - 1.2, CW / 2]; /* the circle home by where the chef comes in, not by the flower girl (MELO 2026-12-04) */
 }
 function churchSpawn(tier = 1, bosses = false) {
   // the foes of a round: see above
@@ -17053,7 +17129,11 @@ function updateChurch(dt) {
     const q = p.second;
     p.second = null;
     if (c.fight && c.down <= 0 && q.e.hp > 0 && !q.e.inv && !(q.e.spin > 0)) {
-      p.sw2 = 0.2;
+      const f2 = wpn().form;
+      if (f2 === 'jav' || f2 === 'bow') {
+        p.sw2 = 0;
+        c.fx.push({ k: 'arrow', x: q.e.x, y: q.e.y, x0: p.x, y0: p.y, z: q.e.z != null ? q.e.z + 0.7 : undefined, t: 0, T: 0.16 });
+      } else p.sw2 = 0.2; /* the second javelin is thrown too, no blade's cut by him (MELO 2026-12-04) */
       noise(0.1, 0.4, 3000, 900);
       churchStrike(q.e, q.parry);
     }
