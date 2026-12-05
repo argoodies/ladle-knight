@@ -399,6 +399,7 @@ const STR = {
       bagSlots: ['武器', '饰品', '饮品'],
       realBoss: '这是真正的Boss！',
       waveSay: n => `第 ${n} 波出现了。`,
+      demon1: ['这教堂果然满是怨念。', '恶魔显现了。'] /* round 1's lone demon is no wave: [church, thicket] (MELO 2026-12-05) */,
       takeCoffee: '买到了冰咖啡。',
       sellPaid: n => `一共 ${n} 金币，收好。`,
       storeFull: '箱子放满了。',
@@ -642,6 +643,7 @@ const STR = {
       bagSlots: ['武器', '飾品', '飲品'],
       realBoss: '這是真正的Boss！',
       waveSay: n => `第 ${n} 波出現了。`,
+      demon1: ['這教堂果然滿是怨念。', '惡魔顯現了。'],
       takeCoffee: '買到了冰咖啡。',
       sellPaid: n => `一共 ${n} 金幣，收好。`,
       storeFull: '箱子放滿了。',
@@ -898,6 +900,7 @@ const STR = {
       bagSlots: ['Weapon', 'Charm', 'Drink'],
       realBoss: 'This is the real boss!',
       waveSay: n => `Wave ${n} is here.`,
+      demon1: ['This church is full of grudges after all.', 'A demon appears.'],
       takeCoffee: 'Got an iced coffee.',
       sellPaid: n => `That comes to ${n} coin${n > 1 ? 's' : ''}. Here you go.`,
       storeFull: 'The chest is full.',
@@ -14714,8 +14717,8 @@ function ch2Spawn(full) {
   if (last) {
     for (const [x, y] of ts.slice(0, 2)) ch2Foe('adv', x, y, { tower: true, z: TOWH + 0.12, boss: true, cast: 1.5, last: null, wt: 1 });
   } /* round 5, the great demon's: only two Devil's Advocates on two towers at random, no witches, nobody on the ground but the demons (MELO 2026-12-04) */ else {
-    for (const [x, y] of free.slice(0, 2)) ch2Foe('witch', x, y, { tower: true, z: TOWH + 0.12, cd: rnd(1.5, 4.5) }); /* two witches a round, on two towers at random (MELO 2026-12-04) */
-    for (let i = 0; i < 4; i++) ch2Ground(); /* one wave a round, as the church's: four on the ground, none coming after (MELO 2026-12-04) */
+    if (tier >= 2) for (const [x, y] of free.slice(0, 2)) ch2Foe('witch', x, y, { tower: true, z: TOWH + 0.12, cd: rnd(1.5, 4.5) }); /* two witches a round, on two towers at random (MELO 2026-12-04); round 1 has only its demon after the two that show the way (MELO 2026-12-05) */
+    for (let i = 0; i < ([0, 0, 2, 4, 4][tier] ?? 4); i++) ch2Ground(); /* on the ground: round 2 two, rounds 3 and 4 four (MELO 2026-12-05) */ /* one wave a round, as the church's: four on the ground, none coming after (MELO 2026-12-04) */
   }
   const spots = [
       [-1.3, -0.9],
@@ -14736,7 +14739,7 @@ function ch2Spawn(full) {
   c.bossOut = true;
   bell(110, 0.14);
   noise(1.6, 0.2, 300, 1200);
-  churchBanner(S().waveSay(tier), 3);
+  churchBanner(tier === 1 ? S().demon1[1] : S().waveSay(tier), 3);
 }
 function archerAI(e, dx, dy, d, dt) {
   /* the red-tailed archer (MELO 2026-12-04): its reach a heavy bow's (4); it draws (no aim shown on the floor; only the eye in its bow brightens), looses a red beam as fast as an assassin's lunge, then now and then moves to another spot before it shoots again */
@@ -14986,10 +14989,11 @@ function churchSpawn(tier = 1, bosses = false) {
     return;
   }
   if (bosses) {
-    // rounds 1 to 4 (MELO 2026-11-24): one whirlwind, and six foes drawn at random, all gone with the whirlwind when it falls
+    // rounds 1 to 4 (MELO 2026-11-24): one whirlwind, and foes drawn at random (2026-12-05: none, four, six, seven), all gone with the whirlwind when it falls
     add('whirl', true, 0, 1);
-    const ai = tier === 4 ? Math.floor(Math.random() * 6) : -1;
-    for (let i = 0; i < 6; i++) {
+    const nf = [0, 0, 4, 6, 7][tier] ?? 6 /* how many foes with the whirlwind: round 1 none (the two assassins came first), 2 four, 3 six, 4 seven (MELO 2026-12-05) */,
+      ai = tier === 4 ? Math.floor(Math.random() * nf) : -1;
+    for (let i = 0; i < nf; i++) {
       const k = i === ai ? 'adv' : pick(['ass', 'witch']);
       if (k !== 'adv') {
         add(k, false, i);
@@ -15032,7 +15036,7 @@ function churchSpawn(tier = 1, bosses = false) {
     c.bossOut = true;
     bell(110, 0.14);
     noise(1.6, 0.2, 300, 1200);
-    churchBanner(S().waveSay(tier), 3);
+    churchBanner(tier === 1 ? S().demon1[0] : S().waveSay(tier), 3);
     return;
   } // the chef says which wave it is as the whirlwind appears (MELO 2026-11-23)
   else {
