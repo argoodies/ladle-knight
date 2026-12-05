@@ -5619,7 +5619,7 @@ function updateWorld(dt) {
   }
   if (player.resume && resumeAt && !player.path.length && !recallFx && Math.hypot(player.x - resumeAt.x, player.y - resumeAt.y) < 0.3) {
     player.resume = false;
-    recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: GND.K || Math.min(W, H) * 0.08, go: resumeGo }; /* the same white puff as the recall stone (MELO 2026-12-05; was light blue) */
+    recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: GND.K || Math.min(W, H) * 0.08, col: RECALLC, go: resumeGo }; /* the same white puff as every other (MELO 2026-12-05) */
     [72, 79, 86].forEach((m, i) => chime(m, 0.06 * i, 0.1));
   } /* standing in the ring: a light blue puff, and back to the chapter */
   worldHint -= dt;
@@ -8825,8 +8825,8 @@ function warpPanel() {
         go = true;
         close(() => {
           [67, 74, 79, 86].forEach((m, k) => chime(m, 0.08 * k, 0.12));
-          recallFx = { t: 0, at: heroPt() || [innerWidth / 2, innerHeight / 2], K: GND.K || Math.min(innerWidth, innerHeight) * 0.08, col: [200, 150, 255], go: () => (i === 1 ? enterChurch(2) : enterChurch()) };
-        }); // he goes up in a puff of purple bubbles where he stands, the screen darkens, and the church shows (MELO 2026-12-03)
+          recallFx = { t: 0, at: heroPt() || [innerWidth / 2, innerHeight / 2], K: GND.K || Math.min(innerWidth, innerHeight) * 0.08, col: RECALLC, go: () => (i === 1 ? enterChurch(2) : enterChurch()) };
+        }); // he goes up in a puff of white bubbles (purple until 2026-12-05) where he stands, the screen darkens, and the church shows (MELO 2026-12-03)
         return;
       }
       c.classList.remove('no');
@@ -10916,7 +10916,7 @@ function recallHome(at) {
   }
   if (at) recallRing = { t: 0, at: [at[0], at[1]] }; // the stone sends out one ring, as a drink does (light blue since 2026-12-01) (MELO 2026-11-30)
   const fresh = GND.me && GND.sc === mode && performance.now() - GND.seen < 500;
-  recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: fresh ? GND.K : Math.min(W, H) * 0.08 };
+  recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: fresh ? GND.K : Math.min(W, H) * 0.08, col: RECALLC }; /* white, as every puff (MELO 2026-12-05) */
   [72, 79, 86].forEach((m, i) => chime(m, 0.06 * i, 0.1));
 }
 function drawRecallFx(dt) {
@@ -10943,13 +10943,14 @@ function drawRecallFx(dt) {
   }
 }
 const recallHid = () => !!recallFx && recallFx.t > 0.05; // gone into the puff
+const RECALLC = [255, 255, 255]; /* every puff he goes up in is white: the recall stone's, home and back, the circle home's and the tower circle's (MELO 2026-12-05) */
 let resumeAt = null; /* the recall stone used in a chapter (MELO 2026-12-05): its rounds won kept, and a ring where he lands at home leads back; for this session only, gone once the tower's circle is lit again */
 function recallGo() {
   if (mode === 'church') {
     const c = church;
-    const st = c.ended ? 'E' : c.practice ? 'R' : 'T';
+    const st = c.ended || (!c.practice && (c.cleared || 0) >= TIERS) ? 'E' : c.practice ? 'R' : 'T'; /* the run won counts as its ending, whether or not the chest is open and she has spoken yet (MELO 2026-12-05) */
     resumeAt =
-      !c.story && !c.cut2 && (st !== 'T' || (c.cleared || 0) < TIERS)
+      !c.story && !c.cut2
         ? {
             ch: c.ch2 ? 2 : 1,
             st,
@@ -10962,6 +10963,7 @@ function recallGo() {
             gate: c.gate && c.gate.slice(),
             chest: c.chest && st === 'E' ? { ...c.chest } : null,
             npcs: st === 'E' ? c.npcs.map(n => ({ ...n })) : null,
+            ended: !!c.ended,
           }
         : null; /* whatever state he leaves it in, a round 1 to 5 (with the rounds won so far; a fight under way is dropped), the ending (E) or the hall come back to (R), is kept, and the ring at home takes him back to it, where he stood (MELO 2026-12-05) */
     save.hp = clamp(church.hp, 1, 6);
@@ -10994,8 +10996,8 @@ function resumeGo() {
       Object.assign(c, { fire: null, cut2: null, cut2Done: false, practice: false, ended: false, foes: [], npcs: [], chest: null, done: false, torchOn: false, torchF: 0, lit: 0, exitOpen: false, gate: null });
     Object.assign(c, { tier: Math.min(TIERS, r.cleared + 1), cleared: r.cleared, clearT: -99 });
   } else if (r.st === 'E') {
-    if (r.npcs) c.npcs = r.npcs.map(n => ({ ...n }));
-    Object.assign(c, { practice: false, ended: true, chest: r.chest ? { ...r.chest } : null });
+    c.npcs = (r.npcs || []).map(n => ({ ...n }));
+    Object.assign(c, { practice: false, ended: r.ended, done: true, fight: false, tier: TIERS, cleared: TIERS, clearT: -99, chest: r.chest ? { ...r.chest } : null, storyDone: true, cut2Done: true });
     Object.assign(c, { fly: null, gate: r.gate || (c.ch2 ? ch2Gate() : ch1Gate()), exitOpen: r.exitOpen });
   }
   Object.assign(c.p, { x: r.px, y: r.py, tx: r.px, ty: r.py, moving: false, target: null, arrived: true });
@@ -15431,8 +15433,8 @@ function ch2Gate() {
   const away = q => (f ? Math.hypot(f.x - q[0], f.y - q[1]) : 99),
     near = q => Math.hypot(q[0] - S0[0] - 0.6, q[1] - S0[1]);
   C.sort((a, b) => near(a) - near(b));
-  const seen = q => !f || q[0] + q[1] > f.x + f.y + 1.2 || Math.abs(q[1] - q[0] - (f.y - f.x)) > 2.6; /* not up behind the pillar on screen, where it would hide the circle */
-  return C.find(q => away(q) >= 2.6 && seen(q)) || C.find(q => away(q) >= 2.6) || C.reduce((a, b) => (away(b) > away(a) ? b : a));
+  const seen = q => !f || q[0] + q[1] > f.x + f.y + 1.2 || Math.abs(q[1] - q[0] - (f.y - f.x)) > 2.9; /* not up behind the pillar on screen, where it would hide the circle */
+  return C.find(q => away(q) >= 2.6 && seen(q)) || C.find(q => away(q) >= 1.8 && seen(q)) || C.find(q => away(q) >= 2.6) || C.reduce((a, b) => (away(b) > away(a) ? b : a));
 }
 function churchEnded() {
   // the run is won and she has said so: she and the opened chest stay where they are (talk to her again and she says it again); the body lies there, the torch burns, the lights stay up. Come back in, and she is waiting before the cross
@@ -16902,7 +16904,7 @@ function clearOfBody(spots, kind, also) {
         const q = sc(f.x, f.y);
         return [q[0] - 0.4, q[1] - 0.5, q[0] + 2.05, q[1] + 0.2];
       })
-      .concat(church.fire ? [(q => [q[0] - 1.6, q[1] - 3, q[0] + 1.6, q[1] + 1])(sc(church.fire.x, church.fire.y))] : [])
+      .concat(church.fire ? [(q => [q[0] - 1.7, q[1] - 99, q[0] + 1.7, q[1] + 1])(sc(church.fire.x, church.fire.y))] : []) /* the pillar: its whole column up the screen, not just its foot (MELO 2026-12-05) */
       .concat(
         church.ch2
           ? TOWERS.map(([x, y]) => box([-0.55, 0.55].flatMap(d => [sc(x + d, y + d), sc(x + d, y - d, 1.95), sc(x - d, y + d, 1.95)]))) /* in the thicket, the watchtowers where the candlesticks would be */
@@ -16911,12 +16913,18 @@ function clearOfBody(spots, kind, also) {
         ),
       ),
     hit = (r, o, m = 0.1) => r[0] < o[2] + m && o[0] < r[2] + m && r[1] < o[3] + m && o[1] < r[3] + m;
-  return (
-    spots.find(([x, y]) => {
-      const r = rect(kind, x, y);
-      return !bodies.some(o => hit(r, o)) && !(also && hit(r, rect('chest', also[0], also[1]), -0.1));
-    }) || spots[0]
-  );
+  const ok = ([x, y]) => {
+    const r = rect(kind, x, y);
+    return !bodies.some(o => hit(r, o)) && !(also && hit(r, rect('chest', also[0], also[1]), -0.1));
+  };
+  const more = () => {
+    const C = [];
+    for (let x = CX0 + 0.3; x < CX1 - 1.2; x += 0.5)
+      for (let y = CY0 + 0.5; y < CY1 - 0.4; y += 0.5)
+        if (Math.hypot(TORCH[0] - x, TORCH[1] - y) > 1.2 && !(church.ch2 ? TOWERS : CANDLES).some(q => Math.hypot(q[0] - x, q[1] - y) < 1.1)) C.push([x, y]);
+    return C.sort((a, b) => Math.hypot(a[0] - spots[0][0], a[1] - spots[0][1]) - Math.hypot(b[0] - spots[0][0], b[1] - spots[0][1])).find(ok);
+  }; /* none of its own spots free (the pillar can stand before them all): the nearest open ground that is (MELO 2026-12-05) */
+  return spots.find(ok) || (church.fire && more()) || spots[0];
 }
 function healUp(to, n = to) {
   // hearts won back, as a drink does it (MELO 2026-11-29): the new ones start as light and slowly redden
@@ -17418,8 +17426,10 @@ function updateChurch(dt) {
       p.ty = p.y;
       churchIgnite();
     } // arrived beside the torch
-    if (!c.fight && c.exitOpen && p.exit && c.gate && Math.hypot(p.x - c.gate[0], p.y - c.gate[1]) < 0.25)
-      return leaveChurch(); // heading for the steps when there is no fight on: he hurries, and is out as soon as he is near the door
+    if (!c.fight && c.exitOpen && p.exit && c.gate && !recallFx && Math.hypot(p.x - c.gate[0], p.y - c.gate[1]) < 0.25) {
+      recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: GND.K || Math.min(W, H) * 0.08, col: RECALLC, go: leaveChurch };
+      return;
+    } /* the circle home: he goes up in a white puff, then the tower room (MELO 2026-12-05) */ // heading for the steps when there is no fight on: he hurries, and is out as soon as he is near the door
   }
   const lob = (e, tx, ty, T) =>
     c.shots.push({
