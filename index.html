@@ -8831,7 +8831,7 @@ function warpPanel() {
         go = true;
         close(() => {
           [67, 74, 79, 86].forEach((m, k) => chime(m, 0.08 * k, 0.12));
-          recallFx = { t: 0, at: heroPt() || [innerWidth / 2, innerHeight / 2], K: GND.K || Math.min(innerWidth, innerHeight) * 0.08, col: RECALLC, go: () => (i === 1 ? enterChurch(2) : enterChurch(), churchBanner(S().inSay[i === 1 ? 1 : 0], 3.4)) }; /* in through the purple circle, the chef says what he finds there (MELO 2026-12-05) */
+          recallFx = { t: 0, at: heroPt() || [innerWidth / 2, innerHeight / 2], K: GND.K || Math.min(innerWidth, innerHeight) * 0.08, col: RECALLC, go: () => (i === 1 ? enterChurch(2) : enterChurch()) };
         }); // he goes up in a puff of white bubbles (purple until 2026-12-05) where he stands, the screen darkens, and the church shows (MELO 2026-12-03)
         return;
       }
@@ -11084,6 +11084,7 @@ function resumeGo() {
   }
   Object.assign(c.p, { x: r.px, y: r.py, tx: r.px, ty: r.py, moving: false, target: null, arrived: true });
   c.cam = null; /* back where he stood when he used the stone (MELO 2026-12-05) */
+  churchInSay();
 }
 function resumeRing(v) {
   if (!resumeAt) return null;
@@ -15298,6 +15299,7 @@ function enterChurch(ch = 1) {
       return;
     } /* won before: the fire, the torch, and the flower girl */
     bell(196, 0.12);
+    churchInSay();
     return;
   } /* the thicket: as in the church, no circle home on coming in (MELO 2026-12-04, 0.1.22); it comes only once the chapter is won */
   if (save.ch1) {
@@ -15308,6 +15310,14 @@ function enterChurch(ch = 1) {
     } /* the whirlwind lies where he would come in: he comes in by the circle home instead, as in the thicket (MELO 2026-12-05) */
   } /* no recovering a lost save from the achievements: the save is all there is (MELO 2026-12-05) */ // no line asking him to light the torch: its sparkle says so (MELO 2026-12-03)
   bell(196, 0.12);
+  churchInSay();
+}
+function churchInSay() {
+  /* come into a chapter at its round 1, however he came (MELO 2026-12-05): the chef says what he finds there; any other state, nothing */
+  const c = church,
+    say = S().inSay[c.ch2 ? 1 : 0];
+  if (!c.practice && !c.ended && !c.done && !c.fight && c.tier === 1 && !(c.cleared > 0)) churchBanner(say, 3.4);
+  else if (c.banner === say) c.bannerT = 0;
 }
 function churchPractice() {
   // chapter one done, the church is a practice hall: the great whirlwind lies where it last fell, the torch burns on, and the flower girl waits before the cross
