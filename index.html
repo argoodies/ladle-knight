@@ -9767,12 +9767,12 @@ function drawBurn(P, f, t, s) {
   rubyFlames(q[0], q[1], s * 0.5 * (0.6 + 0.4 * clamp(f.t / 0.3)), t, al, f.x * 7.3 + f.y * 3.1, 0.6);
 }
 function fireNear(f) {
-  /* after the pillar shoots up, the pines and watchtowers within 2 cells of it catch, one after another, slowly: a pine all over its topmost cone, a watchtower at the tops of its posts (MELO 2026-12-04) */
+  /* after the pillar shoots up, the pines and watchtowers within 3 cells of it catch, one after another, slowly: a pine all over its topmost cone, a watchtower at the tops of its posts (MELO 2026-12-04) */
   if (!f) return [];
   const fa = fireAge(f),
     L = [],
     dd = (x, y) => Math.hypot(x - f.x, y - f.y),
-    near = (x, y) => dd(x, y) <= 2; /* within 2 cells of it (MELO 2026-12-04) */
+    near = (x, y) => dd(x, y) <= 3; /* within 3 cells of it (MELO 2026-12-05; was 2) */
   for (const [x, y] of PINES)
     if (near(x, y))
       L.push({
@@ -10947,7 +10947,23 @@ let resumeAt = null; /* the recall stone used in a chapter (MELO 2026-12-05): it
 function recallGo() {
   if (mode === 'church') {
     const c = church;
-    resumeAt = !c.practice && !c.ended && !c.story && (c.cleared || 0) >= 1 && (c.cleared || 0) < TIERS ? { ch: c.ch2 ? 2 : 1, cleared: c.cleared, x: -2.5, y: 3.5, px: c.p.x, py: c.p.y } : null; /* only with a round won to keep: no bubbles yet, nothing kept and no ring at home (MELO 2026-12-05); where he stood, to come back to */
+    const st = c.ended ? 'E' : c.practice ? 'R' : 'T';
+    resumeAt =
+      !c.story && !c.cut2 && (st !== 'T' || (c.cleared || 0) < TIERS)
+        ? {
+            ch: c.ch2 ? 2 : 1,
+            st,
+            cleared: c.cleared || 0,
+            x: -2.5,
+            y: 3.5,
+            px: c.p.x,
+            py: c.p.y,
+            exitOpen: !!c.exitOpen,
+            gate: c.gate && c.gate.slice(),
+            chest: c.chest && st === 'E' ? { ...c.chest } : null,
+            npcs: st === 'E' ? c.npcs.map(n => ({ ...n })) : null,
+          }
+        : null; /* whatever state he leaves it in, a round 1 to 5 (with the rounds won so far; a fight under way is dropped), the ending (E) or the hall come back to (R), is kept, and the ring at home takes him back to it, where he stood (MELO 2026-12-05) */
     save.hp = clamp(church.hp, 1, 6);
     church.fight = false;
     hushAll();
@@ -10968,15 +10984,21 @@ function recallGo() {
   recallSay = 0.5; // said once the town shows through
 }
 function resumeGo() {
-  /* through the ring at home, back into the chapter with its rounds won as they were (MELO 2026-12-05) */
+  /* through the ring at home, back into the chapter as he left it: the round he was on, the ending (E), or the hall come back to (R) (MELO 2026-12-05) */
   const r = resumeAt;
   if (!r) return;
-  enterChurch(r.ch);
+  enterChurch(r.ch); /* a chapter won before comes in as the hall (R) */
   const c = church;
-  if (c.practice)
-    Object.assign(c, { fire: null, cut2: null, cut2Done: false, practice: false, ended: false, foes: [], npcs: [], chest: null, done: false, torchOn: false, torchF: 0, lit: 0, exitOpen: false, gate: null });
-  Object.assign(c, { tier: Math.min(TIERS, r.cleared + 1), cleared: r.cleared, clearT: -99 });
-  Object.assign(c.p, { x: r.px, y: r.py, tx: r.px, ty: r.py, moving: false, target: null });
+  if (r.st === 'T') {
+    if (c.practice)
+      Object.assign(c, { fire: null, cut2: null, cut2Done: false, practice: false, ended: false, foes: [], npcs: [], chest: null, done: false, torchOn: false, torchF: 0, lit: 0, exitOpen: false, gate: null });
+    Object.assign(c, { tier: Math.min(TIERS, r.cleared + 1), cleared: r.cleared, clearT: -99 });
+  } else if (r.st === 'E') {
+    if (r.npcs) c.npcs = r.npcs.map(n => ({ ...n }));
+    Object.assign(c, { practice: false, ended: true, chest: r.chest ? { ...r.chest } : null });
+    Object.assign(c, { fly: null, gate: r.gate || (c.ch2 ? ch2Gate() : ch1Gate()), exitOpen: r.exitOpen });
+  }
+  Object.assign(c.p, { x: r.px, y: r.py, tx: r.px, ty: r.py, moving: false, target: null, arrived: true });
   c.cam = null; /* back where he stood when he used the stone (MELO 2026-12-05) */
 }
 function resumeRing(v) {
@@ -11909,8 +11931,8 @@ const ORES = ['stone'],
   JAVS = ['javelin', 'twinjav'],
   BASIC = Object.keys(WPN).filter(id => !JAVS.includes(id)),
   CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift'],
-  CH1W = ['facet', 'knife'] /* the ladle and the kitchen knife: chapter one's only (MELO 2026-12-05) */,
-  lootPick = () => pick(pick([mode === 'church' && church.ch2 ? (Math.random() < 0.5 ? JAVS : BASIC.filter(id => !CH1W.includes(id))) : BASIC, CHARMS, Object.keys(MATFX), ['coin']])), /* the javelins only in the thicket: there, half the weapons it gives are javelins (MELO 2026-12-04) */
+  THICKETW = ['longbow', 'heavybow', 'javelin', 'twinjav'],
+  lootPick = () => pick(pick([mode === 'church' && church.ch2 ? THICKETW : BASIC, CHARMS, Object.keys(MATFX), ['coin']])), /* weapons by chapter (MELO 2026-12-05): the thicket gives only bows and javelins; the church every weapon but the javelins */
   chestPick = lootPick,
   lootN = id => (id === 'coin' ? 8 + Math.floor(Math.random() * 5) : 1), // the chest and the vortex demon: a weapon, a charm, an ore shard or coins, a quarter each, then any of that kind alike (MELO 2026-11-29; all plain (white), no flowers); coins come 8 to 12 at once
   FORGE = []; // no recipes: the furnace takes what you put in (MELO 2026-11-27)
