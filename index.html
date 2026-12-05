@@ -9855,6 +9855,41 @@ function drawNearFire(P, o, t, s) {
   rubyFlames(q[0], q[1] + s * 0.12, s * 0.75 * o.sc * (0.5 + 0.5 * o.al), t, o.al, o.x * 5.3 + o.y * 2.9);
 } /* the ruby's fire on them */
 let darkCv = null; /* the thicket's dark drawn aside, so the burning lines can open holes of light in it */
+let skyCv = null;
+function skyClear() {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
+}
+function skyBehind(draw) {
+  /* the sky put in behind a scene already drawn, after the scene's own dimming: a dim room or the thicket's dark leaves the night sky as every other scene's (MELO 2026-12-05) */
+  const cv0 = ctx.canvas,
+    c0 = ctx;
+  skyCv = skyCv || document.createElement('canvas');
+  if (skyCv.width !== cv0.width || skyCv.height !== cv0.height) {
+    skyCv.width = cv0.width;
+    skyCv.height = cv0.height;
+  }
+  const g = skyCv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+  g.clearRect(0, 0, skyCv.width, skyCv.height);
+  g.setTransform(c0.getTransform());
+  ctx = g;
+  try {
+    draw();
+  } finally {
+    ctx = c0;
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.drawImage(skyCv, 0, 0);
+  ctx.restore();
+}
 function drawTopple(x, y, K, u, dir, body) {
   // anyone falling as the chef falls: a stagger, then toppling about the feet to lie on the floor; body draws them standing at 0,0
   const st = clamp(u / 0.22),
@@ -15484,6 +15519,7 @@ function ch2Gate() {
 function churchEnded() {
   // the run is won and she has said so: she and the opened chest stay where they are (talk to her again and she says it again); the body lies there, the torch burns, the lights stay up. Come back in, and she is waiting before the cross
   Object.assign(church, { fly: null, ended: true, exitOpen: false });
+  church.npcs.forEach(n => (n.mark = true)); /* the sparkle over her head again: she has one more thing to say, the one that opens the circle home (MELO 2026-12-05) */
   /* at the ending the circle home waits until the flower girl has told you chapter two is still being made (MELO 2026-11-27) */ church.gate = church.ch2
     ? ch2Gate()
     : ch1Gate(); // where you came in, by the door (MELO 2026-11-29; was beside her), clear of the body (MELO 2026-12-05)
@@ -18577,15 +18613,7 @@ function drawChurch(t, dt) {
       TINT = t0;
     }
   }; // what the torch cannot reach (the tops of the walls, the slab's sides and the rock under it, the steps outside) is lit only a little when the torch burns: about halfway from its light to the dark church's colour (MELO 2026-11-18)      // the church has only night: its dark parts as dark as the ramen shop's at night, at any hour (MELO 2026-11-18); once the torch is lit it takes the torch's warm colour      // in play the church is always dark and "lit" (LIT) only means the windows on the left are lit; only in the story of years ago, when it was still a living church, are its lamps lit (LAMP): warm and bright      // once the torch is lit the church takes its colour: a warm dark, firelit, not the cold blue (MELO 2026-11-18)
-  if (c.ch2) drawSky([16, 22, 44], [26, 40, 62], [44, 58, 80], t, 1);
-  else
-    drawSky(
-      mix([22, 24, 66], [74, 86, 150], LAMP),
-      mix([40, 36, 86], [176, 140, 176], LAMP),
-      mix([70, 60, 110], [244, 184, 160], LAMP),
-      t,
-      lerp(0.9, 0.35, LAMP),
-    );
+  skyClear(); /* both chapters: the sky goes in behind once the scene's dark is on (skyBehind) */
   const s = clamp(Math.min(W, H) / 11, 26, 52) * (c.zk || 1),
     v = chv,
     P = v.P.bind(v),
@@ -18780,8 +18808,16 @@ function drawChurch(t, dt) {
   if (suckers.length) ctx.restore();
   if (LAMP < 1) {
     ctx.fillStyle = css(c.ch2 ? [6, 8, 22] : [14, 12, 44], (c.ch2 ? 0.45 : 0.5) * (1 - LAMP));
+    ctx.globalCompositeOperation = 'source-atop'; /* the church or the thicket only: the sky comes in behind later */
     ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
   }
+  if (!c.ch2)
+    skyBehind(() => {
+      drawSky(mix([22, 24, 66], [74, 86, 150], LAMP), mix([40, 36, 86], [176, 140, 176], LAMP), mix([70, 60, 110], [244, 184, 160], LAMP), t, lerp(0.9, 0.35, LAMP));
+      ctx.fillStyle = css([8, 8, 26], 0.72 * (1 - LAMP));
+      ctx.fillRect(0, 0, W, H);
+    }); /* no moon over either chapter: the church's night sky as dark as the thicket's (MELO 2026-12-05); lit in its story, as before */
   if (!c.fight && c.exitOpen && c.gate && !(c.story && c.storyIn)) {
     drawRune(P, c.gate[0], c.gate[1], 0.62, t, 0.02);
     ctx.save();
@@ -19739,10 +19775,12 @@ function drawChurch(t, dt) {
       g2.setTransform(m.a / 2, m.b / 2, m.c / 2, m.d / 2, m.e / 2, m.f / 2);
     }
     const g = g2.createRadialGradient(q[0], q[1], s * 1.4 * f, q[0], q[1], s * (1.6 + 3.4 * f));
-    g.addColorStop(0, css([6, 8, 22], 0.4 - 0.28 * f));
-    g.addColorStop(1, css([6, 8, 22], 0.4)); /* lighter than it was (MELO 2026-12-04: not so heavy) */
+    g.addColorStop(0, css([6, 8, 22], 0.7 - 0.28 * f));
+    g.addColorStop(1, css([6, 8, 22], 0.7)); /* much darker, the fireflies' wood (MELO 2026-12-05; was 0.4) */
     g2.fillStyle = g;
+    if (g2 === ctx) ctx.globalCompositeOperation = 'source-atop';
     g2.fillRect(0, 0, W, H);
+    if (g2 === ctx) ctx.globalCompositeOperation = 'source-over';
     if (g2 !== ctx) {
       if (c.fire) {
         const c0 = ctx;
@@ -19766,9 +19804,15 @@ function drawChurch(t, dt) {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-atop'; /* on the thicket only, not the sky */
       ctx.drawImage(darkCv, 0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.restore();
     } /* the lines of fire light their own patch of the dark (MELO 2026-12-04) */
+    skyBehind(() => {
+      drawSky([22, 24, 66], [40, 36, 86], [70, 60, 110], t, 0.9);
+      ctx.fillStyle = css([8, 8, 26], 0.72); /* no moon over the thicket: its sky darker than the church's (MELO 2026-12-05) */
+      ctx.fillRect(0, 0, W, H);
+    }); /* the same night sky as the church's (MELO 2026-12-05; was a darker one of its own, under the dark besides) */
     if (c.fire) drawFirePillar(P, c.fire, t, s, 'glow');
     } /* the thicket's dark over everything on the floor, chef and foes too; the torch lit opens only a small ring of it (MELO 2026-12-04); the shots, waves and beams are drawn after, so they still show */
   if (LIT > 0 && c.storyIn) {
@@ -20669,7 +20713,7 @@ function drawAlch(t) {
   TK = tod4n(G.n, 0.45, 0.55, 0.7, 0.7);
   TINT = tod4(G.n, [56, 30, 54], [44, 14, 50], [26, 22, 62], [32, 22, 62]);
   SHADOW = [40, 30, 70];
-  skyNow(t, 0.2);
+  skyClear(); /* its sky goes in behind once the room is dimmed (skyBehind) */
   const N = AN,
     Hh = 3.4,
     s = roomScale(N, Hh),
@@ -20929,7 +20973,10 @@ function drawAlch(t) {
     g.addColorStop(0, 'rgba(16,10,24,0)');
     g.addColorStop(1, 'rgba(16,10,24,.5)');
     ctx.fillStyle = g;
+    ctx.globalCompositeOperation = 'source-atop'; /* the room only, not the sky */
     ctx.fillRect(0, 0, W, H); // the room is dim; only round the furnace is it bright
+    ctx.globalCompositeOperation = 'source-over';
+    skyBehind(() => skyNow(t, 0.2)); /* the same sky as the coffee house's and the library's (MELO 2026-12-05) */
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     glow(mp[0], mp[1], s * (1.2 + 0.4 * roar), FIRE, 0.3 + 0.15 * fl);
