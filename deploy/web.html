@@ -19861,8 +19861,8 @@ function drawChurch(t, dt) {
       g2.setTransform(m.a / 2, m.b / 2, m.c / 2, m.d / 2, m.e / 2, m.f / 2);
     }
     const g = g2.createRadialGradient(q[0], q[1], s * 1.4 * f, q[0], q[1], s * (1.6 + 3.4 * f));
-    g.addColorStop(0, css([6, 8, 22], 0.5 - 0.28 * f));
-    g.addColorStop(1, css([6, 8, 22], 0.5)); /* a little lighter (MELO 2026-12-05; was .7) */ /* much darker, the fireflies' wood (MELO 2026-12-05; was 0.4) */
+    g.addColorStop(0, css([6, 8, 22], 0.3 - 0.25 * f));
+    g.addColorStop(1, css([6, 8, 22], 0.3)); /* lighter again (MELO 2026-12-05; was .7, then .5) */ /* much darker, the fireflies' wood (MELO 2026-12-05; was 0.4) */
     g2.fillStyle = g;
     if (g2 === ctx) ctx.globalCompositeOperation = 'source-atop';
     g2.fillRect(0, 0, W, H);
