@@ -9657,7 +9657,48 @@ const FIRE_UP = 6 /* when the small fire, grown to fill its round, suddenly shoo
     const a = fireAge(f);
     return 0.2 + 0.4 * (fireSz(a) - 0.16) / 0.84 + 0.4 * fireBurst(a);
   };
+const fpCache = {}; /* the pillar's flames and its cut-out, each drawn aside at half the screen's sharpness and stamped in; redrawn every other frame or so (MELO 2026-12-05: the pillar was the heaviest thing in the game) */
 function drawFirePillar(P, f, t, s, mode = 'body') {
+  if (mode === 'glow') return drawFirePillarRaw(P, f, t, s, mode);
+  if (fireGrow(f) <= 0) return;
+  const b = P(f.x, f.y, 0),
+    tr = ctx.getTransform(),
+    k = Math.max(1, Math.hypot(tr.a, tr.b) * 0.5),
+    C = fpCache[mode] || (fpCache[mode] = { cv: document.createElement('canvas'), t: -9 });
+  if (Math.abs(t - C.t) >= 0.03 || C.f !== f || C.k !== k || Math.abs(C.s - s) > s * 0.002) {
+    const sz = fireSz(fireAge(f)),
+      topY = lerp(b[1] - s * lerp(0.55, 1.7, (sz - 0.16) / 0.84), -s * 3, fireBurst(fireAge(f))),
+      X = s * 2.2,
+      ox = b[0] - X,
+      oy = Math.min(topY, b[1] - s * 0.6) - s * 0.3,
+      wc = X * 2,
+      hc = b[1] + s * 1.1 - oy,
+      wp = Math.ceil(wc * k),
+      hp = Math.ceil(hc * k);
+    if (C.cv.width < wp || C.cv.height < hp) {
+      C.cv.width = Math.max(C.cv.width, wp);
+      C.cv.height = Math.max(C.cv.height, hp);
+    }
+    const g = C.cv.getContext('2d'),
+      c0 = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, C.cv.width, C.cv.height);
+    g.setTransform(k, 0, 0, k, -ox * k, -oy * k);
+    ctx = g;
+    try {
+      drawFirePillarRaw(P, f, t, s, mode, mode === 'cut' ? 'source-over' : 'lighter');
+    } finally {
+      ctx = c0;
+    }
+    Object.assign(C, { t, f, k, s, b, ox, oy, wc, hc, wp, hp });
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = mode === 'cut' ? 'destination-out' : 'lighter';
+  ctx.drawImage(C.cv, 0, 0, C.wp, C.hp, C.ox + b[0] - C.b[0], C.oy + b[1] - C.b[1], C.wc, C.hc);
+  ctx.restore();
+}
+function drawFirePillarRaw(P, f, t, s, mode = 'body', op = null) {
   /* mode (MELO 2026-12-04, so what stands in front of it hides it): 'body' the flames, drawn among everything on the floor in its place; 'cut' the same shape cut out of the thicket's dark; 'glow' only its light, over the dark */
   /* the pillar of fire where the great demon burned (MELO 2026-12-04): its light on the thicket (no pine shadows: MELO 2026-12-04), then the flames themselves, from the floor up past the top of the screen, and embers rising */
   const g = fireGrow(f);
@@ -9674,7 +9715,7 @@ function drawFirePillar(P, f, t, s, mode = 'body') {
     rim = [...Array(32)].map((_, i) => P(f.x + Math.cos((i / 32) * TAU) * R, f.y + Math.sin((i / 32) * TAU) * R, 0)),
     hw = Math.max(...rim.map(q => Math.abs(q[0] - b[0]))) * spread,
     hv = Math.max(...rim.map(q => Math.abs(q[1] - b[1]))) * spread;
-  const OP = mode === 'cut' ? 'destination-out' : 'lighter';
+  const OP = op || (mode === 'cut' ? 'destination-out' : 'lighter');
   if (mode === 'glow') {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -19685,14 +19726,17 @@ function drawChurch(t, dt) {
       g2 = bn.length || c.fire ? ((darkCv = darkCv || document.createElement('canvas')), darkCv.getContext('2d')) : ctx;
     if (g2 !== ctx) {
       const cv = ctx.canvas;
-      if (darkCv.width !== cv.width || darkCv.height !== cv.height) {
-        darkCv.width = cv.width;
-        darkCv.height = cv.height;
+      const dw = Math.ceil(cv.width / 2),
+        dh = Math.ceil(cv.height / 2),
+        m = ctx.getTransform();
+      if (darkCv.width !== dw || darkCv.height !== dh) {
+        darkCv.width = dw;
+        darkCv.height = dh;
       }
       g2.setTransform(1, 0, 0, 1, 0, 0);
       g2.globalCompositeOperation = 'source-over';
-      g2.clearRect(0, 0, cv.width, cv.height);
-      g2.setTransform(ctx.getTransform());
+      g2.clearRect(0, 0, dw, dh);
+      g2.setTransform(m.a / 2, m.b / 2, m.c / 2, m.d / 2, m.e / 2, m.f / 2);
     }
     const g = g2.createRadialGradient(q[0], q[1], s * 1.4 * f, q[0], q[1], s * (1.6 + 3.4 * f));
     g.addColorStop(0, css([6, 8, 22], 0.4 - 0.28 * f));
@@ -19722,7 +19766,7 @@ function drawChurch(t, dt) {
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
-      ctx.drawImage(darkCv, 0, 0);
+      ctx.drawImage(darkCv, 0, 0, ctx.canvas.width, ctx.canvas.height);
       ctx.restore();
     } /* the lines of fire light their own patch of the dark (MELO 2026-12-04) */
     if (c.fire) drawFirePillar(P, c.fire, t, s, 'glow');
