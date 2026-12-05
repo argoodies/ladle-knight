@@ -5328,6 +5328,7 @@ function drawWorld(t, dt) {
       p = v.P(wx(c[0] + 0.5, c[1] + 0.5), c[1] + 0.5, wz(c[0] + 0.5, c[1] + 0.5));
     ell(p[0], p[1], s * 0.3 * (1 + 0.1 * Math.sin(t * 6)), s * 0.15, [255, 240, 200], 0.5);
   }
+  if (!storyHook && mode === 'world') drawResumeRing(v);
   // objects
   const objs = [];
   objs.push({
@@ -5616,11 +5617,28 @@ function updateWorld(dt) {
       n.wait = rnd(2, 7);
     } // the townsfolk keep to the grass and never step on the path
   }
+  if (player.resume && resumeAt && !player.path.length && !recallFx && Math.hypot(player.x - resumeAt.x, player.y - resumeAt.y) < 0.3) {
+    player.resume = false;
+    recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: GND.K || Math.min(W, H) * 0.08, col: [170, 216, 255], go: resumeGo };
+    [72, 79, 86].forEach((m, i) => chime(m, 0.06 * i, 0.1));
+  } /* standing in the ring: a light blue puff, and back to the chapter */
   worldHint -= dt;
 }
 function worldTap(sx, sy) {
   const v = wv,
     K = v.s * 0.72;
+  player.resume = false;
+  {
+    const a = resumeRing(v);
+    if (a && ((sx - a.fx) / (a.rx + 10)) ** 2 + ((sy - a.fy) / (a.ry + 10)) ** 2 < 1) {
+      const p = bfs(cellOf(player), [Math.floor(resumeAt.x), Math.floor(resumeAt.y)]);
+      player.path = p ? p.slice(1) : [];
+      player.enter = false;
+      player.resume = true;
+      chime(72, 0, 0.1);
+      return;
+    }
+  } /* the ring at home: he walks into it, and back to the chapter (MELO 2026-12-05) */
   for (const n of npcs) {
     const p = v.P(n.x, n.y);
     if (Math.abs(sx - p[0]) < K * 0.5 && sy > p[1] - K * 1.7 && sy < p[1] + K * 0.25) {
@@ -8605,6 +8623,7 @@ function towerTap(sx, sy) {
   if (tw.msay && tw.msay.go) return;
   if (!tw.circle && near(H.circle, twv.s * 1.1)) {
     tw.circle = true;
+    resumeAt = null; /* the tower's circle lit again: the kept progress and the ring at home are let go (MELO 2026-12-05) */
     noise(0.4, 0.25, 900, 200); // the torch puffs out
     tw.say = { text: S().circleShown, t: 2.6 };
     [72, 79, 84].forEach((m, i) => chime(m, 0.12 * i, 0.12));
@@ -10924,8 +10943,11 @@ function drawRecallFx(dt) {
   }
 }
 const recallHid = () => !!recallFx && recallFx.t > 0.05; // gone into the puff
+let resumeAt = null; /* the recall stone used in a chapter (MELO 2026-12-05): its rounds won kept, and a ring where he lands at home leads back; for this session only, gone once the tower's circle is lit again */
 function recallGo() {
   if (mode === 'church') {
+    const c = church;
+    resumeAt = !c.practice && !c.ended && !c.story && (c.cleared || 0) >= 1 && (c.cleared || 0) < TIERS ? { ch: c.ch2 ? 2 : 1, cleared: c.cleared, x: -2.5, y: 3.5, px: c.p.x, py: c.p.y } : null; /* only with a round won to keep: no bubbles yet, nothing kept and no ring at home (MELO 2026-12-05); where he stood, to come back to */
     save.hp = clamp(church.hp, 1, 6);
     church.fight = false;
     hushAll();
@@ -10945,6 +10967,42 @@ function recallGo() {
   saveNow();
   recallSay = 0.5; // said once the town shows through
 }
+function resumeGo() {
+  /* through the ring at home, back into the chapter with its rounds won as they were (MELO 2026-12-05) */
+  const r = resumeAt;
+  if (!r) return;
+  enterChurch(r.ch);
+  const c = church;
+  if (c.practice)
+    Object.assign(c, { fire: null, cut2: null, cut2Done: false, practice: false, ended: false, foes: [], npcs: [], chest: null, done: false, torchOn: false, torchF: 0, lit: 0, exitOpen: false, gate: null });
+  Object.assign(c, { tier: Math.min(TIERS, r.cleared + 1), cleared: r.cleared, clearT: -99 });
+  Object.assign(c.p, { x: r.px, y: r.py, tx: r.px, ty: r.py, moving: false, target: null });
+  c.cam = null; /* back where he stood when he used the stone (MELO 2026-12-05) */
+}
+function resumeRing(v) {
+  if (!resumeAt) return null;
+  const q = v.P(wx(resumeAt.x, resumeAt.y), resumeAt.y, wz(resumeAt.x, resumeAt.y)),
+    rx = Math.max(30, v.s * 0.72 * 0.8);
+  return { fx: q[0], fy: q[1], rx, ry: rx * 0.5 };
+}
+function drawResumeRing(v) {
+  const a = resumeRing(v);
+  if (!a) return;
+  const pl = 0.55 + 0.45 * Math.sin(last / 180);
+  ctx.save();
+  glow(a.fx, a.fy, a.rx * 1.3, [170, 216, 255], 0.25 + 0.1 * pl);
+  ctx.beginPath();
+  ctx.ellipse(a.fx, a.fy, a.rx, a.ry, 0, 0, TAU);
+  ctx.fillStyle = css([150, 205, 255], 0.16 + 0.1 * pl);
+  ctx.fill();
+  ctx.setLineDash([6, 4]);
+  ctx.lineDashOffset = -last / 60;
+  ctx.strokeStyle = css([170, 216, 255], 0.6 + 0.4 * pl);
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+} /* the recall stone's light blue dashed ring, turning, left on the ground at home where he came back (MELO 2026-12-05) */
 let hudHearts = null, // [left, right, y] of the row of hearts as last drawn
   hudHeartT = -1e9; // when they were last tapped
 function hudTap(x, y) {
@@ -15043,6 +15101,7 @@ function churchBanner(txt, sec = 3) {
   church.bannerT = sec;
 } // news is not posted on the screen: the chef says it, in a bubble
 function enterChurch(ch = 1) {
+  resumeAt = null; /* into a chapter any way at all: what was kept is let go (resumeGo puts it back after) */
   mode = 'church';
   $('zoom').style.display = 'none';
   $('bag').style.display = 'none';
