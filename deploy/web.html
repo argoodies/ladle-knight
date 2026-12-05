@@ -19615,7 +19615,7 @@ function drawChurch(t, dt) {
             col([222, 52, 66]),
           ); /* a plain devil's tail: an arrowhead on the end, pointing on along the tail (MELO 2026-12-05) */
           ctx.restore();
-          fig(x, y, k * 1.12, { kind: 'demon', body: col(IMP.body), head: flash(IMP.head, e), lean: 0 /* the head keeps still as it draws (MELO 2026-12-05) */, a, noTail: true, blackHair: !big, noHorns: big });
+          fig(x, y, k * 1.12, { kind: 'demon', body: col(IMP.body), head: flash(IMP.head, e), lean: 0 /* the head keeps still as it draws (MELO 2026-12-05) */, a, noTail: true, noHorns: true }); /* bare-headed, no hair, the small one too (MELO 2026-12-05) */
           if (big) rubyFlames(x, y - k * 1.12 * 0.98, k * 1.12 * 0.45, t, a, e.x * 7, 0.7); /* the great demon: no hair, the ruby's fire burning where it would be (MELO 2026-12-05) */ /* no long horns: the great demon looks the same as the small one but for the fire on its tail (MELO 2026-12-05) */ /* its own long tail drawn above, so not the figure's too (MELO 2026-12-04: there were two) */ /* the great demon's long horns take the place of the small ones (MELO 2026-12-04) */
           ctx.save();
           ctx.globalAlpha = a;
