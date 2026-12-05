@@ -358,7 +358,6 @@ const STR = {
       devTitle: '开发者',
       ch2Reach: '我打不到他。',
       ch2Win: '密林安静下来了。',
-      thankYou: '谢谢你。',
       ch3Soon: '第三章的游戏内容还在制作中。',
       devJump: '跳关',
       devItems: '获得物品',
@@ -388,8 +387,9 @@ const STR = {
       moreSoon: '谢谢。后面的内容还在制作中。',
       again: n => '欢迎挑战' + n + '周目。',
       congrats: () => '祝贺你。',
-      ch2Soon: '第二章的游戏内容还在制作中。',
+      ch2Soon: '第二章等待你的挑战。', /* chapter two is open now (MELO 2026-12-05; was: still being made) */
       ach2: '获得成就：迷乱的漩涡二周目',
+      ach2b: '获得成就：密林的萤火二周目',
       towerGo: '我带你去看看塔顶的风景。',
       towerDone: '谢谢。',
       towerReady: '我想你已经做好准备。',
@@ -601,7 +601,6 @@ const STR = {
       devTitle: '開發者',
       ch2Reach: '我打不到他。',
       ch2Win: '密林安靜下來了。',
-      thankYou: '謝謝你。',
       ch3Soon: '第三章的遊戲內容還在製作中。',
       devJump: '跳關',
       devItems: '獲得物品',
@@ -631,8 +630,9 @@ const STR = {
       moreSoon: '謝謝。後面的內容還在製作中。',
       again: n => '歡迎挑戰' + n + '周目。',
       congrats: () => '祝賀你。',
-      ch2Soon: '第二章的遊戲內容還在製作中。',
+      ch2Soon: '第二章等待你的挑戰。',
       ach2: '獲得成就：迷亂的漩渦二周目',
+      ach2b: '獲得成就：密林的螢火二周目',
       towerGo: '我帶你去看看塔頂的風景。',
       towerDone: '謝謝。',
       towerReady: '我想你已經做好準備。',
@@ -857,7 +857,6 @@ const STR = {
       devTitle: 'Developer',
       ch2Reach: "I can't hit him.",
       ch2Win: 'The thicket falls quiet.',
-      thankYou: 'Thank you.',
       ch3Soon: 'Chapter Three is still being made.',
       devJump: 'Jump to round',
       devItems: 'Get an item',
@@ -887,8 +886,9 @@ const STR = {
       moreSoon: 'Thank you. The rest is still being made.',
       again: n => 'Welcome to run ' + n + '.',
       congrats: () => 'Congratulations!',
-      ch2Soon: 'Chapter Two is still being made.',
+      ch2Soon: 'Chapter Two awaits your challenge.',
       ach2: 'Achievement: The Whirlwind, Second Run',
+      ach2b: 'Achievement: Thicket Fireflies, Second Run',
       towerGo: 'Let me show you the view from the top.',
       towerDone: 'Thank you.',
       towerReady: "I think you're ready.",
@@ -5619,7 +5619,7 @@ function updateWorld(dt) {
   }
   if (player.resume && resumeAt && !player.path.length && !recallFx && Math.hypot(player.x - resumeAt.x, player.y - resumeAt.y) < 0.3) {
     player.resume = false;
-    recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: GND.K || Math.min(W, H) * 0.08, col: [170, 216, 255], go: resumeGo };
+    recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: GND.K || Math.min(W, H) * 0.08, go: resumeGo }; /* the same white puff as the recall stone (MELO 2026-12-05; was light blue) */
     [72, 79, 86].forEach((m, i) => chime(m, 0.06 * i, 0.1));
   } /* standing in the ring: a light blue puff, and back to the chapter */
   worldHint -= dt;
@@ -8677,7 +8677,7 @@ let frakP = null;
 const frakReady = () => (frakP = frakP || new FontFace('RamenFrak', `url(${FRAK})`).load().then(f => (document.fonts.add(f), f)).catch(() => null));
 function warpState(i) {
   if (i === 0) return save.ch1 ? 'gold' : 'todo';
-  if (i === 1) return save.ch2 ? 'gold' : save.dev && save.ch1 ? 'todo' : 'locked'; /* in order: only once chapter one is won (MELO 2026-12-04) */ /* chapter two: open only in developer mode for now (MELO 2026-12-04); once won, gold and open, as chapter one */
+  if (i === 1) return save.ch2 ? 'gold' : save.ch1 ? 'todo' : 'locked'; /* in order: only once chapter one is won (MELO 2026-12-04) */ /* chapter two: open to everyone (MELO 2026-12-05; was developer mode only); once won, gold and open, as chapter one */
   return 'locked';
 }
 function drawWordmark(g, W, H, i, st) {
@@ -11785,10 +11785,10 @@ const WPN = {
   } /* both blades parry and roll every charm, so the pairs are tuned by their speed alone: each pair lands 1.3 times its single blade's hits a second (MELO 2026-12-02; was nearly twice), cd = 2 × the single's / 1.3; the claws now the quickest of all, a little quicker than the daggers but light (3 a hit), so the daggers stay the strongest (MELO 2026-12-02) */,
   longspear: { form: 'spear', cd: 0.6, cut: 2, reach: 1.5 },
   ironspear: { form: 'spear', cd: 0.72, cut: 3, reach: 1.5, big: 1.3, col: [168, 174, 190] }, // spears (MELO 2026-11-28): a little softer than a knife, but they reach a cell and a half (MELO 2026-11-28; was two)
-  longbow: { form: 'bow', cd: 0.38, cut: 1, parry: 2, reach: 4 },
+  longbow: { form: 'bow', cd: 0.6, cut: 1, parry: 2, reach: 4 } /* attack speed 7 (MELO 2026-12-05; was 11) */,
   javelin: { form: 'jav', cd: 0.7, cut: 2, reach: 4, /* damage 10, speed 6 (MELO 2026-12-04; was 25 / 4) */ col: [214, 220, 232] } /* the javelin (MELO 2026-12-04): thrown as far as a bow reaches, slow, but it hits very hard */,
-  twinjav: { form: 'jav', cd: 1.05, cut: 1.6, twin: 1, reach: 4, /* damage 8, speed 4×2 (MELO 2026-12-04; was 20 / 3×2) */ col: [214, 220, 232] } /* the twin javelins: one in each hand, both thrown */,
-  heavybow: { form: 'bow', cd: 0.38, cut: 1.4, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] },
+  twinjav: { form: 'jav', cd: 1.4, cut: 1.6, twin: 1, reach: 4, /* damage 8, speed 3×2 (MELO 2026-12-05; was 4×2, before that 20 / 3×2) */ col: [214, 220, 232] } /* the twin javelins: one in each hand, both thrown */,
+  heavybow: { form: 'bow', cd: 0.6 /* attack speed 7 (MELO 2026-12-05; was 11) */, cut: 1.4, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] },
 }; // bows: softer still, but they reach four; hammers, spears and bows hit a little harder (MELO 2026-11-29): hammers ~70-85%, spears ~70-90%, bows ~55% of the kitchen knife's damage a second
 const WNAME = {
   hans: {
@@ -11909,7 +11909,8 @@ const ORES = ['stone'],
   JAVS = ['javelin', 'twinjav'],
   BASIC = Object.keys(WPN).filter(id => !JAVS.includes(id)),
   CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift'],
-  lootPick = () => pick(pick([mode === 'church' && church.ch2 && Math.random() < 0.5 ? JAVS : BASIC, CHARMS, Object.keys(MATFX), ['coin']])), /* the javelins only in the thicket: there, half the weapons it gives are javelins (MELO 2026-12-04) */
+  CH1W = ['facet', 'knife'] /* the ladle and the kitchen knife: chapter one's only (MELO 2026-12-05) */,
+  lootPick = () => pick(pick([mode === 'church' && church.ch2 ? (Math.random() < 0.5 ? JAVS : BASIC.filter(id => !CH1W.includes(id))) : BASIC, CHARMS, Object.keys(MATFX), ['coin']])), /* the javelins only in the thicket: there, half the weapons it gives are javelins (MELO 2026-12-04) */
   chestPick = lootPick,
   lootN = id => (id === 'coin' ? 8 + Math.floor(Math.random() * 5) : 1), // the chest and the vortex demon: a weapon, a charm, an ore shard or coins, a quarter each, then any of that kind alike (MELO 2026-11-29; all plain (white), no flowers); coins come 8 to 12 at once
   FORGE = []; // no recipes: the furnace takes what you put in (MELO 2026-11-27)
@@ -14454,12 +14455,12 @@ function sellPay() {
 // one of the good folk appears to say thanks. After that they and the chest are gone, the lights and the torch go out, and lighting it again
 // starts the next round. Round 1 opens with two assassins to warm up; then, in each of rounds 1 to 6, a whirlwind and 3 + the round's number of small foes
 // at random, Witches and Assassins, and in round 4 one Devil's Advocate as well (MELO 2026-11-23); round 7, the last, as before: the great drawing whirlwind, a whirlwind and two Devil's Advocates, who throw ten-second shields. (The Imp and its hand-off further down are not used at present.)
-const CL = 14,
+let CL = 14,
   CW = 9,
   CX0 = 2.4,
   CX1 = CL - 0.8,
   CY0 = 0.8,
-  CY1 = CW - 0.8;
+  CY1 = CW - 0.8; /* the church's floor; the thicket's is a little bigger (churchArena, MELO 2026-12-05) */
 const MINIONS = ['ass'],
   BOSSES = ['whirl'],
   TIERS = 5,
@@ -14468,7 +14469,7 @@ const MINIONS = ['ass'],
   MINHP = 30,
   BOSSHP = 500 /* numbers made bigger (MELO 2026-11-30): a small foe 30, a boss (Imp, Advocate, whirlwind) 500; the kitchen knife hits 10 */,
   HEIRHP = 30; // a small foe takes three plain cuts, a boss a hundred; every hit on you, the boss's too, costs one heart
-const TORCH = [8, CW / 2]; // the torch in the middle of the floor: lighting it starts a fight
+const TORCH = [CL - 6, CW / 2]; // the torch in the middle of the floor: lighting it starts a fight
 const CANDLES = [
   [CX0 + 1.1, CY0 + 1.1],
   [CX0 + 1.1, CY1 - 1.1],
@@ -14511,20 +14512,20 @@ const TOWERS = [
 const FLIES = [
     [7.6, 0.95],
     [0.85, 5.8],
-    [10.9, 8.2],
-    [13.25, 6.7],
-    ...TOWERS,
-  ] /* and one under each watchtower (MELO 2026-12-04) */ /* a cloud of fireflies at one spot on each of the four edges of the thicket; nothing to bump into (MELO 2026-12-04) */,
+    [0, 0],
+    [0, 0],
+  ] /* none under the watchtowers, and on the two near sides only the pines' own (MELO 2026-12-05; were on the ground there, and one under each tower); the last two in the open ground along the far edge either side of the altar end, set by churchArena (MELO 2026-12-05) */ /* a cloud of fireflies at one spot on each of the four edges of the thicket; nothing to bump into (MELO 2026-12-04) */,
+  PFLIES = [] /* fireflies up among a few pines' branches, picked by churchArena (MELO 2026-12-05) */,
   fliesNow = t =>
-    FLIES.map(([cx, cy], ci) => {
-      const sd = ci * 5.3;
+    PFLIES.map(([cx, cy], ci) => {
+      const sd = ci * 3.7 + 11;
       return [
-        cx + Math.sin(t * 0.55 + sd) * 0.3 + Math.sin(t * 1.3 + sd * 2) * 0.12,
-        cy + Math.cos(t * 0.47 + sd * 1.3) * 0.3 + Math.sin(t * 1.1 + sd * 0.7) * 0.12, /* wandering all over its own cell, up to its edges (MELO 2026-12-04) */
-        0.8 + Math.sin(t * 1.4 + sd) * 0.1,
-        0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.7 + sd * 3), 2),
+        cx + Math.sin(t * 0.6 + sd) * 0.42 + Math.sin(t * 1.5 + sd * 2) * 0.1,
+        cy + Math.cos(t * 0.52 + sd * 1.3) * 0.42 + Math.sin(t * 1.2 + sd * 0.7) * 0.1,
+        1.15 + Math.sin(t * 0.9 + sd) * 0.3,
+        0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 + sd * 3), 2),
       ];
-    }) /* one firefly at each, roaming its own cell (MELO 2026-12-04) */;
+    }) /* every firefly a pine's, circling its tree, now in front of it, now behind (MELO 2026-12-05) */;
 const bowOn = () => armed() && (wpn().form === 'bow' || wpn().form === 'jav'); /* only a ranged weapon, a bow or a javelin, reaches the witches up on the towers (MELO 2026-12-04) */
 function churchBump(o) {
   const c = church,
@@ -14543,7 +14544,7 @@ function churchBump(o) {
     }
   }
 } // pushed back out, and a little round it on the side away from the wall, so walking straight at one slides past
-const zoneOf = () => (church.ch2 ? [1.2, CX1] : [3, CX1]); // the foes keep off the steps of the cross (the thicket has none)
+const zoneOf = () => (church.ch2 ? [CX0, CX1] : [3, CX1]); // the foes keep off the steps of the cross (the thicket has none)
 const POI = { body: [62, 46, 88] },
   IMP = { kind: 'demon', body: [222, 52, 66], head: [246, 170, 150] };
 const church = { p: {}, foes: [], shots: [], waves: [], cones: [], fx: [], npcs: [], stains: [] };
@@ -14854,6 +14855,11 @@ function cut2End() {
     if (c.fire) save.ch2 = { x: c.fire.x, y: c.fire.y };
     save.runs2 = (save.runs2 || 0) + 1;
     saveNow(); /* chapter two won: where the fire burns, and how many runs (as save.ch1 and save.runs for the church) */
+    scAch('thicket_story'); /* Game Center (MELO 2026-12-05) */
+    if (save.runs2 >= 2 && !SCA.thicket_story2) {
+      scAch('thicket_story2');
+      churchBanner(S().ach2b, 3.5);
+    } /* the second run won: the chef says so, as in the church (MELO 2026-12-05) */
     c.foes = c.foes.filter(f => f.kind !== 'bigdemon') /* burnt away */;
     churchCleared();
   }
@@ -14865,7 +14871,10 @@ function ch2Practice() {
     my = CW / 2;
   c.foes = [];
   c.fire = { x: b.x, y: b.y, t0: -99 };
-  c.npcs = [{ who: 'flower', x: TORCH[0] + 1.5, y: my - 1.4, a: 1, mark: true }];
+  {
+    const [x, y] = clearOfBody(PRACTICE_GIRL(my), 'girl');
+    c.npcs = [{ who: 'flower', x, y, a: 1, mark: true }];
+  } /* where she waits in the church (MELO 2026-12-05) */
   Object.assign(c, { practice: true, done: true, torchOn: true, torchF: 1, lit: 1, chest: null, tier: 1, fight: false, exitOpen: false, cut2: null, cut2Done: false });
   c.gate = ch2Gate(); /* the circle home by where the chef comes in, not by the flower girl (MELO 2026-12-04) */
 }
@@ -15008,7 +15017,7 @@ function churchSpawn(tier = 1, bosses = false) {
   } // round 1 opens with just two assassins
 }
 const shielded = e => e.shieldT > 0 && e.hp > 0; // the Advocate's shield: for three seconds after it is thrown, nothing gets through
-const churchXmin = () => (church.ch2 ? 0.9 : CX0),
+const churchXmin = () => CX0, /* the thicket's too: its clear rectangle as the church's (MELO 2026-12-05) */
   churchXmax = () => CX1;
 function sayNow(txt, keep) {
   // the chef's own bubble in this scene, if it still says txt: keep it up (keep) or take it down at once
@@ -15101,6 +15110,7 @@ function churchBanner(txt, sec = 3) {
   church.bannerT = sec;
 } // news is not posted on the screen: the chef says it, in a bubble
 function enterChurch(ch = 1) {
+  churchArena(ch);
   resumeAt = null; /* into a chapter any way at all: what was kept is let go (resumeGo puts it back after) */
   mode = 'church';
   $('zoom').style.display = 'none';
@@ -15183,15 +15193,13 @@ function enterChurch(ch = 1) {
     bell(196, 0.12);
     return;
   } /* the thicket: as in the church, no circle home on coming in (MELO 2026-12-04, 0.1.22); it comes only once the chapter is won */
-  if (!save.ch1 && SCA.whirlwind_story) {
-    save.ch1 = { x: 5.5, y: CW / 2 };
-    saveNow();
-  }
-  if (save.ch1 && save.runs == null) {
-    save.runs = SCA.whirlwind_story2 ? 2 : 1;
-    saveNow();
-  } // finished before the body was remembered: it lies in the middle of the floor
-  if (save.ch1) churchPractice(); // no line asking him to light the torch: its sparkle says so (MELO 2026-12-03)
+  if (save.ch1) {
+    churchPractice();
+    if (c.foes.some(f => f.corpse && Math.hypot(p.x - f.x, p.y - f.y) < 1.5)) {
+      p.x = p.tx = c.gate[0] - 0.6;
+      p.y = p.ty = c.gate[1];
+    } /* the whirlwind lies where he would come in: he comes in by the circle home instead, as in the thicket (MELO 2026-12-05) */
+  } /* no recovering a lost save from the achievements: the save is all there is (MELO 2026-12-05) */ // no line asking him to light the torch: its sparkle says so (MELO 2026-12-03)
   bell(196, 0.12);
 }
 function churchPractice() {
@@ -15226,16 +15234,7 @@ function churchPractice() {
       ay: 0,
     },
   ];
-  const [x, y] = clearOfBody(
-    [
-      [2.75, my],
-      [2.75, my - 1.3],
-      [2.75, my + 1.3],
-      [2.75, my - 2.5],
-      [2.75, my + 2.5],
-    ],
-    'girl',
-  );
+  const [x, y] = clearOfBody(PRACTICE_GIRL(my), 'girl');
   c.npcs = [{ who: 'flower', x, y, a: 1, mark: true }];
   Object.assign(c, {
     practice: true,
@@ -15248,14 +15247,163 @@ function churchPractice() {
     fight: false,
     exitOpen: false,
   });
-  c.gate = gateBy(c.npcs[0]); // no circle home here: it comes only with her chapter-two line, once a run is won (MELO 2026-11-27)
+  c.gate = ch1Gate(); /* by the door where he comes in, clear of the fallen whirlwind, as in the thicket (MELO 2026-12-05; was beside her) */
+}
+function ch1Gate() {
+  /* the church's circle home (MELO 2026-12-05): at the door where the chef comes in; if the fallen whirlwind lies there, the nearest open spot well clear of it, and of the torch, the candlesticks, the chest and the girl */
+  const c = church,
+    S0 = [CX1 - 1.2, CW / 2],
+    solid = [TORCH, ...CANDLES].concat(c.chest ? [[c.chest.x, c.chest.y]] : [], c.npcs.map(n => [n.x, n.y])),
+    body = c.foes.filter(f => f.corpse).map(f => [f.x, f.y]),
+    d = (q, L) => Math.min(99, ...L.map(o => Math.hypot(q[0] - o[0], q[1] - o[1]))),
+    C = [S0];
+  for (let x = CX1 - 0.6; x > CX0 + 0.5; x -= 0.5) for (let y = CY0 + 0.5; y <= CY1 - 0.5; y += 0.5) C.push([x, y]);
+  C.sort((a, b) => Math.hypot(a[0] - S0[0], a[1] - S0[1]) - Math.hypot(b[0] - S0[0], b[1] - S0[1]));
+  return C.find(q => d(q, body) >= 1.8 && d(q, solid) >= 1) || C.reduce((a, b) => (d(b, body) > d(a, body) ? b : a));
+}
+const PINES0 = PINES.map(q => q.slice()),
+  FLIES0 = FLIES.map(q => q.slice());
+let TUFTS = null;
+function grassTufts(v, s) {
+  /* the thicket's grass (MELO 2026-12-05; loose blades looked wrong): its own green kept, soft patches a shade lighter and darker, and the grass in clumps, each a few low three-pointed tufts close together, the same flat look as the pines; more of them toward the edges, by the pines, fewer in the open middle */
+  if (!TUFTS || TUFTS.L !== CL || TUFTS.W !== CW || TUFTS.n !== PINES.length) {
+    let k = 7;
+    const r = () => ((k = (k * 16807) % 2147483647) - 1) / 2147483646,
+      tufts = [],
+      patches = [];
+    for (let i = 0; i < Math.round(CL * CW * 0.1); i++) patches.push([0.8 + r() * (CL - 1.6), 0.8 + r() * (CW - 1.6), 0.6 + r() * 0.9, r() < 0.5]);
+    let n = 0;
+    while (n < Math.round(CL * CW * 0.22)) {
+      const cx = 0.3 + r() * (CL - 0.6),
+        cy = 0.3 + r() * (CW - 0.6),
+        edge = Math.min(cx, cy, CL - cx, CW - cy);
+      if (r() > 0.5 + 0.5 * clamp(1.6 - edge / 2.2)) continue; /* the open middle keeps fewer */
+      n++;
+      const m = 4 + Math.floor(r() * 6),
+        tone = r() < 0.65;
+      for (let j = 0; j < m; j++) {
+        const a = r() * TAU,
+          d = Math.sqrt(r()) * 0.32;
+        const tx = cx + Math.cos(a) * d,
+          ty = cy + Math.sin(a) * d;
+        if (PINES.some(q => Math.hypot(q[0] - tx, q[1] - ty) < 0.8)) continue; /* hardly any grass under the pines (MELO 2026-12-05) */
+        tufts.push([tx, ty, 0.85 + r() * 0.6, (r() - 0.5) * 0.5, tone ? 0 : 1]);
+      }
+    }
+    tufts.sort((p, q) => p[0] + p[1] - q[0] - q[1]);
+    TUFTS = { L: CL, W: CW, n: PINES.length, tufts, patches };
+  }
+  for (const [x, y, rr, light] of TUFTS.patches) {
+    const pts = [...Array(12)].map((_, i) => v.P(x + Math.cos((i / 12) * TAU) * rr, y + Math.sin((i / 12) * TAU) * rr * 0.8, 0.002));
+    poly(pts, light ? [78, 116, 80] : [62, 96, 66], 0.4);
+  }
+  const COL = [
+    [
+      [92, 134, 92],
+      [74, 112, 78],
+    ],
+    [
+      [60, 94, 66],
+      [50, 80, 58],
+    ],
+  ]; /* each tuft lit on its left, as the pines are */
+  for (const [x, y, sz, lean, tone] of TUFTS.tufts) {
+    const b = v.P(x, y, 0.003),
+      w = s * 0.075 * sz,
+      h = s * 0.16 * sz,
+      L = lean * w;
+    poly(
+      [
+        [b[0] - w, b[1]],
+        [b[0] - w * 0.75 + L - w * 0.25, b[1] - h * 0.7],
+        [b[0] - w * 0.35, b[1] - h * 0.18],
+        [b[0] + L, b[1] - h],
+        [b[0], b[1]],
+      ],
+      COL[tone][0],
+    );
+    poly(
+      [
+        [b[0], b[1]],
+        [b[0] + L, b[1] - h],
+        [b[0] + w * 0.35, b[1] - h * 0.18],
+        [b[0] + w * 0.75 + L + w * 0.25, b[1] - h * 0.62],
+        [b[0] + w, b[1]],
+      ],
+      COL[tone][1],
+    );
+  }
+}
+function churchArena(ch) {
+  /* the thicket's clear ground (MELO 2026-12-05): the rectangle the chef can walk, with no pine in it, is the church's own, 10.8 by 7.4; the pines stand on a strip of ground round it; the four watchtowers where the church's four candlesticks are, and the torch where the church's torch is, all measured from that rectangle */
+  const M = ch === 2 ? 2.2 : 0; /* the strip for the pines, wide enough that none crowds the rectangle or a tower (MELO 2026-12-05; was 1.2) */
+  CX0 = 2.4; /* behind it, as deep as the church's altar end (MELO 2026-12-05) */
+  CY0 = ch === 2 ? M : 0.8;
+  CX1 = CX0 + 10.8;
+  CY1 = CY0 + 7.4;
+  CL = CX1 + (ch === 2 ? M : 0.8);
+  CW = CY1 + (ch === 2 ? M : 0.8);
+  [CX1, CY1, CL, CW] = [CX1, CY1, CL, CW].map(v => Math.round(v * 100) / 100);
+  TORCH[0] = CX0 + 5.6;
+  TORCH[1] = CW / 2;
+  const T4 = [
+    [CX0 + 1.1, CY0 + 1.1],
+    [CX0 + 1.1, CY1 - 1.1],
+    [CX1 - 1.1, CY0 + 1.1],
+    [CX1 - 1.1, CY1 - 1.1],
+  ];
+  TOWERS.forEach((q, i) => ((q[0] = T4[i][0]), (q[1] = T4[i][1])));
+  const fit = (v, L0, L) => (v < 1.2 ? v : v > L0 - 1.2 ? L - (L0 - v) : (v * L) / L0); /* along an edge: the same way in from it; in between, spread to fit */
+  const my = CW / 2;
+  PINES.length = 0;
+  for (const [x, y] of PINES0) if (ch !== 2 || x >= 1.2 || y < 1.2) PINES.push([fit(x, 14, CL), fit(y, 9, CW)]);
+  if (ch === 2)
+    PINES.push(
+      ...[
+        [0.55, my - 0.95],
+        [0.55, my],
+        [0.55, my + 0.95],
+        [1.25, my - 0.5],
+        [1.25, my + 0.5],
+      ] /* where the church's altar stands, a close grove */,
+      ...[
+        [0.6, CY0 + 0.5],
+        [0.7, my - 2.0],
+        [1.7, CY0 + 1.0],
+        [1.8, my - 1.6],
+        [0.6, CY1 - 0.5],
+        [0.7, my + 2.0],
+        [1.7, CY1 - 1.0],
+        [1.8, my + 1.6],
+      ] /* and the floor either side of it, a few more */,
+    ); /* the back end of the thicket kept as the church's is, its altar and the room either side, the pines standing in for them (MELO 2026-12-05) */
+  for (let i = 0; i < 2; i++) {
+    FLIES[i][0] = fit(FLIES0[i][0], 14, CL);
+    FLIES[i][1] = fit(FLIES0[i][1], 9, CW);
+  }
+  FLIES[2][0] = FLIES[3][0] = 0.45;
+  FLIES[2][1] = CY0 - 1.0;
+  FLIES[3][1] = CY1 + 1.0; /* where the ground ones were: now each the nearest pine's (MELO 2026-12-05: every firefly a pine's, none hanging in the open) */
+  PFLIES.length = 0;
+  for (const [tx, ty] of [
+    [0.55, my],
+    [CL * 0.35, 0],
+    [CL * 0.75, 0],
+    [CL, CW * 0.3],
+    [CL, CW * 0.72],
+    [CL * 0.5, CW],
+    [CL * 0.8, CW],
+    [1.7, CY1 - 1.0],
+    ...FLIES,
+  ])
+    PFLIES.push(PINES.filter(b => !PFLIES.some(q => q[0] === b[0] && q[1] === b[1])).reduce((a, b) => (Math.hypot(b[0] - tx, b[1] - ty) < Math.hypot(a[0] - tx, a[1] - ty) ? b : a)).slice()); /* the near sides' two ground ones became pines' too (MELO 2026-12-05) */ /* six pines round the thicket, each with a firefly in its branches (MELO 2026-12-05) */ /* in the open ground left along the far edge, either side, where no pine stands in front of them (MELO 2026-12-05) */ /* at the edge of the room either side of the altar's grove, toward the clearing (MELO 2026-12-05) */
 }
 function ch2Gate() {
   /* the thicket's circle home: by where the chef comes in; if the pillar of fire burns there, the nearest open spot well clear of it (MELO 2026-12-04) */
   const f = church.fire,
     S0 = [CX1 - 1.8, CW / 2],
     C = [];
-  for (let x = CX1 - 1.2; x > 1.4; x -= 0.6)
+  for (let x = CX1 - 1.2; x > CX0 + 0.3; x -= 0.6)
     for (let y = CY0 + 0.9; y < CY1 - 0.85; y += 0.65)
       if (!TOWERS.some(q => Math.hypot(q[0] - x, q[1] - y) < 1.4) && !PINES.some(q => Math.hypot(q[0] - x, q[1] - y) < 0.9) && Math.hypot(TORCH[0] - x, TORCH[1] - y) > 1.1) C.push([x, y]);
   const away = q => (f ? Math.hypot(f.x - q[0], f.y - q[1]) : 99),
@@ -15269,32 +15417,9 @@ function churchEnded() {
   Object.assign(church, { fly: null, ended: true, exitOpen: false });
   /* at the ending the circle home waits until the flower girl has told you chapter two is still being made (MELO 2026-11-27) */ church.gate = church.ch2
     ? ch2Gate()
-    : [CX1 - 1.2, CW / 2]; // where you came in, by the door (MELO 2026-11-29; was beside her)
+    : ch1Gate(); // where you came in, by the door (MELO 2026-11-29; was beside her), clear of the body (MELO 2026-12-05)
   chime(86, 0, 0.12);
   chime(91, 0.12, 0.12);
-}
-function gateBy(n) {
-  // the circle home lies beside her, wherever there is most room: clear of the torch, the candlesticks, the chest and the fallen whirlwind
-  const c = church;
-  if (!n) return [CX1 - 1.4, CW / 2];
-  const solid = [TORCH, ...CANDLES].concat(
-    c.chest ? [[c.chest.x, c.chest.y]] : [],
-    c.foes.filter(f => f.corpse).map(f => [f.x, f.y]),
-  );
-  let best = null,
-    bs = -1;
-  for (let k = 0; k < 12; k++) {
-    const q = (TAU * k) / 12,
-      x = n.x + 1.3 * Math.cos(q),
-      y = n.y + 1.3 * Math.sin(q);
-    if (x < CX0 + 0.5 || x > CX1 - 0.5 || y < CY0 + 0.5 || y > CY1 - 0.5) continue;
-    const sc = Math.min(...solid.map(o => Math.hypot(x - o[0], y - o[1])));
-    if (sc > bs) {
-      bs = sc;
-      best = [x, y];
-    }
-  }
-  return best || [n.x + 1.3, n.y];
 }
 function churchAgain() {
   // "welcome back": the girl and the body are gone, the torch goes out, and lighting it starts again from round one
@@ -16711,6 +16836,32 @@ function drawChapter(t, u = church.chapter.t, hold = false, ci = 0) {
 }
 const CHAPTER_T = 5;
 const STORY_HOLD = 1.4; // each scene holds this long on its last word; taps do nothing while the story plays
+const CHEST_SPOTS = my => [
+    [CX0 + 0.9, my],
+    [CX0 + 0.9, my + 1.5],
+    [CX0 + 0.9, my - 1.5],
+    [CX0 + 2.1, my],
+    [CX0 + 2.1, my + 1.2],
+    [CX0 + 2.1, my - 1.2],
+    [CX0 + 0.9, my + 2.6],
+    [CX0 + 0.9, my - 2.6],
+  ],
+  GIRL_SPOTS = my => [
+    [CX0 + 0.2, my - 1.9],
+    [CX0 + 0.2, my + 1.9],
+    [CX0 + 2.0, my - 2.3],
+    [CX0 + 2.0, my + 2.3],
+    [CX0 + 0.2, my],
+    [CX0 + 3.0, my - 2.6],
+    [CX0 + 3.0, my + 2.6],
+  ],
+  PRACTICE_GIRL = my => [
+    [CX0 + 0.35, my],
+    [CX0 + 0.35, my - 1.3],
+    [CX0 + 0.35, my + 1.3],
+    [CX0 + 0.35, my - 2.5],
+    [CX0 + 0.35, my + 2.5],
+  ]; /* where the chest and the flower girl may stand, the same in both chapters, measured from the clear rectangle (MELO 2026-12-05) */
 function clearOfBody(spots, kind, also) {
   // the first of these spots where the chest ('chest') or the flower girl doesn't overlap, on screen, the great whirlwind's fallen body (and its rolled-off crown), a tall candlestick, or `also` (the chest, whose box on screen has empty corners, so a little overlap with it is allowed)
   const sc = (x, y, z = 0) => [(y - x) * C30, (x + y) * 0.5 - z],
@@ -16731,7 +16882,9 @@ function clearOfBody(spots, kind, also) {
       })
       .concat(church.fire ? [(q => [q[0] - 1.6, q[1] - 3, q[0] + 1.6, q[1] + 1])(sc(church.fire.x, church.fire.y))] : [])
       .concat(
-        CANDLES.map(([x, y]) =>
+        church.ch2
+          ? TOWERS.map(([x, y]) => box([-0.55, 0.55].flatMap(d => [sc(x + d, y + d), sc(x + d, y - d, 1.95), sc(x - d, y + d, 1.95)]))) /* in the thicket, the watchtowers where the candlesticks would be */
+          : CANDLES.map(([x, y]) =>
           box([-0.16, 0.16].flatMap(d => [sc(x + d, y + d), sc(x + d, y - d, 1.75), sc(x - d, y + d, 1.75)])),
         ),
       ),
@@ -16788,17 +16941,7 @@ function churchCleared() {
     bell(196, 0.14);
     bell(293.7, 0.08);
     const my = CW / 2,
-      [chx, chy] = clearOfBody(
-        [
-          [6.6, my],
-          [6.6, my + 1.3],
-          [6.6, my - 1.3],
-          [9.4, my],
-          [9.4, my + 1.3],
-          [9.4, my - 1.3],
-        ],
-        'chest',
-      );
+      [chx, chy] = clearOfBody(CHEST_SPOTS(my), 'chest'); /* where the church's chest comes (MELO 2026-12-05) */
     c.chest = { id: chestPick(), x: chx, y: chy, a: 0, open: false, at: null };
     c.chest.n = lootN(c.chest.id);
     return;
@@ -16830,19 +16973,7 @@ function churchCleared() {
   bell(293.7, 0.08);
   const rare = LOOT.filter(id => ITEMS[id] === 'weapon'),
     my = CW / 2,
-    [chx, chy] = clearOfBody(
-      [
-        [3.3, my],
-        [3.3, my + 1.5],
-        [3.3, my - 1.5],
-        [4.5, my],
-        [4.5, my + 1.2],
-        [4.5, my - 1.2],
-        [3.3, my + 2.6],
-        [3.3, my - 2.6],
-      ],
-      'chest',
-    );
+    [chx, chy] = clearOfBody(CHEST_SPOTS(my), 'chest');
   c.chest = { id: chestPick(), x: chx, y: chy, a: 0, open: false, at: null };
   c.chest.n = lootN(c.chest.id); // there is always a chest: half the time something of no use (a flower or cat food, alike), half a weapon, any of them alike, whether you have it or not (MELO 2026-11-22; never a charm: those come from the coffee house's claw machine)
 }
@@ -17080,7 +17211,7 @@ function churchTalk(n) {
     chime(78, 0, 0.12);
     return;
   } // the practice hall: she offers the chapter again
-  c.say = { n, text: last ? (c.ch2 ? S().thankYou : S().congrats(save.runs || 1)) : S().thanks, t: last ? 3.4 : 2.4, bye: !last, end: last }; /* in the thicket she says thank you (MELO 2026-12-04) */
+  c.say = { n, text: last ? S().congrats(save.runs || 1) : S().thanks, t: last ? 3.4 : 2.4, bye: !last, end: last }; /* both chapters end with her congratulations (MELO 2026-12-05; the thicket's was thank you) */
   chime(n.who === 'saint' ? 74 : 78, 0, 0.12);
 } // whoever appears has one thing to say; when it is said, the church goes quiet and dark again
 function churchOpen() {
@@ -17142,27 +17273,7 @@ function churchGift(id, fell) {
   if (!church.npcs.length) {
     const my = CW / 2,
       ch = church.chest,
-      [x, y] = clearOfBody(
-        church.ch2
-          ? [
-              [TORCH[0] + 1.5, my - 1.4],
-              [TORCH[0] + 1.5, my + 1.4],
-              [TORCH[0] - 1.5, my + 1.4],
-              [TORCH[0] - 1.5, my - 1.4],
-              [TORCH[0] + 2.4, my],
-            ]
-          : [
-          [2.6, my - 1.9],
-          [2.6, my + 1.9],
-          [4.4, my - 2.3],
-          [4.4, my + 2.3],
-          [2.6, my],
-          [5.4, my - 2.6],
-          [5.4, my + 2.6],
-        ],
-        'girl',
-        ch && [ch.x, ch.y],
-      );
+      [x, y] = clearOfBody(GIRL_SPOTS(my), 'girl', ch && [ch.x, ch.y]); /* the same in both chapters (MELO 2026-12-05) */
     church.npcs.push({ who: 'flower', x, y, a: 0, mark: true });
   } // she keeps clear of the fallen whirlwind and of the chest
 }
@@ -17941,22 +18052,15 @@ function devMenu() {
           c.npcs.forEach(n => (n.mark = false));
           const my = CW / 2,
             [chx, chy] = clearOfBody(
-              c.ch2
-                ? [
-                    [6.6, my],
-                    [6.6, my + 1.3],
-                    [9.4, my],
-                    [9.4, my + 1.3],
-                  ]
-                : [
-                [3.3, my + 1.5],
-                [3.3, my - 1.5],
-                [4.5, my + 1.2],
-                [4.5, my - 1.2],
-                [3.3, my + 2.6],
+              [
+                [CX0 + 0.9, my + 1.5],
+                [CX0 + 0.9, my - 1.5],
+                [CX0 + 2.1, my + 1.2],
+                [CX0 + 2.1, my - 1.2],
+                [CX0 + 0.9, my + 2.6],
               ],
               'chest',
-            );
+            ); /* by the girl, the same in both chapters (MELO 2026-12-05) */
           Object.assign(c, {
             practice: false,
             ended: true,
@@ -18414,7 +18518,7 @@ function drawChurch(t, dt) {
   const hd = c.cut2 ? cut2Head(c.cut2.b) : null,
     cb = hd && c.cut2.t >= C2_ON - 0.4 ? [lerp(hd[0] + 0.6, lerp(hd[0] + 0.6, CL / 2, 0.45), cut2Pull(c.cut2.t)), lerp(hd[1] - 0.4, lerp(hd[1] - 0.4, CW / 2, 0.45), cut2Pull(c.cut2.t))] : null, /* the ending: the camera on the fallen great demon, then drawn back to a still view of the thicket */
     fx = (cb ? cb[0] : p.x) - 1.4,
-    fy = lerp(cb ? cb[1] : p.y, 3.5, 0.6);
+    fy = lerp(cb ? cb[1] : p.y, CW / 2 - 1, 0.6);
   if (!c.cam) c.cam = [fx, fy];
   {
     const pull = c.cut2 && c.cut2.t > C2_UP,
@@ -18456,6 +18560,7 @@ function drawChurch(t, dt) {
   if (c.ch2) {
     v.box(0, 0, -0.9, CL, CW, 0.9, [70, 58, 52]);
     v.quad(0, 0, 0.001, CL, CW, [70, 106, 74]);
+    grassTufts(v, s); /* a little grass on it (MELO 2026-12-05) */
   } /* the thicket's floor: one even mossy ground on a slab of earth, no tiles (MELO 2026-12-04) */ else {
   // the church floats like everything else here: a slab of pale stone on stepped rock
   asDark(() => {

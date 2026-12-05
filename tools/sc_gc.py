@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Game Center achievements for 拉面怪奇物语 (app 6782641107), in three languages, with their images from assets/sc_achievements/<name>.png
 (rendered by the game's own drawing code). Safe to run again: existing achievements are kept, images are replaced.
-usage: tools/sc_gc.py"""
+usage: tools/sc_gc.py [name ...]  (only those, e.g. thicket_story)"""
 import sys, os, json, urllib.request
 sys.path.insert(0, '/root'); from asc_api import req
 APP = '6782641107'; DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'sc_achievements')
@@ -16,7 +16,11 @@ A = [('own_ramen', 20, ('給自己做拉麵', '给自己做拉面', 'A Bowl for 
      ('forge_sapph2', 20, ('鍛造大藍寶石', '锻造大蓝宝石', 'Forge a Large Sapphire'), ('在熔爐裡鍛造出一顆大藍寶石。', '在熔炉里锻造出一颗大蓝宝石。', 'Forge a large sapphire in the furnace.')),
      ('forge_diam2', 20, ('鍛造大紫水晶', '锻造大紫水晶', 'Forge a Large Amethyst'), ('在熔爐裡鍛造出一顆大紫水晶。', '在熔炉里锻造出一颗大紫水晶。', 'Forge a large amethyst in the furnace.')),
      ('forge_stone2', 20, ('鍛造大青石', '锻造大青石', 'Forge a Large Cyanstone'), ('在熔爐裡鍛造出一顆大青石。', '在熔炉里锻造出一颗大青石。', 'Forge a large cyanstone in the furnace.')),
-     ('whirlwind_story2', 20, ('迷亂的漩渦二周目', '迷乱的漩涡二周目', 'The Whirlwind, Second Run'), ('第二次完成「迷亂的漩渦」。', '第二次完成「迷乱的漩涡」。', 'Complete "The Whirlwind" a second time.'))]
+     ('whirlwind_story2', 20, ('迷亂的漩渦二周目', '迷乱的漩涡二周目', 'The Whirlwind, Second Run'), ('第二次完成「迷亂的漩渦」。', '第二次完成「迷乱的漩涡」。', 'Complete "The Whirlwind" a second time.')),
+     # chapter two (MELO 2026-12-05), badges the waist of its pillar of fire
+     ('thicket_story', 20, ('密林的螢火一周目', '密林的萤火一周目', 'Thicket Fireflies, First Run'), ('第一次完成「密林的螢火」。', '第一次完成「密林的萤火」。', 'Complete "Fireflies of the Thicket" for the first time.')),
+     ('thicket_story2', 20, ('密林的螢火二周目', '密林的萤火二周目', 'Thicket Fireflies, Second Run'), ('第二次完成「密林的螢火」。', '第二次完成「密林的萤火」。', 'Complete "Fireflies of the Thicket" a second time.'))]
+ONLY = set(sys.argv[1:])  # names to touch; none = all
 def J(m, p, b=None, ok=(200, 201, 204)):
     st, tx = req(m, p, b); d = json.loads(tx) if tx.strip().startswith('{') else {}
     if st not in ok: print('!!', m, p, st, tx[:400].replace('\n', ' '))
@@ -31,6 +35,7 @@ have = {a['attributes']['vendorIdentifier']: a['id'] for a in d.get('data', [])}
 for vid in [v for v in have if v not in {'sc.' + a[0] for a in A}]:      # dropped ones (the two prophecies, 2026-11-07)
     st, _ = J('DELETE', f'/v1/gameCenterAchievements/{have.pop(vid)}'); print('deleted', vid, st)
 for name, pts, names, how in A:
+    if ONLY and name not in ONLY: continue
     vid = 'sc.' + name
     if vid not in have:
         st, d = J('POST', '/v1/gameCenterAchievements', {'data': {'type': 'gameCenterAchievements', 'attributes': {'referenceName': vid, 'vendorIdentifier': vid, 'points': pts, 'showBeforeEarned': True, 'repeatable': False}, 'relationships': {'gameCenterDetail': {'data': {'type': 'gameCenterDetails', 'id': GC}}}}})
