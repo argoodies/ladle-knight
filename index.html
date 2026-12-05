@@ -399,7 +399,8 @@ const STR = {
       bagSlots: ['武器', '饰品', '饮品'],
       realBoss: '这是真正的Boss！',
       waveSay: n => `第 ${n} 波出现了。`,
-      demon1: ['这教堂果然满是怨念。', '恶魔显现了。'] /* round 1's lone demon is no wave: [church, thicket] (MELO 2026-12-05) */,
+      demon1: '恶魔显现了。' /* round 1's lone demon is no wave, the same in both chapters (MELO 2026-12-05) */,
+      inSay: ['这教堂满是怨念。', '暗黑中有火光萦绕。'] /* come in through the tower's purple circle: [church, thicket] (MELO 2026-12-05) */,
       takeCoffee: '买到了冰咖啡。',
       sellPaid: n => `一共 ${n} 金币，收好。`,
       storeFull: '箱子放满了。',
@@ -643,7 +644,8 @@ const STR = {
       bagSlots: ['武器', '飾品', '飲品'],
       realBoss: '這是真正的Boss！',
       waveSay: n => `第 ${n} 波出現了。`,
-      demon1: ['這教堂果然滿是怨念。', '惡魔顯現了。'],
+      demon1: '惡魔顯現了。',
+      inSay: ['這教堂滿是怨念。', '暗黑中有火光縈繞。'],
       takeCoffee: '買到了冰咖啡。',
       sellPaid: n => `一共 ${n} 金幣，收好。`,
       storeFull: '箱子放滿了。',
@@ -900,7 +902,8 @@ const STR = {
       bagSlots: ['Weapon', 'Charm', 'Drink'],
       realBoss: 'This is the real boss!',
       waveSay: n => `Wave ${n} is here.`,
-      demon1: ['This church is full of grudges after all.', 'A demon appears.'],
+      demon1: 'A demon appears.',
+      inSay: ['This church is full of grudges.', 'Firelight lingers in the dark.'],
       takeCoffee: 'Got an iced coffee.',
       sellPaid: n => `That comes to ${n} coin${n > 1 ? 's' : ''}. Here you go.`,
       storeFull: 'The chest is full.',
@@ -8828,7 +8831,7 @@ function warpPanel() {
         go = true;
         close(() => {
           [67, 74, 79, 86].forEach((m, k) => chime(m, 0.08 * k, 0.12));
-          recallFx = { t: 0, at: heroPt() || [innerWidth / 2, innerHeight / 2], K: GND.K || Math.min(innerWidth, innerHeight) * 0.08, col: RECALLC, go: () => (i === 1 ? enterChurch(2) : enterChurch()) };
+          recallFx = { t: 0, at: heroPt() || [innerWidth / 2, innerHeight / 2], K: GND.K || Math.min(innerWidth, innerHeight) * 0.08, col: RECALLC, go: () => (i === 1 ? enterChurch(2) : enterChurch(), churchBanner(S().inSay[i === 1 ? 1 : 0], 3.4)) }; /* in through the purple circle, the chef says what he finds there (MELO 2026-12-05) */
         }); // he goes up in a puff of white bubbles (purple until 2026-12-05) where he stands, the screen darkens, and the church shows (MELO 2026-12-03)
         return;
       }
@@ -14815,7 +14818,7 @@ function ch2Spawn(full) {
   c.bossOut = true;
   bell(110, 0.14);
   noise(1.6, 0.2, 300, 1200);
-  churchBanner(tier === 1 ? S().demon1[1] : S().waveSay(tier), 3);
+  churchBanner(tier === 1 ? S().demon1 : S().waveSay(tier), 3);
 }
 function archerAI(e, dx, dy, d, dt) {
   /* the red-tailed archer (MELO 2026-12-04): its reach a heavy bow's (4); it draws (no aim shown on the floor; only the eye in its bow brightens), looses a red beam as fast as an assassin's lunge, then now and then moves to another spot before it shoots again */
@@ -15112,7 +15115,7 @@ function churchSpawn(tier = 1, bosses = false) {
     c.bossOut = true;
     bell(110, 0.14);
     noise(1.6, 0.2, 300, 1200);
-    churchBanner(tier === 1 ? S().demon1[0] : S().waveSay(tier), 3);
+    churchBanner(tier === 1 ? S().demon1 : S().waveSay(tier), 3);
     return;
   } // the chef says which wave it is as the whirlwind appears (MELO 2026-11-23)
   else {

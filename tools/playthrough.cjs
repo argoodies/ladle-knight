@@ -401,6 +401,8 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     if (ws === 'locked') { note('chapter two still locked with chapter one won'); return false; }
     await js(() => warpPanel()); await tick(.3); await p.locator('#warp canvas').nth(1).click(); await p.waitForTimeout(400);
     if (!(await until(() => mode === 'church' && church.ch2, 12))) { note('the circle did not take him to the thicket'); return false; }
+    const inSay = await js(() => [church.banner, S().inSay[1]]); log.push(`he says "${inSay[0]}"`);
+    if (inSay[0] !== inSay[1]) fail = 'not his line on coming in';
     await js(() => { fade = 0; }); await tick(1);
     const runs0 = await js(() => save.runs2 || 0), ach0 = await js(() => !!SCA.thicket_story);
     for (let tier = 1; tier <= 5 && !fail; tier++) {
@@ -470,7 +472,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const same = (x, y) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(y).sort());
     let ok = true;
     for (const o of r.out) {
-      const w = W[o.ch + '.' + o.t], good = same(o.a, w[0]) && (!w[1] || same(o.b, w[1])) && (o.t !== 1 || o.ban === r.d1[o.ch - 1]);
+      const w = W[o.ch + '.' + o.t], good = same(o.a, w[0]) && (!w[1] || same(o.b, w[1])) && (o.t !== 1 || o.ban === r.d1);
       if (!good) ok = false;
       note(`ch${o.ch} r${o.t} ${JSON.stringify(o.a)}${o.b ? ' then ' + JSON.stringify(o.b) + ' "' + o.ban + '"' : ''}${good ? '' : ' ✗'}`);
     }
