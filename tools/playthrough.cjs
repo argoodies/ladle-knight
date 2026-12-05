@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A playthrough from a blank save, for looking at the game after each change (MELO 2026-11-18): the real game in a headless
 // browser, driven step by step through its core loop (title, town, ramen shop, a customer served, the coin taken, the coffee
-// house, selling at the ramen shop's box, the library, the tower, the church fight), a screenshot after each step, by day and at night.
+// house, selling at the ramen shop's box, the library, the tower, the church fight, chapter two in the thicket), a screenshot after each step, by day and at night.
 // Taps go through the canvas like a finger's where the game shows where a thing is; otherwise the game's own entry points.
 // Time is stepped by hand (frame()), so every run plays the same.
 //
@@ -385,12 +385,179 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
       if (!(await until(() => church.npcs[0] && church.npcs[0].a > 0.7 && church.npcs[0].at, 8))) fail = 'no flower girl';
       else { await near(); await tick(1.5); let q = await nq(); await tap(q[0], q[1]); const s1 = await js(() => church.say && church.say.text); await until(() => church.ended, 8); await tick(.5);
         q = await nq(); await tap(q[0], q[1]); const s2 = await js(() => church.say && church.say.text); await until(() => church.exitOpen, 6);
-        const g = await js(() => church.gate && [church.gate[0], church.gate[1], CX1 - 1.2, CW / 2]); log.push(`she says "${s1}" then "${s2}"; circle home at ${g && g.slice(0, 2).map(v => +v.toFixed(2))}`);
-        if (!g || g[0] !== g[2] || g[1] !== g[3]) fail = 'circle home not by the door';
+        const g = await js(() => church.gate && [church.gate[0], church.gate[1], CX1 - 1.2, CW / 2, Math.min(99, ...church.foes.filter(f => f.corpse).map(f => Math.hypot(f.x - church.gate[0], f.y - church.gate[1])))]); log.push(`she says "${s1}" then "${s2}"; circle home at ${g && g.slice(0, 2).map(v => +v.toFixed(2))}`);
+        if (!g || Math.hypot(g[0] - g[2], g[1] - g[3]) > 3 || g[4] < 1.8) fail = 'circle home not by the door, or on the body'; /* by the door, or the nearest spot clear of the fallen whirlwind (MELO 2026-12-05) */
         else { await js(() => { const c = church, p = c.p; p.x = p.tx = c.gate[0] - 1.2; p.y = p.ty = c.gate[1]; }); await tick(1.5); const gq = await js(() => chv.P(church.gate[0], church.gate[1])); await tap(gq[0], gq[1]); if (!(await until(() => mode === 'tower', 20))) fail = 'did not go home through the circle'; else log.push('home through the circle: in the tower'); } }
     }
     const runs1 = await js(() => save.runs || 0); log.push(`runs ${runs0} -> ${runs1}`);
     note(log.join('; ') + (fail ? '; FAILED at ' + fail : '')); return !fail && runs1 === runs0 + 1; });
+  // chapter two and the newer chapter rules (MELO 2026-12-05)
+  const keepProgress = () => js(() => ({ ch1: save.ch1, ch2: save.ch2, runs: save.runs, runs2: save.runs2 }));
+  const putProgress = k => js(k => { Object.assign(save, k); resumeAt = null; }, k);
+  await step('acc_thicket_run', async note => {      // chapter one won, the tower's circle opens chapter two: five rounds, the ending with the pillar of fire, the chest, the flower girl, the achievements, home through the circle
+    const log = []; let fail = '';
+    if (!(await goIn(() => enterTower(), 'tower'))) { note('not in the tower'); return false; }
+    const ws = await js(() => { save.hp = 6; return warpState(1); }); log.push('chapter two ' + ws);
+    if (ws === 'locked') { note('chapter two still locked with chapter one won'); return false; }
+    await js(() => warpPanel()); await tick(.3); await p.locator('#warp canvas').nth(1).click(); await p.waitForTimeout(400);
+    if (!(await until(() => mode === 'church' && church.ch2, 12))) { note('the circle did not take him to the thicket'); return false; }
+    await js(() => { fade = 0; }); await tick(1);
+    const runs0 = await js(() => save.runs2 || 0), ach0 = await js(() => !!SCA.thicket_story);
+    for (let tier = 1; tier <= 5 && !fail; tier++) {
+      await js(() => { if (!church.fight) churchIgnite(); }); await tick(1);
+      let t = 0; for (; t < 120; t += .3) { const s = await js(() => { const c = church; if (!c.fight) return 1; c.hp = 3; for (const f of c.foes) if (f.hp > 0) churchDamage(f, 99999); return 0; }); if (s) break; await tick(.3); }
+      if (t >= 120) { fail = `round ${tier} never ended`; break; }
+      if (tier === 5) {
+        if (!(await until(() => !!church.cut2, 8))) { fail = 'no ending after the last round'; break; }
+        if (!(await until(() => !church.cut2, 45, .5))) { fail = 'the ending never finished'; break; }
+        const f = await js(() => church.fire && [+church.fire.x.toFixed(2), +church.fire.y.toFixed(2)]);
+        if (!f) { fail = 'no pillar of fire after the ending'; break; }
+        log.push(`pillar at ${f}`); await tick(1);
+      }
+      const hp = await js(() => church.hp);
+      if (!(await until(() => church.chest && church.chest.a >= 1 && church.chest.at, 12))) { fail = `no chest after round ${tier}`; break; }
+      const before = await js(() => ({ c: save.coins, n: JSON.stringify(save.cards), g: GND.L.length, id: church.chest.id }));
+      await js(() => { const c = church, p = c.p; p.x = p.tx = c.chest.x + 0.9; p.y = p.ty = c.chest.y; }); await tick(1.5);
+      const q = await js(() => [church.chest.at[0], church.chest.at[1] - chv.s * 0.8 * 0.3]); await tap(q[0], q[1]); await tick(3.5);
+      const got = await js(b => save.coins !== b.c || JSON.stringify(save.cards) !== b.n || GND.L.length !== b.g, before);
+      log.push(`r${tier}: hearts ${hp}, chest ${before.id} ${got ? 'taken' : 'NOT taken'}`);
+      if (hp !== 6 || !got) { fail = `round ${tier}`; break; }
+      if (tier < 5 && !(await until(() => !church.torchOn && !church.chest, 8) && await js(t => church.tier === t + 1, tier))) { fail = `round ${tier}: no rest after the chest`; break; }
+    }
+    if (!fail) {
+      const near = () => js(() => { const c = church, n = c.npcs[0], p = c.p; if (n) { p.x = p.tx = n.x + 0.9; p.y = p.ty = n.y; } });
+      const nq = () => js(() => { const n = church.npcs[0]; return n && n.a > 0.7 && n.at && [n.at[0], n.at[1] - chv.s * 0.8 * 0.6]; });
+      if (!(await until(() => church.npcs[0] && church.npcs[0].a > 0.7 && church.npcs[0].at, 8))) fail = 'no flower girl';
+      else {
+        await near(); await tick(1.5); let q = await nq(); await tap(q[0], q[1]); const s1 = await js(() => church.say && church.say.text); await until(() => church.ended, 8); await tick(.5);
+        q = await nq(); await tap(q[0], q[1]); const s2 = await js(() => church.say && church.say.text); await until(() => church.exitOpen, 6);
+        const want = await js(() => [S().congrats(1), S().ch3Soon]);
+        log.push(`she says "${s1}" then "${s2}"`);
+        if (s1 !== want[0] || s2 !== want[1]) fail = 'her lines';
+        const g = await js(() => { const c = church, f = c.fire, g = c.gate; return g && { at: g.map(v => +v.toFixed(2)), fireD: f ? +Math.hypot(g[0] - f.x, g[1] - f.y).toFixed(2) : 99 }; });
+        log.push(`circle home at ${g && g.at}, ${g && g.fireD} from the fire`);
+        if (!fail && (!g || g.fireD < 1.8)) fail = 'circle home missing or in the fire';
+        if (!fail) {
+          await js(() => { const c = church, p = c.p; p.x = p.tx = c.gate[0] - 1.2; p.y = p.ty = c.gate[1]; }); await tick(1.5);
+          const gq = await js(() => chv.P(church.gate[0], church.gate[1])); await tap(gq[0], gq[1]);
+          if (!(await until(() => mode === 'tower', 20))) fail = 'did not go home through the circle';
+        }
+      }
+    }
+    const r = await js(() => ({ runs2: save.runs2 || 0, a1: !!SCA.thicket_story, a2: !!SCA.thicket_story2 }));
+    log.push(`runs2 ${runs0} -> ${r.runs2}; achievement first run ${ach0} -> ${r.a1}, second run ${r.a2}`);
+    note(log.join('; ') + (fail ? '; FAILED at ' + fail : ''));
+    return !fail && r.runs2 === runs0 + 1 && r.a1 && (r.runs2 >= 2 || !r.a2);
+  });
+  await step('acc_foe_counts', async note => {      // each round's foes, both chapters: round 1 two to show the way, then its demon alone; 2, 3, 4: four, six, seven (one an Advocate) with the demon; 5: two Advocates, the demon and the great one. In the thicket the witches and Advocates stand on the towers
+    const k = await keepProgress();
+    const r = await js(() => {
+      const out = [], desc = () => { const m = {}; for (const f of church.foes.filter(f => f.hp > 0)) { const id = f.tower ? f.kind + '@t' : /^(ass|witch)$/.test(f.kind) ? 'g' : f.kind + (f.suck ? '+' : ''); m[id] = (m[id] || 0) + 1; } return m; };
+      for (const ch of [1, 2]) for (let t = 1; t <= 5; t++) {
+        save.ch1 = save.ch2 = null; mode = 'world'; enterChurch(ch); const c = church; Object.assign(c, { tier: t, cleared: t - 1, foes: [], banner: '', bannerT: 0 });
+        churchSpawn(t, t > 1); const a = desc(); let b = null, ban = null;
+        if (t === 1) { c.foes.filter(f => f.hp > 0).forEach(f => churchKill(f)); b = desc(); ban = c.banner; }
+        out.push({ ch, t, a, b, ban });
+      }
+      church.foes = []; church.fight = false; gndL('church').length = 0; gndL('thicket').length = 0; mode = 'world';
+      return { out, d1: S().demon1 };
+    });
+    await putProgress(k);
+    const W = {
+      '1.1': [{ g: 2 }, { whirl: 1 }], '1.2': [{ whirl: 1, g: 4 }], '1.3': [{ whirl: 1, g: 6 }], '1.4': [{ whirl: 1, g: 6, adv: 1 }], '1.5': [{ whirl: 1, 'whirl+': 1, adv: 2 }],
+      '2.1': [{ 'witch@t': 2 }, { archer: 1 }], '2.2': [{ 'witch@t': 2, g: 2, archer: 1 }], '2.3': [{ 'witch@t': 2, g: 4, archer: 1 }], '2.4': [{ 'adv@t': 1, 'witch@t': 2, g: 4, archer: 1 }], '2.5': [{ 'adv@t': 2, archer: 1, bigdemon: 1 }],
+    };
+    const same = (x, y) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(y).sort());
+    let ok = true;
+    for (const o of r.out) {
+      const w = W[o.ch + '.' + o.t], good = same(o.a, w[0]) && (!w[1] || same(o.b, w[1])) && (o.t !== 1 || o.ban === r.d1[o.ch - 1]);
+      if (!good) ok = false;
+      note(`ch${o.ch} r${o.t} ${JSON.stringify(o.a)}${o.b ? ' then ' + JSON.stringify(o.b) + ' "' + o.ban + '"' : ''}${good ? '' : ' ✗'}`);
+    }
+    return ok;
+  });
+  await step('acc_chapter_loot', async note => {      // the thicket gives only the bows and javelins, the church every weapon but the javelins; the weapons' speeds
+    const r = await js(() => {
+      const m0 = mode, c2 = church.ch2, seen = { 1: {}, 2: {} };
+      mode = 'church';
+      for (const ch of [1, 2]) { church.ch2 = ch === 2; for (let i = 0; i < 4000; i++) { const id = lootPick(); if (ITEMS[id] === 'weapon') seen[ch][id] = 1; } }
+      mode = m0; church.ch2 = c2;
+      return { w1: Object.keys(seen[1]), w2: Object.keys(seen[2]), T: THICKETW, J: JAVS, cd: ['longbow', 'heavybow', 'javelin', 'twinjav'].map(id => [id, WPN[id].cd, !!WPN[id].twin]) };
+    });
+    const ok2 = r.w2.every(id => r.T.includes(id)) && r.T.every(id => r.w2.includes(id)), ok1 = r.w1.length > 4 && !r.w1.some(id => r.J.includes(id));
+    const cd = Object.fromEntries(r.cd.map(([id, c, tw]) => [id, [c, tw]])), okS = cd.longbow[0] === 0.6 && cd.heavybow[0] === 0.6 && cd.javelin[0] === 0.7 && cd.twinjav[0] === 1.4 && cd.twinjav[1];
+    note(`thicket weapons ${r.w2.join(',')}; church weapons ${r.w1.length} kinds, javelins among them: ${r.w1.filter(id => r.J.includes(id)).join(',') || 'none'}; seconds between attacks ${JSON.stringify(cd)}`);
+    return ok1 && ok2 && okS;
+  });
+  await step('acc_recall_states', async note => {      // the recall stone keeps any state, rounds 1–5, the ending (E), the hall (R), in both chapters: the ring at home takes him back to it, where he stood; the tower's circle lit again lets it go
+    const k = await keepProgress();
+    const snap = () => js(() => { const c = church; return { st: c.ended ? 'E' : c.practice ? 'R' : 'T' + c.tier, cleared: c.cleared || 0, pos: [+c.p.x.toFixed(2), +c.p.y.toFixed(2)], npcs: c.npcs.length, chest: c.chest && [c.chest.id, !!c.chest.open], exit: !!c.exitOpen, fire: !!c.fire }; });
+    const cases = [
+      ['ch1 round 3, a fight under way', () => { save.ch1 = null; enterChurch(1); const c = church; c.tier = 3; c.cleared = 2; c.p.x = c.p.tx = TORCH[0] - 0.6; c.p.y = c.p.ty = TORCH[1] + 0.9; churchIgnite(); }],
+      ['ch2 round 5', () => { save.ch2 = null; enterChurch(2); const c = church; c.tier = 5; c.cleared = 4; c.p.x = c.p.tx = 5; c.p.y = c.p.ty = 8; }],
+      ['ch2 ending', () => { save.ch2 = { x: 6, y: 4 }; save.runs2 = Math.max(1, save.runs2 || 0); enterChurch(2); const c = church; ch2Practice(); Object.assign(c, { practice: false, ended: true, tier: TIERS, cleared: TIERS, chest: { id: 'flower', x: c.npcs[0].x + 0.9, y: c.npcs[0].y + 1.5, a: 1, open: true, at: null } }); churchEnded(); c.exitOpen = true; c.p.x = c.p.tx = 9; c.p.y = c.p.ty = 7; }],
+      ['ch1 hall', () => { save.ch1 = save.ch1 || { x: 5.5, y: 4.5 }; save.runs = Math.max(1, save.runs || 0); enterChurch(1); const c = church; c.p.x = c.p.tx = 10; c.p.y = c.p.ty = 3; }],
+    ];
+    let ok = true;
+    for (const [name, setup] of cases) {
+      await goIn(setup, 'church'); await tick(.3);
+      const a = await snap();
+      await js(() => recallGo()); await tick(1);
+      const ring = await js(() => resumeAt && resumeRing(wv));
+      if (!ring) { ok = false; note(`${name}: no ring at home`); continue; }
+      await tap(ring.fx, ring.fy);
+      const back = await until(() => mode === 'church' && !recallFx, 10); await js(() => { fade = 0; }); await tick(.5);
+      const b2 = await snap();
+      const good = back && JSON.stringify(b2) === JSON.stringify(a);
+      if (!good) ok = false;
+      note(`${name}: ${JSON.stringify(a)} -> ${back ? JSON.stringify(b2) : 'not back'}${good ? '' : ' ✗'}`);
+    }
+    await js(() => recallGo()); await tick(1);
+    await goIn(() => enterTower(), 'tower'); await tick(.5);
+    const cancel = await js(() => { tw.view = null; tw.msay = null; tw.circle = false; const h = tw.HIT && tw.HIT.circle; if (!h) return 'no circle'; const had = !!resumeAt; towerTap(h[0], h[1]); return { had, after: !!resumeAt }; });
+    note(`the tower's circle lit again: kept ${JSON.stringify(cancel)}`);
+    await js(() => { tw.circle = false; }); await putProgress(k);
+    return ok && cancel.had && !cancel.after;
+  });
+  await step('acc_spots_clear', async note => {      // the flower girl, the chest and the circle home: never behind the pillar of fire on the screen, wherever it burns
+    const k = await keepProgress();
+    const r = await js(() => {
+      save.ch2 = { x: 6, y: 5.5 }; mode = 'world'; enterChurch(2);
+      const c = church, my = CW / 2, sc = (x, y) => (y - x) * C30;
+      const col = (f, x, y, w) => Math.abs(sc(x, y) - sc(f.x, f.y)) < 1.7 + w && x + y < f.x + f.y + 1.2;
+      const bad = { girl: 0, hall: 0, chest: 0, gate: 0 }; let n = 0;
+      for (let fx = CX0 + 0.5; fx < CX1 - 0.5; fx += 0.5) for (let fy = CY0 + 0.5; fy < CY1 - 0.5; fy += 0.5) {
+        n++; c.fire = { x: fx, y: fy, t0: -99 }; c.foes = [];
+        const ch = clearOfBody(CHEST_SPOTS(my), 'chest'), g = clearOfBody(GIRL_SPOTS(my), 'girl', ch), pg = clearOfBody(PRACTICE_GIRL(my), 'girl'), gt = ch2Gate();
+        if (col(c.fire, ch[0], ch[1], 0.4)) bad.chest++;
+        if (col(c.fire, g[0], g[1], 0.35)) bad.girl++;
+        if (col(c.fire, pg[0], pg[1], 0.35)) bad.hall++;
+        if (col(c.fire, gt[0], gt[1], 0.6)) bad.gate++;
+      }
+      mode = 'world'; return { n, bad };
+    });
+    await putProgress(k);
+    note(`${r.n} places for the fire; hidden behind it: ${JSON.stringify(r.bad)}`);
+    return Object.values(r.bad).every(v => v === 0);
+  });
+  await step('acc_fire_and_puffs', async note => {      // the pillar sets the pines and towers within 3 cells alight; a thing lying by it is picked up with a tap; every puff is white
+    const k = await keepProgress();
+    await goIn(() => { save.ch2 = { x: TOWERS[0][0] + 1.6, y: TOWERS[0][1] + 1.3 }; enterChurch(2); }, 'church'); await tick(.5);
+    const r = await js(() => {
+      const f = church.fire, L = fireNear(f), d = (x, y) => Math.hypot(x - f.x, y - f.y);
+      const want = PINES.filter(q => d(q[0], q[1]) <= 3).length + TOWERS.filter(q => d(q[0], q[1]) <= 3).length;
+      gndL('thicket').length = 0; groundPut('church', 'longbow', f.x + 0.8, f.y + 0.2);
+      return { n: L.length / 4 /* four flames on each pine or tower alight */, want, far: L.filter(o => d(o.x, o.y) > 3.8).length, white: JSON.stringify(RECALLC) === '[255,255,255]' };
+    });
+    await tick(.5);
+    const at = await js(() => { const g = GND.L.find(g => g.id === 'longbow'); return g && g.at && [g.at[0], g.at[1]]; });
+    const n0 = await js(() => GND.L.length); if (at) await tap(at[0], at[1]); await tick(.5); const n1 = await js(() => GND.L.length);
+    await putProgress(k);
+    note(`alight ${r.n} (within 3: ${r.want}, further: ${r.far}); a bow by the fire ${at && n1 < n0 ? 'picked up' : 'NOT picked up'}; puffs white ${r.white}`);
+    return r.n === r.want && !r.far && !!at && n1 < n0 && r.white;
+  });
+  for (const [name, night, setup] of [['thicket_day', 0, () => { save.ch2 = null; enterChurch(2); church.fire = null; }], ['thicket_night', 1, () => { save.ch2 = null; enterChurch(2); church.fire = null; }], ['thicket_pillar', 1, () => { save.ch2 = { x: 6, y: 5.5 }; enterChurch(2); }]])
+    await step(name, async () => { const k = await keepProgress(); await goIn(setup, 'church'); await js(nt => { G.n = nt; nWant = () => nt; }, night); await tick(1.5); await putProgress(k); });
   await step('town_night', async () => { await js(() => { church.fight = false; church.foes = []; mode = 'world'; fade = 0; G.n = 1; nWant = () => 1; zoomTarget = 1; }); await tick(3); });
   await step('title_night', async () => { await js(() => { mode = 'title'; titleT0 = 5; }); await tick(2); });
   await step('acc_reload', async note => {      // everything comes back after the app is closed and opened again

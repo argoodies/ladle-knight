@@ -12,13 +12,13 @@ const path = require('path'), fs = require('fs');
 const { chromium } = require(process.env.PW || 'playwright');
 const OUT = path.resolve(process.argv[2] || 'perf'), PAGES = [['now', process.argv[3] || 'index.html'], ['prev', process.argv[4]]].filter(x => x[1] && fs.existsSync(x[1]));
 const N = +(process.env.PERF_N || 9);
-const SCENES = [['town', null, '小镇'], ['stall', 'enterStall', '拉面馆'], ['stall_customer', 'enterStall', '拉面馆（有客人）'], ['bar', 'enterBar', '饮品店'], ['church', 'enterChurch', '教堂'], ['library', 'enterLib', '图书馆'], ['tower', 'enterTower', '钟楼']];
+const SCENES = [['town', null, '小镇'], ['stall', 'enterStall', '拉面馆'], ['stall_customer', 'enterStall', '拉面馆（有客人）'], ['bar', 'enterBar', '饮品店'], ['church', 'enterChurch', '教堂'], ['library', 'enterLib', '图书馆'], ['tower', 'enterTower', '钟楼'], ['thicket', null, '密林'], ['thicket_fight', null, '密林（第4关战斗）'], ['pillar', null, '密林（通天火柱）']]; /* the thicket, its fight and the pillar of fire: the heaviest scenes (MELO 2026-12-05) */
 
 async function measure(b, file) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
   const errors = []; p.on('pageerror', e => errors.push(e.message));
-  const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await p.goto('file://' + path.resolve(file) + '?lang=hans#world'); await p.waitForTimeout(1500);
+  const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); /* slowed once loaded: loading slowed could time out */
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; });
   const res = {};
   for (const [id, enter] of SCENES) for (const night of [0, 1]) {
@@ -27,6 +27,9 @@ async function measure(b, file) {
         const flush = () => { cv.getContext('2d').getImageData(0, 0, 1, 1); };
         mode = 'world'; if (enter) window[enter](); fade = 0; G.n = night;
         if (id === 'stall_customer' && typeof spawnCustomer === 'function') spawnCustomer();
+        if (id === 'thicket' || id === 'thicket_fight') { save.ch2 = null; enterChurch(2); church.fire = null; fade = 0; }
+        if (id === 'thicket_fight') { const c = church; c.tier = 4; c.p.x = c.p.tx = TORCH[0] + 0.6; c.p.y = c.p.ty = TORCH[1] + 0.9; churchIgnite(); }
+        if (id === 'pillar') { save.ch2 = { x: 6, y: 5.5 }; enterChurch(2); fade = 0; }
         let T = last || performance.now(); const F = () => { T += 1000 / 30; frame(T); G.n = night; };
         F(); F(); flush(); const xs = [];
         for (let i = 0; i < N; i++) { const t0 = performance.now(); F(); flush(); xs.push(performance.now() - t0); }
