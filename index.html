@@ -14819,7 +14819,8 @@ function ch2Spawn(full) {
   c.bossOut = true;
   bell(110, 0.14);
   noise(1.6, 0.2, 300, 1200);
-  churchBanner(tier === 1 ? S().demon1 : S().waveSay(tier), 3);
+  if (tier === 1) churchBannerLater(S().demon1, 3, 1.5); /* 1.5 s after the demon shows (MELO 2026-12-05) */
+  else churchBanner(S().waveSay(tier), 3);
 }
 function archerAI(e, dx, dy, d, dt) {
   /* the red-tailed archer (MELO 2026-12-04): its reach a heavy bow's (4); it draws (no aim shown on the floor; only the eye in its bow brightens), looses a red beam as fast as an assassin's lunge, then now and then moves to another spot before it shoots again */
@@ -15116,7 +15117,8 @@ function churchSpawn(tier = 1, bosses = false) {
     c.bossOut = true;
     bell(110, 0.14);
     noise(1.6, 0.2, 300, 1200);
-    churchBanner(tier === 1 ? S().demon1 : S().waveSay(tier), 3);
+    if (tier === 1) churchBannerLater(S().demon1, 3, 1.5); /* 1.5 s after the demon shows (MELO 2026-12-05) */
+    else churchBanner(S().waveSay(tier), 3);
     return;
   } // the chef says which wave it is as the whirlwind appears (MELO 2026-11-23)
   else {
@@ -15216,7 +15218,10 @@ function whole(a, fn) {
 function churchBanner(txt, sec = 3) {
   church.banner = txt;
   church.bannerT = sec;
-} // news is not posted on the screen: the chef says it, in a bubble
+}
+function churchBannerLater(txt, sec, d) {
+  church.bannerQ = { txt, sec, d };
+} /* said d seconds from now (MELO 2026-12-05) */ // news is not posted on the screen: the chef says it, in a bubble
 function enterChurch(ch = 1) {
   churchArena(ch);
   resumeAt = null; /* into a chapter any way at all: what was kept is let go (resumeGo puts it back after) */
@@ -15238,6 +15243,7 @@ function enterChurch(ch = 1) {
     flash: 0,
     banner: '',
     bannerT: 0,
+    bannerQ: null,
     foes: [],
     shots: [],
     waves: [],
@@ -15316,8 +15322,11 @@ function churchInSay() {
   /* come into a chapter at its round 1, however he came (MELO 2026-12-05): the chef says what he finds there; any other state, nothing */
   const c = church,
     say = S().inSay[c.ch2 ? 1 : 0];
-  if (!c.practice && !c.ended && !c.done && !c.fight && c.tier === 1 && !(c.cleared > 0)) churchBanner(say, 3.4);
-  else if (c.banner === say) c.bannerT = 0;
+  if (!c.practice && !c.ended && !c.done && !c.fight && c.tier === 1 && !(c.cleared > 0)) churchBannerLater(say, 3.4, 1.5); /* 1.5 s after coming in (MELO 2026-12-05) */
+  else {
+    if (c.banner === say) c.bannerT = 0;
+    if (c.bannerQ && c.bannerQ.txt === say) c.bannerQ = null;
+  }
 }
 function churchPractice() {
   // chapter one done, the church is a practice hall: the great whirlwind lies where it last fell, the torch burns on, and the flower girl waits before the cross
@@ -17455,6 +17464,10 @@ function updateChurch(dt) {
   } // the second of the twin blades: a whole blow, its parry and every charm rolled again (MELO 2026-11-29)
   c.flash -= dt;
   if (c.bannerT > 0) c.bannerT -= dt;
+  if (c.bannerQ && (c.bannerQ.d -= dt) <= 0) {
+    churchBanner(c.bannerQ.txt, c.bannerQ.sec);
+    c.bannerQ = null;
+  } /* a line said a moment after (MELO 2026-12-05) */
   if (c.heal != null && (c.heal += dt) >= HEAL_T) c.heal = null;
   if (c.freeze > 0) {
     c.freeze -= dt;

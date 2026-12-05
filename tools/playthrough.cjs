@@ -401,7 +401,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     if (ws === 'locked') { note('chapter two still locked with chapter one won'); return false; }
     await js(() => warpPanel()); await tick(.3); await p.locator('#warp canvas').nth(1).click(); await p.waitForTimeout(400);
     if (!(await until(() => mode === 'church' && church.ch2, 12))) { note('the circle did not take him to the thicket'); return false; }
-    const inSay = await js(() => [church.banner, S().inSay[1]]); log.push(`he says "${inSay[0]}"`);
+    const inSay = await js(() => [(church.bannerQ && church.bannerQ.txt) || church.banner, S().inSay[1]]); log.push(`he says "${inSay[0]}"`);
     if (inSay[0] !== inSay[1]) fail = 'not his line on coming in';
     await js(() => { fade = 0; }); await tick(1);
     const runs0 = await js(() => save.runs2 || 0), ach0 = await js(() => !!SCA.thicket_story);
@@ -458,7 +458,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
       for (const ch of [1, 2]) for (let t = 1; t <= 5; t++) {
         save.ch1 = save.ch2 = null; mode = 'world'; enterChurch(ch); const c = church; Object.assign(c, { tier: t, cleared: t - 1, foes: [], banner: '', bannerT: 0 });
         churchSpawn(t, t > 1); const a = desc(); let b = null, ban = null;
-        if (t === 1) { c.foes.filter(f => f.hp > 0).forEach(f => churchKill(f)); b = desc(); ban = c.banner; }
+        if (t === 1) { c.foes.filter(f => f.hp > 0).forEach(f => churchKill(f)); b = desc(); ban = c.bannerQ ? c.bannerQ.txt : c.banner; }
         out.push({ ch, t, a, b, ban });
       }
       church.foes = []; church.fight = false; gndL('church').length = 0; gndL('thicket').length = 0; mode = 'world';
