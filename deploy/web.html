@@ -18541,7 +18541,13 @@ function drawChurch(t, dt) {
     ctx.fillStyle = css(c.ch2 ? [6, 8, 22] : [14, 12, 44], (c.ch2 ? 0.45 : 0.5) * (1 - LAMP));
     ctx.fillRect(0, 0, W, H);
   }
-  if (!c.fight && c.exitOpen && c.gate && !(c.story && c.storyIn)) drawRune(P, c.gate[0], c.gate[1], 0.62, t, 0.02); // the way home: a magic circle by the flower girl (MELO 2026-11-27; there were steps down from the door), laid over the church's dark so it glows      // the night in the church: lit windows or not, the stone stays dark (only the story's lamps lift it)
+  if (!c.fight && c.exitOpen && c.gate && !(c.story && c.storyIn)) {
+    drawRune(P, c.gate[0], c.gate[1], 0.62, t, 0.02);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawRune(P, c.gate[0], c.gate[1], 0.62, t, 0.02, 0.55);
+    ctx.restore();
+  } /* brighter: drawn once more in light over itself (MELO 2026-12-05: both chapters' circles home looked dim) */ // the way home: a magic circle by the flower girl (MELO 2026-11-27; there were steps down from the door), laid over the church's dark so it glows      // the night in the church: lit windows or not, the stone stays dark (only the story's lamps lift it)
   // marks on the floor: what is about to hit, and where
   for (const sh of c.shots) {
     const q = P(sh.x1, sh.y1),
@@ -19474,7 +19480,8 @@ function drawChurch(t, dt) {
       f = clamp(c.torchF || 0),
       bn = (c.burns || []).map(b => [b.x, b.y, 0.15, clamp(b.t / 0.12) * clamp((2 - b.t) / 0.5), 0.6]).concat(fliesNow(t).map(f => [f[0], f[1], f[2], f[3] * 0.6, 0.45]))
         .concat(fireNear(c.fire).map(o => [o.x, o.y, o.z, o.al * 0.8, 0.9]))
-        .concat(c.fire ? pillarRim(c.fire, s).map(o => [o.x, o.y, 0.2, o.al * 0.7, 0.6]) : []) /* the lines of fire and the fireflies light their own bit of the dark */,
+        .concat(c.fire ? pillarRim(c.fire, s).map(o => [o.x, o.y, 0.2, o.al * 0.7, 0.6]) : [])
+        .concat(!c.fight && c.exitOpen && c.gate ? [[c.gate[0], c.gate[1], 0.05, 1, 1.3]] : []) /* the circle home lights its own patch of the thicket's dark (MELO 2026-12-05) */ /* the lines of fire and the fireflies light their own bit of the dark */,
       g2 = bn.length || c.fire ? ((darkCv = darkCv || document.createElement('canvas')), darkCv.getContext('2d')) : ctx;
     if (g2 !== ctx) {
       const cv = ctx.canvas;
