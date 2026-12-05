@@ -18463,9 +18463,9 @@ function coinRain(n, a, after) {
 function devGive(id) {
   // the dev page: one tap, straight into the backpack, the item flying down onto the chef in whatever scene he is (MELO 2026-11-28); the page stays open for more
   if (id === 'coin') {
-    coinRain(1, [W / 2, H * 0.3], () => groundSay(S().gotCoins(1)));
+    coinRain(100, [W / 2, H * 0.3], () => groundSay(S().gotCoins(100)));
     return;
-  } // coins are among the items, one a tap (MELO 2026-11-29: no more 100 at once)
+  } // coins: 100 a tap (MELO 2026-12-05; was one)
   if (!roomFor([id]) || !give(id)) {
     groundSay(S().bagFull);
     if (GROUNDS.includes(mode) && GND.sc === mode && GND.me) {
