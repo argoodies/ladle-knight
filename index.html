@@ -2803,6 +2803,14 @@ const tod4 = (n, a, b, c, d) => (G.w > 0.001 ? mix(tod3(n, a, b, c), d, G.w) : t
 const DUSK = 0.35,
   tod3 = (n, a, b, c) => (n <= DUSK ? mix(a, b, n / DUSK) : mix(b, c, (n - DUSK) / (1 - DUSK))),
   tod3n = (n, a, b, c) => (n <= DUSK ? lerp(a, b, n / DUSK) : lerp(b, c, (n - DUSK) / (1 - DUSK))); // G.n runs 0 (day), DUSK (dusk), 1 (night): anything set for the three is eased between them      // by day: rose clouds of dawn, pale lilac above, rose in the middle, coral below
+const roomN = () => (G.n <= DUSK ? DUSK : G.n >= 0.85 ? 1 : lerp(DUSK, 1, (G.n - DUSK) / (0.85 - DUSK))), /* a room's own light has two times only (MELO 2026-12-06): day and dusk both as at dusk, night and dawn both as at night; eased between as the hour turns. The sky and the windows keep all four */
+  roomTod = (a, b, c) => tod3(roomN(), a, b, c),
+  roomTodN = (a, b, c) => tod3n(roomN(), a, b, c);
+const LIBTK = 0.74,
+  FURNC = [255, 200, 140],
+  CHEFDK = 0.67 /* the chef's own shade in the dark rooms */,
+  ALCHTK = 0.3 /* the alchemist's dark wood takes less shade to look as bright as the library */,
+  LIBTINT = [26, 22, 62]; /* the library at night: the shade of the dark rooms, the library and the alchemist's, at every hour (MELO 2026-12-06) */
 const CLOUDS = [
   [0.18, 0.135, 1.1, 1],
   [0.7, 0.2, 0.8, 0.6],
@@ -6908,9 +6916,9 @@ function drawStall(t) {
   const GN = 0,
     n3 = (a, b, c, e) => tod4(G.n, a, b, c, e),
     L = {
-      amb: n3([176, 160, 184], [132, 100, 132], [56, 54, 104], [62, 54, 104]),
-      la: tod4n(G.n, 0.3, 0.48, 0.8, 0.78),
-      lr: tod4n(G.n, 5, 5.2, 5.5, 5.5),
+      amb: roomTod([176, 160, 184], [132, 100, 132], [56, 54, 104]),
+      la: roomTodN(0.3, 0.48, 0.8),
+      lr: roomTodN(5, 5.2, 5.5), /* the room's own light: two times only (MELO 2026-12-06); the window, the door and the view out keep all four */
       win: n3([255, 206, 200], [255, 160, 120], [110, 110, 190], [116, 114, 196]),
       wa: tod4n(G.n, 0.28, 0.34, 0.12, 0.13),
       da: tod4n(G.n, 0.16, 0.2, 0.06, 0.07),
@@ -9347,8 +9355,8 @@ function libTap(x, y) {
   else if (c[1] === 0 && c[0] >= 0 && c[0] < LN) libGo([Math.min(c[0], 2), 1], 'shelf'); // the strip of floor at the shelf's foot: that is the shelf too
 }
 function drawLib(t) {
-  TK = tod4n(G.n, 0.5, 0.58, 0.74, 0.73);
-  TINT = tod4(G.n, [56, 30, 54], [44, 14, 50], [26, 22, 62], [32, 22, 62]);
+  TK = LIBTK;
+  TINT = LIBTINT; /* a dark room: its shade is the night's at every hour (MELO 2026-12-06); only the window's light follows the hour */
   SHADOW = [40, 30, 70];
   skyNow(t, 0.2); // its dark parts near the ramen shop's at each hour, a little lighter at night (MELO 2026-11-18): the walls come to about the shop's back wall by day, at dusk and at night      // a dark room by day as by night, in the coffee house's warm dark (MELO 2026-11-18; was TK .34 toward a cool blue)
   const N = LN,
@@ -9586,7 +9594,7 @@ function drawLib(t) {
     lib.lit = lerp(lib.lit || 0, inX ? clamp(edge / 0.3 + 0.5) : 0, 0.18);
   }
   groundObjs('lib', null, (x, y) => P(x, y), K, [lib.x, lib.y]);
-  const lit = c => mix(tn(c), mix(c, lightC, 0.14), lib.lit);
+  const lit = c => mix(mix(c, TINT, CHEFDK) /* his own shade out of the light, a little lighter than the room's, as in the alchemist's (MELO 2026-12-06) */, mix(c, lightC, 0.14), lib.lit);
   if (lib.lit > 0.02) glow(op[0], op[1] - K * 0.6, K * 1.1, lightC, 0.3 * lib.lit);
   fig(op[0], op[1] - hop, K, {
     kind: 'chef',
@@ -20935,8 +20943,8 @@ function alcWob(k, ph, ax, f) {
   }
 }
 function drawAlch(t) {
-  TK = tod4n(G.n, 0.45, 0.55, 0.7, 0.7);
-  TINT = tod4(G.n, [56, 30, 54], [44, 14, 50], [26, 22, 62], [32, 22, 62]);
+  TK = ALCHTK;
+  TINT = LIBTINT; /* a dark room, as bright to the eye as the library at night, at every hour (MELO 2026-12-06); only the window's light follows the hour */
   SHADOW = [40, 30, 70];
   skyClear(); /* its sky goes in behind once the room is dimmed (skyBehind) */
   const N = AN,
@@ -21172,15 +21180,22 @@ function drawAlch(t) {
   groundObjs('alch', objs, (x, y) => P(x, y), K, [alc.x, alc.y]);
   objs.push({
     k: alc.x + alc.y,
-    d: () => {
+    d: (alc.me = over => {
       const op = P(alc.x, alc.y),
         hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
+      if (!over) alc.lit = lerp(alc.lit || 0, clamp((1.1 - Math.hypot(alc.x - 2.95, alc.y - 1.75)) / 0.3 + 0.5), 0.18); /* by the furnace its fire lights his face, as the window's light does in the library (MELO 2026-12-06) */
+      const mp = P(2.95, 1.05, 0.4),
+        r0 = s * 0.35,
+        r1 = s * (2.6 + 0.3 * roar),
+        va = over ? 0 : 0.5 * clamp((Math.hypot(op[0] - mp[0], op[1] - K * 0.6 - mp[1]) - r0) / (r1 - r0)), /* the room's dimming laid over him below, taken back out beforehand */
+        unV = c => c.map((x, i) => clamp((x - [16, 10, 24][i] * va) / (1 - va), 0, 255)),
+        lit = c => unV(mix(mix(c, TINT, CHEFDK), mix(c, FURNC, 0.14), alc.lit)); /* lit and unlit, he looks as he does in the library (MELO 2026-12-06) */
       fig(op[0], op[1] - hop, K, {
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
-        apron: tn([220, 80, 80]),
-        body: tn(WHITE),
-        head: tn(SKIN),
+        apron: lit([220, 80, 80]),
+        body: lit(WHITE),
+        head: lit(SKIN),
       });
       alc.at = [op[0], op[1] - K * 0.8];
       alc.foot = [op[0], op[1], K];
@@ -21189,7 +21204,7 @@ function drawAlch(t) {
         drawKit(op[0], op[1] - hop, K);
         drawWorn(op[0], op[1], K);
       }
-    },
+    }),
   }); /* the weapon in his hand too, as in the coffee house (MELO 2026-11-28) */
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   {
@@ -21207,6 +21222,12 @@ function drawAlch(t) {
     glow(mp[0], mp[1], s * (1.2 + 0.4 * roar), FIRE, 0.3 + 0.15 * fl);
     ctx.restore();
   }
+  if (alc.lit > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = alc.lit;
+    alc.me(true);
+    ctx.restore();
+  } /* by the furnace he is drawn again over the fire's glow, which washed him out to white: lit as the library's window lights him (MELO 2026-12-06). Only in the column beside it, where nothing stands in front of him */
   {
     const g = P(0, 2.2, 1.75);
     ctx.save();
