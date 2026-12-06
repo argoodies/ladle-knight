@@ -21238,6 +21238,7 @@ function drawAlch(t) {
       fig(op[0], op[1] - hop, K, {
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
+        noShadow: over,
         apron: lit([220, 80, 80]),
         body: lit(WHITE),
         head: lit(SKIN),
@@ -21276,12 +21277,7 @@ function drawAlch(t) {
     ctx.restore();
     glow(g[0], g[1], s * 1.1, lightC, 0.25);
   }
-  if (alc.lit > 0.02) {
-    ctx.save();
-    ctx.globalAlpha = alc.lit;
-    alc.me(true);
-    ctx.restore();
-  } /* in a light he is drawn again over the fire's glow and the window's (the fire's washed him out to white): lit as the library's window lights him (MELO 2026-12-06) */
+  if (!(alc.x + alc.y < 4.2 && alc.x - alc.y > -1.6)) alc.me(true); /* he is drawn again over the room's dimming and the fire's and the window's glows, so he is only ever dark or lit, wherever he stands (MELO 2026-12-06: they changed him as he walked along the door's row); not where the table or the alchemist could stand in front of him, where the dimming is taken back out of his colours instead */
   if (save.forge) {
     const q = P(2.95, 1.0, 1.0),
       rd = forgeReady();
