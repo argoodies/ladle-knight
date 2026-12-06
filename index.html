@@ -11877,6 +11877,7 @@ const STACK = id => !!ITEMS[id],
   otherWorn = (to, id, but) => ACCS.includes(to) && ACCS.some(k => k !== to && k !== but && save.equip[k] && baseOf(save.equip[k]) === baseOf(id)), // one of each kind, forged or plain (MELO 2026-12-02: three crosses made a boss harmless) // the same charm worn in another charm place      /* four places to wear things: a drink, a weapon and two charms (MELO 2026-11-23) */
   rest = id => Math.max(0, cardN(id) - wornN(id)); // everything stacks now (MELO 2026-11-18; only drinks did): save.cards[id] is how many you hold, the one worn included; rest: how many of it lie loose in the backpack
 const have = id => cardN(id) > 0,
+  bagRoom = id => rest(id) > 0 || BAGN - looseN() >= 1 /* a place in the backpack for it, as it is: onto its own stack, or a free one; never counting on it being worn (MELO 2026-12-06: else it lay in no place, hidden) */,
   owned = () => Object.keys(ITEMS).concat('coin').filter(have), // coins in the backpack: never worn (no ITEMS kind) and never sold
   wearing = id => have(id) && wornN(id) > 0,
   BAGN = 8,
@@ -14342,7 +14343,7 @@ function bagUp0() {
         return;
       }
       const backOn = Y && fromGear && slotKind(d.from) === ITEMS[Y] && !otherWorn(d.from, Y); // what comes out goes where this came from: onto the chef if it fits there, else into the backpack
-      if (Y && !backOn && !(rest(Y) > 0 || (fromBag && rest(id) <= 1) || roomFor([Y]))) {
+      if (Y && !backOn && !(bagRoom(Y) || (fromBag && rest(id) <= 1))) {
         toastSay(S().bagFull);
         chime(57, 0, 0.08, 0.6);
         return;
@@ -14366,8 +14367,8 @@ function bagUp0() {
     if (isF(d.from)) {
       // out of the furnace, before it is lit (MELO 2026-11-27): back into the backpack, or straight onto the chef
       const k = +d.from.slice(1);
-      if (save.forge || FS[k] !== id || to == null || isF(to) || (typeof to === 'number' && !roomFor([id]))) {
-        if (typeof to === 'number' && !roomFor([id])) toastSay(S().bagFull);
+      if (save.forge || FS[k] !== id || to == null || isF(to) || (typeof to === 'number' && !bagRoom(id))) {
+        if (typeof to === 'number' && !bagRoom(id)) toastSay(S().bagFull);
         chime(57, 0, 0.08, 0.6);
         return;
       }
@@ -14407,7 +14408,8 @@ function bagUp0() {
       if (mode === 'church') churchBanner(t, 3);
       else toastSay(t);
     } /* two of the same charm can't be worn (MELO 2026-11-23): the chef says so */
-    else if (slotKind(to) === kind && save.equip[to] !== id) {
+    else if (slotKind(to) === kind && save.equip[to] !== id && !(typeof d.from === 'number' && have(save.equip[to]) && rest(save.equip[to]) <= 0 && rest(id) > 1 && BAGN - looseN() < 1)) {
+      /* (what comes off needs a place of its own when the rest of this stack stays where it was: with none free, not at all; MELO 2026-12-06) */
       const prev = have(save.equip[to]) ? save.equip[to] : null;
       save.equip[to] = id;
       if (typeof d.from === 'string') save.equip[d.from] = prev;
@@ -14432,10 +14434,14 @@ function bagUp0() {
       save.equip[d.from] = null;
       ok = true;
     } // a card dropped back onto its own stack
-    else if (ITEMS[o] === slotKind(d.from) && !otherWorn(d.from, o)) {
+    else if (ITEMS[o] === slotKind(d.from) && !otherWorn(d.from, o) && (rest(o) <= 1 || rest(id) > 0 || slabs.indexOf(null) >= 0)) {
+      const oLeft = rest(o) - 1,
+        idHad = rest(id); /* counted before the change: how many of that stack stay loose, how many of this were loose already */
       save.equip[d.from] = o;
-      delete P0[o];
-      P0[id] = to;
+      if (oLeft <= 0) {
+        delete P0[o];
+        P0[id] = to;
+      } else if (idHad <= 0) P0[id] = slabs.indexOf(null); /* one of a stack put on: the rest of it stays in its place, and what came off takes a free one (MELO 2026-12-06: else one of the two lay hidden) */
       ok = true;
       wornNow(d.from, o);
     } else {
