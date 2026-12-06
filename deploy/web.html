@@ -4916,7 +4916,11 @@ function drawBar(t) {
         bar.lit = lerp(bar.lit || 0, clamp((1.1 - Math.hypot(bar.x, bar.y - 1.5)) / 0.3 + 0.5), 0.18); // as in the library (MELO 2026-11-14): in the room's own shade, lit by the light from the door only when standing at it
         const up = 1 - LIFT.bar * (1 - nn),
           lit = c => chefLit(c, bar.lit).map(x => x * up), /* not a dark room: light and shade on him, but milder than the library's (MELO 2026-12-06); the daytime lift (roomLift) taken back out beforehand */
-          oy = q[1] - hop; /* no glow round him at the door, as none beside the tower's torch: his colours alone show the light (MELO 2026-12-06) */
+          oy = q[1] - hop;
+        /* at the door he is lit a little, as the ramen shop's cook is before the serving counter (MELO 2026-11-18; MELO 2026-12-06: kept) */ if (
+          bar.lit > 0.02
+        )
+          glow(q[0], oy - K * 0.6, K * 1.1, [255, 214, 140], 0.3 * bar.lit);
         fig(q[0], q[1] - hop, K, {
           kind: 'chef',
           floor: floorOf(v, [[0, 0, N, N, 0]]),
@@ -6293,7 +6297,7 @@ const PREP_H0 = 1,
   BT = 0.1,
   SILL = 1 - CTD - BT; // CTD: the serving board's top below 1.0 (MELO 2026-11-14: as high as the prep table, PREP_H0); BT: the board's thickness; SILL: the wall stands up to its underside      // the serving counter's top stands this much below the window sill (MELO 2026-11-14)
 const ownLM = { a: document.createElement('canvas'), b: document.createElement('canvas') },
-  LAMP_XY = [2.9, 1.3],
+  LAMP_XY = [2, 1] /* over the very middle of the four tiles the chef works in, between the stove, the prep table and the serving wall (MELO 2026-12-06; was 2.9, 1.3, which looked to hang over the serving counter but lit the prep table's end) */,
   WOOD = [112, 76, 58];
 let WOODSTYLE = 1;
 const WOODS = [
@@ -7584,7 +7588,7 @@ function drawStall(t) {
     if (recallHid()) return; // gone into the recall's puff, and whatever he held with him
     st.lit = lerp(
       st.lit || 0,
-      clamp((1.0 - Math.hypot(st.owner.x - LAMP_XY[0], st.owner.y - LAMP_XY[1])) / 0.3 + 0.5),
+      clamp(Math.min(st.owner.x - 1, 3 - st.owner.x, 2 - st.owner.y) / 0.3 + 0.5) /* the four tiles under the lamp: serving, boiling, fetching all lit alike (MELO 2026-12-06; was a circle round the lamp that the serving place fell just outside) */,
       0.18,
     ); // under the lamp your face lights up, as by the library window (MELO 2026-11-14)
     const lit = c => {
@@ -21272,7 +21276,41 @@ function drawAlch(t) {
     ctx.restore();
     glow(g[0], g[1], s * 1.1, lightC, 0.25);
   }
-  if (!(alc.x + alc.y < 4.2 && alc.x - alc.y > -1.6)) alc.me(true); /* he is drawn again over the room's dimming and the fire's and the window's glows, so he is only ever dark or lit, wherever he stands (MELO 2026-12-06: they changed him as he walked along the door's row); not where the table or the alchemist could stand in front of him, where the dimming is taken back out of his colours instead */
+  {
+    /* he is drawn again over the room's dimming and the fire's and the window's glows, so he is only ever dark or lit, wherever he stands; everywhere now, with what stands in front of him cut out of it (MELO 2026-12-06: drawn again only outside a line just past the window's square, he went dark all at once as he crossed it) */
+    const hull = Q => {
+        const a = Q.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]),
+          x = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]),
+          lo = [],
+          hi = [];
+        for (const q of a) {
+          while (lo.length > 1 && x(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+          lo.push(q);
+        }
+        for (const q of a.reverse()) {
+          while (hi.length > 1 && x(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop();
+          hi.push(q);
+        }
+        return lo.slice(0, -1).concat(hi.slice(0, -1));
+      },
+      k = alc.x + alc.y;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-1e4, -1e4, 3e4, 3e4);
+    if (k < 4.2) {
+      const C = [];
+      for (const x of [1.18, 2.82]) for (const y of [1.54, 2.36]) for (const z of [0, 1.0]) C.push(P(x, y, z));
+      hull(C).forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+      ctx.closePath();
+    } // behind the table (drawn before it): the table, and the flask and the book on it, still in front of him
+    if (k < 2.9) {
+      const q = P(1.75, 1.15);
+      ctx.rect(q[0] - K * 0.45, q[1] - K * 1.7, K * 0.9, K * 1.8);
+    } // behind the alchemist: she too
+    ctx.clip('evenodd');
+    alc.me(true);
+    ctx.restore();
+  }
   if (save.forge) {
     const q = P(2.95, 1.0, 1.0),
       rd = forgeReady();
