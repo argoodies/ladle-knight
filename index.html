@@ -4235,7 +4235,7 @@ function cafeTap(x, y) {
     bar.wobRack = performance.now();
     return;
   } // the cups on the little rack rattle
-  if (hit('keeper') && sellPay()) return; // something left in the selling box: the server pays for it
+  if (hit('keeper') && !(hpLow() && !bar.cups.some(c => c.full)) && sellPay()) return; // something left in the selling box: the server pays for it; a heart short with no drink before you, she pours one first (MELO 2026-12-06)
   if (hit('keeper')) {
     const night = G.n > 0.5; // the server says nothing: a tap brings a drink, unless you have one in front of you already
     if (!bar.cups.some(c => c.full)) {
@@ -4540,6 +4540,21 @@ function drawBar(t) {
             }
         } // the coffee steams
         BARHIT['cup' + n] = [c[0], c[1] - s * 0.1, s * 0.32];
+        if (cp.full && hpLow()) {
+          /* a heart short: the sparkle moves from her to the drink she set down, until it is drunk (MELO 2026-12-06) */
+          const y = c[1] - s * 0.62 - Math.abs(Math.sin(t * 3)) * s * 0.12,
+            r = s * 0.11;
+          glow(c[0], y, r * 4, [255, 236, 170], 0.7);
+          poly(
+            [
+              [c[0], y - r * 1.3],
+              [c[0] + r, y],
+              [c[0], y + r * 1.3],
+              [c[0] - r, y],
+            ],
+            [255, 236, 170],
+          );
+        }
       });
     },
   });
@@ -4632,7 +4647,8 @@ function drawBar(t) {
       alpha(clamp(1 - nn * 2), () => server(tn([46, 42, 54]), tn([86, 150, 110]))); // the barista, all in black, a green apron
       BARHIT.keeper = [q[0], q[1] - K * 0.8, K * 0.7];
       bar.keeperAt = q;
-      if (sellHas() && !(bag.open && bag.sell)) {
+      if (hpLow() ? !bar.cups.some(c => c.full) : sellHas() && !(bag.open && bag.sell)) {
+        /* a heart short comes first (MELO 2026-12-06): over her until she sets a drink down, then over the drink instead, even with something in the selling box; full again, back to the box's sparkle */
         const y = q[1] - K * 1.45 - Math.abs(Math.sin(t * 3)) * s * 0.12,
           r = s * 0.11;
         glow(q[0], y, r * 4, [255, 236, 170], 0.7);
@@ -5405,7 +5421,28 @@ function drawWorld(t, dt) {
   objs.push({ k: ACX + ACY + 1, d: () => drawAlchHouse(v, t) }); // the alchemist's stump, behind the ramen shop with one cell between (MELO 2026-11-27)
   objs.push({ k: 0, d: () => drawTower(v, t) });
   if (pastTown) objs.push({ k: 9.6 + CDX + CDY, d: () => drawChapel(v, t) }); // sorted where the church now stands, so whoever is in front of it is drawn over it
-  objs.push({ k: 6, d: () => drawBarHouse(v, t) }); // two cells nearer the pine (MELO 2026-11-28): one cell between them, the way to its door runs there
+  objs.push({ k: 6, d: () => drawBarHouse(v, t) });
+  if (hpLow() && !bag.open)
+    objs.push({
+      k: 99,
+      d: () => {
+        /* a heart short: the sparkle over the coffee house, where a drink gives it back (MELO 2026-12-06) */
+        const q = v.P(1.05 + 0.65, 3.66 + 0.65, 1.35 + 0.16),
+          s = v.s,
+          y = q[1] - s * 0.55 - Math.abs(Math.sin(t * 3)) * s * 0.12,
+          r = s * 0.11;
+        glow(q[0], y, r * 4, [255, 236, 170], 0.7);
+        poly(
+          [
+            [q[0], y - r * 1.3],
+            [q[0] + r, y],
+            [q[0], y + r * 1.3],
+            [q[0] - r, y],
+          ],
+          [255, 236, 170],
+        );
+      },
+    }); // two cells nearer the pine (MELO 2026-11-28): one cell between them, the way to its door runs there
   objs.push({
     k: 1.6,
     d: () => {
@@ -11169,13 +11206,15 @@ let hudMode = null,
   hudFullT = null; // when they were last seen full, the healing done
 const HUD_HOLD = 2500,
   HUD_FADE = 800;
-const hpNow = () => (mode === 'church' ? church.hp : clamp(save.hp ?? 6, 1, 6)); // the hearts last from scene to scene (MELO 2026-11-28): a fall leaves one; a drink in the coffee house gives one back
+const hpLow = () => clamp(save.hp ?? 6, 1, 6) < 6; /* a heart short, out of the fight: the coffee house and her behind its counter sparkle (MELO 2026-12-06) */
+const hpNow = () => (mode === 'church' ? church.hp : clamp(save.hp ?? 6, 1, 6)); // the hearts last from scene to scene (MELO 2026-11-28): a fall leaves one; a drink in the coffee house fills them all
 function barSip() {
-  if (healUp(6, 1)) {
+  if (healUp(6)) {
+    /* any drink in the coffee house fills every heart at once (MELO 2026-12-06; was one heart a cup) */
     chime(76, 0.2, 0.1);
     chime(83, 0.32, 0.1);
   }
-} // a free drink in the coffee house: one heart, reddening in as a bought drink's do (MELO 2026-11-29)      // where the card sits on the fight's top bar, so a tap can play it
+} // a free drink in the coffee house: every heart back, reddening in as a bought drink's do (MELO 2026-11-29)      // where the card sits on the fight's top bar, so a tap can play it
 function gemPassive(e) {
   // the forged blades, on a parry: the ruby may set the foe alight, the sapphire chill it slow (MELO 2026-11-27)
   const w = wpn(),
