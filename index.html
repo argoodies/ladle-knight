@@ -15154,9 +15154,10 @@ function cut2Step(dt) {
     const [hx, hy] = cut2Head(q.b);
     c.fire = { x: (q.b.x + hx) / 2, y: (q.b.y + hy) / 2, t0: T }; /* no ruby's catch: the fire's own crackle comes up with it (fireAmbTick, MELO 2026-12-04) */
   }
-  if (cut2Card(q) > 7.6) cut2End();
+  if (q.out != null && (q.out += dt / 0.9) >= 1) cut2End(); /* the title stays up until a tap, then down to black and on to the chest, as the church's closing card (MELO 2026-12-06; was gone by itself after 7.6 s) */
 }
-const cut2Skips = q => ((save.runs2 || 0) >= 1 || !!(q && q.dev)) && q.t >= C2_SKIP; /* and only once the screen has gone all black into it (MELO 2026-12-06) */ /* the first time it must be watched; from the second on (and replays from the developer panel) it can be tapped away (MELO 2026-12-04) */
+const C2_HOLD = 2.4; /* the title all the way up: from here a tap takes it away */
+const cut2Skips = q => ((save.runs2 || 0) >= 1 || !!(q && q.dev)) && q.t >= C2_SKIP && cut2Card(q) < 0; /* and only once the screen has gone all black into it (MELO 2026-12-06) */ /* the first time it must be watched; from the second on (and replays from the developer panel) it can be tapped away (MELO 2026-12-04) */
 function cut2Dev() {
   /* the developer panel's replay (MELO 2026-12-04): from inside the thicket, out of a fight; the pillar where it burns comes back as it was, nothing saved */
   const c = church,
@@ -18368,16 +18369,17 @@ function devMenu() {
   const jump = () => {
     box.innerHTML = '';
     head(L.devJump, home);
+    const won = c.ended || (!c.practice && (c.cleared || 0) >= TIERS); /* the last round won counts as the ending at once, as the save does, not only once the girl has spoken (MELO 2026-12-06) */
     const g = grid(5, '1fr'); /* five rounds, one row */ // the rounds, as Roman numerals: one tap jumps there
     ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ'].slice(0, TIERS).forEach((rn, k) => {
-      const cur = !c.practice && !c.ended && k + 1 === c.tier;
+      const cur = !c.practice && !won && k + 1 === c.tier;
       g.appendChild(
         btn(
           rn,
           `padding:14px 0;border-radius:10px;border:1px solid rgba(255,255,255,${cur ? 0.7 : 0.2});background:rgba(255,255,255,${cur ? 0.22 : 0.08});color:#fff;font:300 22px ${THINF}`,
           () => {
             close();
-            if (c.practice || c.ended) churchAgain();
+            if (c.practice || won) churchAgain();
             else if (c.done) churchRest();
             c.tier = k + 1;
             c.cleared = k;
@@ -18391,7 +18393,7 @@ function devMenu() {
     {
       const sty = on =>
           `padding:14px 0;border-radius:10px;border:1px solid rgba(255,255,255,${on ? 0.7 : 0.2});background:rgba(255,255,255,${on ? 0.22 : 0.08});color:#fff;font:300 22px ${THINF}`,
-        nr = ((c.ch2 ? save.runs2 : save.runs) || 0) + (c.ended || c.practice ? 0 : 1), // the run you are in: won and not yet begun again, it is still the last one; in a round, it is the next
+        nr = ((c.ch2 ? save.runs2 : save.runs) || 0) + (won || c.practice ? 0 : 1), // the run you are in: won and not yet begun again, it is still the last one; in a round, it is the next
         reset = () => {
           churchClear();
           Object.assign(c, {
@@ -18410,7 +18412,7 @@ function devMenu() {
           chime(88, 0.1, 0.1);
         };
       const ne = nr,
-        e = btn('E' + ne, sty(c.ended), () => {
+        e = btn('E' + ne, sty(won), () => {
           close();
           if (c.ch2) {
             if (!save.ch2 || save.ch2.x == null) save.ch2 = { x: 3.6, y: CW / 2 + 0.8 };
@@ -18437,23 +18439,28 @@ function devMenu() {
           Object.assign(c, {
             practice: false,
             ended: true,
+            tier: TIERS,
+            cleared: TIERS,
+            clearT: -99,
+            storyDone: true,
+            cut2Done: true /* every round won, as when it is won by playing (MELO 2026-12-06) */,
             chest: { id: 'flower', x: chx, y: chy, a: 1, open: true, at: null },
           });
         }); // E<n>, the ending of run n, the run you are in: it is counted as won; the girl has said her congratulations and stays, by the opened chest
       g.appendChild(e);
       const r = btn('R', sty(c.practice), () => {
-        if (!c.ended) return;
+        if (!won) return;
         close();
         reset();
         (c.ch2 ? ch2Practice : churchPractice)();
       }); // R, coming back in: only from the ending (E); the girl waits before the cross to offer the next run
-      if (!c.ended) {
+      if (!won) {
         r.disabled = true;
         if (!c.practice) r.style.opacity = 0.35;
         r.style.cursor = 'default';
       }
       g.appendChild(r);
-      if (c.ended || c.practice)
+      if (won || c.practice)
         for (const b of g.children)
           if (b !== r) {
             b.disabled = true;
@@ -18719,7 +18726,8 @@ function churchTap(sx, sy) {
     return;
   }
   if (c.cut2) {
-    if (c.cut2.skip == null && cut2Skips(c.cut2)) c.cut2.skip = 0;
+    if (c.cut2.out == null && c.cut2.skip == null && cut2Card(c.cut2) > C2_HOLD) c.cut2.out = 0;
+    else if (c.cut2.skip == null && c.cut2.out == null && cut2Skips(c.cut2)) c.cut2.skip = 0;
     return;
   }
   if (c.chapter) return;
@@ -20522,10 +20530,10 @@ function drawChurch(t, dt) {
   if (c.fight) drawHud(c.hp, c.bonus ? 7 : 6); // only while there is a fight on
   if (c.cut2 && cut2Card(c.cut2) > 0) {
     const u = cut2Card(c.cut2),
-      a = clamp(u / 1.8) * clamp((6.6 - u) / 1);
+      a = clamp(u / 1.8);
     ctx.fillStyle = css([6, 6, 18], 0.35 * a);
     ctx.fillRect(0, 0, W, H);
-    whole(clamp((6.6 - u) / 1), () => drawChapter(t, (u * 0.8) / 1.8, true, 1));
+    drawChapter(t, (u * 0.8) / 1.8, true, 1);
   }
  /* the ending closes on the chapter's title, 密林的萤火, slowly coming up over the still picture (MELO 2026-12-04) */
   for (const a of c.foes)
@@ -21519,12 +21527,13 @@ function frame(now) {
   if (recallSay > 0 && (recallSay -= dt) <= 0) toastSay(S().recalled);
   if (mode === 'church' && church.cut2) {
     const q = church.cut2,
-      k = Math.max(cut2Black(q.t), clamp((cut2Card(q) - 5.6) / 1.2), q.skip ?? 0);
+      k = Math.max(cut2Black(q.t), q.out ?? 0, q.skip ?? 0);
     if (k > 0) {
       ctx.fillStyle = css([14, 12, 36], k);
       ctx.fillRect(0, 0, W, H);
     }
     if (q.skip == null && cut2Skips(q)) tapHint('tapSkip', q.t - C2_SKIP);
+    else if (q.out == null && cut2Card(q) > C2_HOLD) tapHint('tapGo', cut2Card(q) - C2_HOLD); /* "tap anywhere to continue", as under the church's card */
   } /* the thicket's ending's blacks, over everything as the fades are: after the fall, down and up again on the body; after the title, down again before the chest (MELO 2026-12-04) */
   if (fade > 0) {
     ctx.fillStyle = css([14, 12, 36], clamp(fade));
