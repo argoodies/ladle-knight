@@ -120,11 +120,13 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const sp = () => js(() => sellHas()), box = () => js(() => JSON.stringify(save.sellBox));
     for (const [id, v] of [['recall', 'v0'], ['coin', 'v1'], ['coffee', 'v2']]) { const c = await cellOf(id); await tap(c[0], c[1]); await tick(.3); const q = await spotOf(v); await tap(q[0], q[1]); await tick(.6); }
     const said0 = await js(() => bar.keepSayT > 0 ? bar.keepSay : ''), sp0 = await sp(), in0 = await box();
-    await shut(); await tick(.5); const k = await js(() => BARHIT.keeper); await tap(k[0], k[1]); await tick(2);
+    await shut(); await tick(1.5); await js(() => { bar.keepSay = ''; bar.keepSayT = 0; }); let k = await js(() => BARHIT.keeper); await tap(k[0], k[1]); await tick(2);      /* her line from before wiped: only what she says to this tap counts (it was missed now and then, and the last step's line read instead) */
+    if (!(await js(() => bar.keepSayT > 0))) { k = await js(() => BARHIT.keeper); await tap(k[0], k[1]); await tick(2); }
     const say1 = await js(() => bar.keepSay), c1 = await js(() => save.coins), left1 = await box();
     await js(() => { SHIP.wait = false; bag.open = true; bag.sell = true; bag.pick = null; }); await tick(.8);
     for (const id of ['recall', 'coin']) { const c = await outOf(id, 'v'); if (!c) break; await tap(c[0], c[1]); await tick(.3); const q = await freeSpot(); await tap(q[0], q[1]); await tick(.6); }
-    const sp2 = await sp(), in2 = await box(); await shut(); await tick(.5); const c2 = await js(() => save.coins); await tap(k[0], k[1]); await tick(2.5);
+    const sp2 = await sp(), in2 = await box(); await shut(); await tick(1.5); const c2 = await js(() => save.coins); await js(() => { bar.keepSay = ''; bar.keepSayT = 0; }); k = await js(() => BARHIT.keeper); await tap(k[0], k[1]); await tick(2.5);
+    if (!(await js(() => bar.keepSayT > 0))) { k = await js(() => BARHIT.keeper); await tap(k[0], k[1]); await tick(2.5); }
     const say3 = await js(() => bar.keepSay), c3 = await js(() => save.coins), left3 = await box(), recall = await js(() => cardN('recall'));
     note(`recall, coins, coffee in: said "${said0}", sparkle ${sp0}, box ${in0}; tapped: "${say1}", coins ${c1}, box ${left1}; recall and coins taken out: sparkle ${sp2}, box ${in2}; tapped: "${say3}", coins ${c2} -> ${c3}, box ${left3}`);
     return !said0 && sp0 && /^我不收回城之石、金币/.test(say1) && c1 === 0 && left1 === in0 && sp2 && in2 === '{"coffee":1}' && /一共 1 金币/.test(say3) && c3 === c2 + 1 && left3 === '{}' && recall === 1 && c2 === 40; });
@@ -228,7 +230,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
         if (!cup) break; await tap(cup[0], cup[1]); for (let i = 0; i < 30 && (await js(() => bar.pending)); i++) await tick(.3); await tick(1.5);
         sips.push(`${await js(() => save.hp)}${(await shown()) ? '' : ' (hidden!)'}`);
       }
-      out.bar_free_drinks = sips.join('>'); out.bar_full_just_now = (await js(() => save.hp)) === 6 && sips.length === 3 && (await shown());
+      out.bar_free_drinks = sips.join('>'); out.bar_full_just_now = (await js(() => save.hp)) === 6 && sips.length === 1 && (await shown());      /* one drink fills them all (MELO, ca57e8a) */
       await tick(1.5); out.bar_full_2s = await shown(); await tick(3); out.bar_full_5s = await shown();
       await js(() => document.getElementById('bag').click()); await tick(1); out.faded_then_bag = await shown(); await js(() => document.getElementById('bag').click()); await tick(1);
       await js(() => { SHIP.wait = false; bag.open = bag.sell = true; }); await tick(1); out.faded_then_sell_box = await shown(); await shut(); await tick(1); out.sell_box_shut = await shown();      /* faded away, the backpack and the selling box still bring them back */      /* full: they stay a few seconds after reddening in, then fade (MELO 2026-12-01) */
@@ -548,13 +550,15 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const r = await js(() => {
       const f = church.fire, L = fireNear(f), d = (x, y) => Math.hypot(x - f.x, y - f.y);
       const want = PINES.filter(q => d(q[0], q[1]) <= 3).length + TOWERS.filter(q => d(q[0], q[1]) <= 3).length;
+      window.__keepBag = JSON.stringify({ cards: save.cards, equip: save.equip, bagPos: save.bagPos });
+      save.cards = { recall: 1 }; save.equip = {}; save.bagPos = {};      /* room in the backpack: the chapter runs before this one fill it, and a full backpack rightly picks nothing up */
       gndL('thicket').length = 0; groundPut('church', 'longbow', f.x + 0.8, f.y + 0.2);
       return { n: L.length / 4 /* four flames on each pine or tower alight */, want, far: L.filter(o => d(o.x, o.y) > 3.8).length, white: JSON.stringify(RECALLC) === '[255,255,255]' };
     });
     await tick(.5);
     const at = await js(() => { const g = GND.L.find(g => g.id === 'longbow'); return g && g.at && [g.at[0], g.at[1]]; });
     const n0 = await js(() => GND.L.length); if (at) await tap(at[0], at[1]); await tick(.5); const n1 = await js(() => GND.L.length);
-    await putProgress(k);
+    await js(() => { Object.assign(save, JSON.parse(window.__keepBag)); saveNow(); }); await putProgress(k);      /* the backpack as it was */
     note(`alight ${r.n} (within 3: ${r.want}, further: ${r.far}); a bow by the fire ${at && n1 < n0 ? 'picked up' : 'NOT picked up'}; puffs white ${r.white}`);
     return r.n === r.want && !r.far && !!at && n1 < n0 && r.white;
   });
