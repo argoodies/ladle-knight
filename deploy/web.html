@@ -6479,8 +6479,21 @@ function stallTap(x, y) {
   for (let i = 0; i < 3; i++) {
     const c = stall.coins[i];
     if (c && c.at && Math.hypot(x - c.at[0], y - c.at[1]) < c.at[2]) {
-      stall.coins[i] = null;
-      addCoins(c.n || 1, [c.at[0], c.at[1]]);
+      const n = c.n || 1,
+        m = Math.min(n, COINMAX - (save.coins || 0));
+      if (!coinRoom()) {
+        toastSay(S().bagFull);
+        knock();
+        return;
+      } /* a full backpack with no coins in it: the coin stays on the counter (MELO 2026-12-06) */
+      if (m <= 0) {
+        toastSay(S().coinFull);
+        knock();
+        return;
+      } /* 500 already: the coin stays on the counter (MELO 2026-12-06: it went and nothing came) */
+      if (m < n) c.n = n - m;
+      else stall.coins[i] = null;
+      addCoins(m, [c.at[0], c.at[1]]);
       chime(84, 0, 0.1);
       chime(91, 0.07, 0.08);
       return;
@@ -6786,9 +6799,12 @@ function updateStall(dt) {
       c.t = 0;
       if (!c.story && c.ok) {
         const o = s.coins[i];
-        if (o && o.at) addCoins(o.n || 1, [o.at[0], o.at[1]]);
-        else if (o) addCoins(o.n || 1);
-        s.coins[i] = { t: 0, n: c.tip2 ? 2 : 1 };
+        let left = 0;
+        if (o) {
+          const n = o.n || 1;
+          left = coinRoom() ? n - (o.at ? addCoins(n, [o.at[0], o.at[1]]) : addCoins(n)) : n;
+        }
+        s.coins[i] = { t: 0, n: (c.tip2 ? 2 : 1) + left }; /* what did not fit under 500 stays on the counter with the new pay (MELO 2026-12-06) */
         chime(91, 0, 0.06, 0.8);
       }
     } // eaten: a coin is left floating over the board where the bowl stood (one already there goes to you)
@@ -11384,6 +11400,12 @@ function groundTake(i, toPlace = false) {
   if (g.id === 'coin') {
     const n0 = g.n || 1,
       n = Math.min(n0, COINMAX - (save.coins || 0));
+    if (!coinRoom()) {
+      groundSay(S().bagFull);
+      chime(57, 0, 0.08, 0.6);
+      knock();
+      return true;
+    } /* they stay on the floor */
     if (n <= 0) {
       groundSay(S().coinFull);
       return true;
@@ -11877,6 +11899,7 @@ const STACK = id => !!ITEMS[id],
   otherWorn = (to, id, but) => ACCS.includes(to) && ACCS.some(k => k !== to && k !== but && save.equip[k] && baseOf(save.equip[k]) === baseOf(id)), // one of each kind, forged or plain (MELO 2026-12-02: three crosses made a boss harmless) // the same charm worn in another charm place      /* four places to wear things: a drink, a weapon and two charms (MELO 2026-11-23) */
   rest = id => Math.max(0, cardN(id) - wornN(id)); // everything stacks now (MELO 2026-11-18; only drinks did): save.cards[id] is how many you hold, the one worn included; rest: how many of it lie loose in the backpack
 const have = id => cardN(id) > 0,
+  coinRoom = () => (save.coins || 0) > 0 || BAGN - looseN() >= 1 /* coins taken in only onto the coins already there, or into a free place: a full backpack with none in it takes none, as with anything else (MELO 2026-12-06) */,
   bagRoom = id => rest(id) > 0 || BAGN - looseN() >= 1 /* a place in the backpack for it, as it is: onto its own stack, or a free one; never counting on it being worn (MELO 2026-12-06: else it lay in no place, hidden) */,
   owned = () => Object.keys(ITEMS).concat('coin').filter(have), // coins in the backpack: never worn (no ITEMS kind) and never sold
   wearing = id => have(id) && wornN(id) > 0,
@@ -14507,11 +14530,11 @@ function addCoins(n, from, delay = 0) {
   const got = save.coins - was;
   if (!from) {
     coinShown = save.coins;
-    return;
+    return got;
   }
-  for (let k = 0; k < n; k++) {
+  for (let k = 0; k < got; k++) {
     coinBusy++;
-    const a0 = [from[0] + (k - (n - 1) / 2) * 7, from[1]];
+    const a0 = [from[0] + (k - (got - 1) / 2) * 7, from[1]];
     flyers.push({
       id: 'coin',
       a: a0,
@@ -14529,7 +14552,9 @@ function addCoins(n, from, delay = 0) {
       },
     });
   }
+  return got;
 }
+
 function payCoin(to, done) {
   // pay one coin; false if there is none
   if (save.coins < 1) {
@@ -14634,6 +14659,12 @@ function sellPay() {
   } // coins or the recall stone in the box: the box is sold whole or not at all, so nothing is sold and she says what she cannot buy (MELO 2026-12-01)
   let n = 0;
   for (const id of ids) n += sellPrice(id) * ST[id];
+  if (n > 0 && !coinRoom()) {
+    bar.keepSay = S().bagFull;
+    bar.keepSayT = 2.6;
+    chime(57, 0, 0.08, 0.6);
+    return true;
+  } /* no place in the backpack for the coins: nothing is sold, the things stay in the box (MELO 2026-12-06) */
   if ((save.coins || 0) + n > COINMAX) {
     bar.keepSay = S().coinFull;
     bar.keepSayT = 2.6;
@@ -17493,8 +17524,16 @@ function churchOpen() {
   if (ch.id === 'coin') {
     noise(0.2, 0.3, 400, 1200);
     chime(72, 0, 0.12);
-    const a = ch.at ? [ch.at[0], ch.at[1] - (chv.s || 30) * 0.8] : heroPt();
-    coinRain(ch.n || 8, a, () => churchGift('coin'));
+    const a = ch.at ? [ch.at[0], ch.at[1] - (chv.s || 30) * 0.8] : heroPt(),
+      n = ch.n || 8,
+      m = coinRoom() ? Math.min(n, COINMAX - (save.coins || 0)) : 0; /* no place for coins in the backpack: they all fall beside the chest (MELO 2026-12-06) */
+    ch.got = m; /* what he says he got */
+    if (n - m > 0) {
+      const p = groundNear('church', ch.x, ch.y, 0, 0.9);
+      groundPut('church', 'coin', p[0], p[1], 0.25, n - m);
+    } /* what would take him past 500 falls out beside the chest, as a thing with no room does (MELO 2026-12-06: it was lost) */
+    if (m > 0) coinRain(m, a, () => churchGift('coin'));
+    else churchGift('coin', coinRoom() ? 'full' : 'bag');
     return;
   } // a chest of coins: they stream out of it onto the chef, as coins picked up do (MELO 2026-11-29)
   c.fly = { id: ch.id, n: ch, t: 0 };
@@ -17516,7 +17555,7 @@ $('bag').addEventListener('animationend', e => {
 function churchGift(id, fell) {
   // out of the chest and into the backpack; it goes straight on only if nothing is in that place. fell: there was no room, it lies beside the chest
   if (id === 'coin')
-    churchBanner(S().gotCoins((church.chest && church.chest.n) || 8), 3); // a chest of coins: already counted as they streamed onto the chef; he says how many
+    churchBanner(fell ? (fell === 'bag' ? S().bagFull : S().coinFull) : S().gotCoins((church.chest && (church.chest.got ?? church.chest.n)) || 8), 3); // a chest of coins: already counted as they streamed onto the chef; he says how many
   else if (fell) churchBanner(S().bagFull, 3);
   else if (give(id)) churchBanner(S().got(S().items[id][0]), 3);
   else {
