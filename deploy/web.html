@@ -6296,7 +6296,7 @@ const PREP_H0 = 1,
   CTD = 1 - PREP_H0,
   BT = 0.1,
   SILL = 1 - CTD - BT; // CTD: the serving board's top below 1.0 (MELO 2026-11-14: as high as the prep table, PREP_H0); BT: the board's thickness; SILL: the wall stands up to its underside      // the serving counter's top stands this much below the window sill (MELO 2026-11-14)
-const ownLM = { a: document.createElement('canvas'), b: document.createElement('canvas') },
+const ownLM = { a: document.createElement('canvas'), b: document.createElement('canvas'), m: document.createElement('canvas') },
   LAMP_XY = [2, 1] /* over the very middle of the four tiles the chef works in, between the stove, the prep table and the serving wall (MELO 2026-12-06; was 2.9, 1.3, which looked to hang over the serving counter but lit the prep table's end) */,
   WOOD = [112, 76, 58];
 let WOODSTYLE = 1;
@@ -6920,7 +6920,7 @@ function drawStall(t) {
       amb: roomTod([176, 160, 184], [132, 100, 132], [56, 54, 104]),
       la: roomTodN(0.3, 0.48, 0.8),
       lr: roomTodN(5, 5.2, 5.5), /* the room's own light: two times only (MELO 2026-12-06); the window, the door and the view out keep all four */
-      win: n3([255, 206, 200], [255, 160, 120], [110, 110, 190], [116, 114, 196]),
+      win: [255, 196, 120] /* the light in through the window and the door the lamp's own colour at every hour: only the sky outside is rose (MELO 2026-12-06; was the sky's: rose, orange, blue) */,
       wa: tod4n(G.n, 0.28, 0.34, 0.12, 0.13),
       da: tod4n(G.n, 0.16, 0.2, 0.06, 0.07),
       out: n3(
@@ -7651,13 +7651,55 @@ function drawStall(t) {
         }
     } // a bowl with soup in it steams in his hands too, as it does on the counter
   };
+  const ownMain = () => {
+    /* the chef as he shows: drawn on a mask of his own too, which all that is drawn after him in the room rubs out where it covers him (as the hint layer is kept); the room's light over him is then one light, the one where he stands, only where he shows (MELO 2026-12-06) */
+    const OM = ownLM.m,
+      om = OM.getContext('2d'),
+      mT = raw.getTransform();
+    if (OM.width !== raw.canvas.width || OM.height !== raw.canvas.height) {
+      OM.width = raw.canvas.width;
+      OM.height = raw.canvas.height;
+    }
+    om.setTransform(1, 0, 0, 1, 0, 0);
+    om.globalCompositeOperation = 'source-over';
+    om.clearRect(0, 0, OM.width, OM.height);
+    om.save();
+    om.beginPath();
+    om.rect(
+      Math.max(0, Math.floor(mT.a * (op[0] - 1.7 * s) + mT.e)),
+      Math.max(0, Math.floor(mT.d * (op[1] - 2.5 * s) + mT.f)),
+      Math.ceil(mT.a * 3.4 * s),
+      Math.ceil(mT.d * 3.3 * s),
+    );
+    om.clip();
+    om.setTransform(mT);
+    stall.omOpen = true;
+    const inner = ctx;
+    ctx = new Proxy(inner, {
+      get(o, k) {
+        const f = o[k];
+        if (typeof f !== 'function') return f;
+        return (...a) => {
+          if (typeof om[k] === 'function' && !/^(create|measure|get|isPoint)/.test(k)) om[k](...a);
+          return f.apply(o, a);
+        };
+      },
+      set(o, k, val) {
+        o[k] = val;
+        if (k !== 'globalCompositeOperation') om[k] = val;
+        return true;
+      },
+    });
+    drawOwner();
+    om.globalCompositeOperation = 'destination-out';
+  };
   const ow = st.owner,
     inFront = ow.y > PREP_Y1,
     binFirst = inFront && ow.x + ow.y > BIN[0] + BIN[1],
     boxBack = ow.x + ow.y > CHEST[0] + CHEST[1],
     box = () => drawStoreChest(v, CHEST[0], CHEST[1], bag.open && bag.store); // the chest, on the floor: before the chef when he stands nearer the camera than it
   if (boxBack) box();
-  if (!inFront) drawOwner(); // in front of the prep table whenever past the plane of its front face (y PREP_Y1), beside its left end too; in front of the bin when deeper into the room than it
+  if (!inFront) ownMain(); // in front of the prep table whenever past the plane of its front face (y PREP_Y1), beside its left end too; in front of the bin when deeper into the room than it
   // prep table: the bowl and the three toppings in a row, the gaps between them even and the beef clear of the table's end (MELO 2026-11-14); no hint ring reaches the next thing along
   woodBox(LEGX0, LEG_Y0, 0, X - LEGX0, PREP_Y0 - LEG_Y0, PREP_H); // the L's short arm, back toward the serving board: behind the long arm, after the chef when the chef is in the lane beside it
   woodBox(PREP0, PREP_Y0, 0, X - PREP0, PREP_Y1 - PREP_Y0, PREP_H); // solid (MELO 2026-11-14: an open stand was tried)
@@ -7756,7 +7798,7 @@ function drawStall(t) {
     pileY = TABY;
   } // three slices of beef fanned on a white plate, as they lie in the bowl (MELO 2026-11-15; were crumbs)
   v.cy += liftPrep;
-  if (inFront && !binFirst) drawOwner();
+  if (inFront && !binFirst) ownMain();
   // bin for a bowl gone wrong
   hit('bin', BIN[0], BIN[1], 0.35, 0.42);
   footRound(v, BIN[0], BIN[1], 0, 0.26);
@@ -7766,9 +7808,13 @@ function drawStall(t) {
   v.disc(BIN[0], BIN[1], 0.55, 0.21, 0, [50, 44, 70]);
   ctx.restore();
   ring('bin');
-  if (binFirst) drawOwner();
+  if (binFirst) ownMain();
   if (!boxBack) box();
   ctx = raw; // the hint layer stops following the drawing here
+  if (stall.omOpen) {
+    ownLM.m.getContext('2d').restore();
+    stall.omOpen = false;
+  } // and the chef's mask with it
   {
     const cv = shopLM.c,
       g = cv.getContext('2d'),
@@ -7833,7 +7879,7 @@ function drawStall(t) {
       } // the broth in both pots catches the light, the same small amount at any hour so it never glows at dusk or night (MELO 2026-11-18)
       for (const x of [1.2, 2.4]) pool(g0, P(x, CTY, 1), s * 1.5, [255, 196, 120], 0.21); // the serving counter lit as well, along its length, the same small amount at any hour (MELO 2026-11-18)
       pool(g0, P((0.5 + WINR) / 2, 0.9, 0.6), s * 2.2, L.win, L.wa); // the sky's own light, spilling in through the serving window
-      pool(g0, P(SHOP_DOOR[0], Y - 0.2, 0), s * 1.6, L.win, L.da || 0); // and through the way out
+      /* no light in through the way out (MELO 2026-12-06) */
       const roomPath = gc => {
         gc.beginPath();
         const sub = (Q, o = 1) => {
@@ -7980,9 +8026,21 @@ function drawStall(t) {
     oa.beginPath();
     oa.rect(OX, OY, OW, OH);
     oa.clip();
-    oa.drawImage(shopLM.m0, OX, OY, OW, OH, OX, OY, OW, OH);
+    {
+      const lq = P(st.owner.x, st.owner.y, 0.9) /* at the height the lamp's pool is laid at, so the light is the pool's own at his place on the floor */,
+        fx = Math.round(mT.a * lq[0] + mT.e),
+        fy = Math.round(mT.d * lq[1] + mT.f),
+        fk = key + '|' + fx + ',' + fy;
+      if (shopLM.fk !== fk) {
+        const d = shopLM.m0.getContext('2d').getImageData(clamp(fx - 1, 0, OA.width - 3), clamp(fy - 1, 0, OA.height - 3), 3, 3).data;
+        shopLM.fc = [0, 1, 2].map(i => Math.round((d[i] + d[i + 4] + d[i + 8] + d[i + 12] + d[i + 16] + d[i + 20] + d[i + 24] + d[i + 28] + d[i + 32]) / 9));
+        shopLM.fk = fk;
+      } // read only when he has moved or the light has changed
+      oa.fillStyle = css(shopLM.fc);
+      oa.fillRect(OX, OY, OW, OH);
+    } /* one light over all of him: the room's light where he stands (taken at the lamp pool's height), not each part of him in whatever part of the light lies behind it on the screen (MELO 2026-12-06: his face was brightest at the bowl, where it came over the middle of the lamp's pool) */
     oa.globalCompositeOperation = 'destination-in';
-    oa.drawImage(OB, OX, OY, OW, OH, OX, OY, OW, OH);
+    oa.drawImage(ownLM.m, OX, OY, OW, OH, OX, OY, OW, OH); /* only where he shows: where the counter or the bin covers him, the room's light as before */
     oa.restore();
     oa.globalCompositeOperation = 'source-over';
     if (OW > 0 && OH > 0) {
