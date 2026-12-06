@@ -11,8 +11,9 @@ python3 - "$VER" "$RUN" "$SIZE" <<'PY'
 import re, sys
 ver, run, size = sys.argv[1:]
 s = open('android.html').read()
-s = re.sub(r'<small>APK · .*?</small>', f'<small>APK · {size} · v{ver} (build {run})</small>', s)      # one line for all three languages
+s, n = re.subn(r'<small>v[^<]*· APK · [^<]*</small>', f'<small>v{ver} · APK · {size}</small>', s)      # one line for all three languages, as the page now writes it
+assert n == 1, 'version line not found in android.html'
 open('android.html', 'w').write(s)
 PY
-grep -o '<small>APK[^<]*' android.html
-[ "$2" = "--no-deploy" ] || FLY_API_TOKEN=$(cat /root/.fly_token) ~/.fly/bin/flyctl deploy --ha=false
+grep -o '<small>v[^<]*· APK[^<]*' android.html
+[ "$2" = "--no-deploy" ] || TMPDIR=${TMPDIR:-/dev/shm} FLY_API_TOKEN=$(cat /root/.fly_token) ~/.fly/bin/flyctl deploy --ha=false --remote-only
