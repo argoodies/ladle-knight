@@ -9,7 +9,7 @@ def call(m, p, body=None, ok=(200, 201, 204)):
 vs = call('GET', f'/v1/apps/{APP}/appStoreVersions?limit=20')['data']
 v = next((x for x in vs if x['attributes']['versionString'] == '0.0.4'), None)
 if not v:
-    v = call('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': '0.0.4', 'releaseType': 'AFTER_APPROVAL', 'copyright': '2026 ARGoodies'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']
+    v = call('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': '0.0.4', 'releaseType': 'AFTER_APPROVAL', 'copyright': '2026 Ladle Knight'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']
 VID = v['id']; print('version', VID, v['attributes'].get('appStoreState'))
 # 2. store text
 TXT = {

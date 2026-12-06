@@ -14947,7 +14947,7 @@ function archerAI(e, dx, dy, d, dt) {
   if (d > (big ? 5.5 : 3.9)) walk(p.x, p.y, 1.8);
   else if (d < 2) walk(e.x - dx, e.y - dy, 1.4);
   if (e.cd <= 0 && d <= (big ? 6 : 4.1)) {
-    e.wind = e.windT = 0.25;
+    e.wind = e.windT = e.n > 0 ? 0.25 : 0.8; /* the first arrow of a volley, the only one that can be parried, drawn as long as a whirlwind winds up (MELO 2026-12-06); the rest quick */
     noise(0.25, 0.06, 500, 260);
     sfx(98, 0.25, 0.05, 'triangle'); /* the bow drawn: a low soft creak, no ding (MELO 2026-12-04: the ding was harsh) */
   }
