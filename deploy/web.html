@@ -12731,7 +12731,35 @@ function storeMove(d, to) {
     // coins go as one heap, all of them at once, in and out of the chest and the selling box (MELO 2026-11-29)
     if (isStore(d.from) && typeof to === 'number') {
       const n = storeN(id),
-        m = Math.min(n, COINMAX - (save.coins || 0));
+        m = Math.min(n, COINMAX - (save.coins || 0)),
+        k = +d.from.slice(1),
+        o = bagSlabs()[to];
+      if (o && o !== 'coin' && !((save.coins || 0) > 0) && m > 0) {
+        /* onto a backpack place holding something else, no coins in the backpack yet: the two change places, as anything from the box does; that whole stack into the box, into the coins' place if they all came out (MELO 2026-12-06) */
+        const free = sl.indexOf(null);
+        if (m < n && free < 0) {
+          toastSay(S().storeFull);
+          return no();
+        }
+        const r = rest(o);
+        save.cards[o] = cardN(o) - r;
+        if (!have(o)) save[o] = false;
+        if (n - m > 0) ST.coin = n - m;
+        else {
+          delete ST.coin;
+          delete SP.coin;
+        }
+        ST[o] = (ST[o] || 0) + r;
+        SP[o] = m < n ? free : k;
+        save.coins = m;
+        coinShown = save.coins;
+        delete P0[o];
+        P0.coin = to;
+        if (bag.sel === o) bag.sel = bag.selAt = null;
+        saveNow();
+        knock();
+        return;
+      }
       if (m <= 0) {
         toastSay(S().coinFull);
         return no();
@@ -12883,13 +12911,22 @@ function storeMove(d, to) {
         toastSay(S().bagFull);
         return no();
       } // the last of its stack: what comes out takes its place; else it needs a place of its own
+      if (o === 'coin' && (save.coins || 0) + m > COINMAX) {
+        toastSay(S().coinFull);
+        return no();
+      } /* the box's coins out into the backpack: only if they all fit under its 500 (MELO 2026-12-06: they went nowhere) */
       save.cards[id] = cardN(id) - 1;
       delete ST[o];
       delete SP[o];
       ST[id] = 1;
       SP[id] = j;
-      save.cards[o] = cardN(o) + m;
-      save[o] = true;
+      if (o === 'coin') {
+        save.coins = (save.coins || 0) + m;
+        coinShown = save.coins;
+      } else {
+        save.cards[o] = cardN(o) + m;
+        save[o] = true;
+      } /* coins are counted in save.coins, not among the cards (MELO 2026-12-06: written to the cards, they were lost) */
       if (all) delete P0[id];
       if (loose0 <= 0 && all) P0[o] = d.from;
       if (!have(id)) {
@@ -14178,11 +14215,12 @@ const noForge = id => id === 'coin' || id === 'recall' || id === 'flower' || ITE
   }, // into the furnace: coins as one heap, anything else one at a time
   fzGive = id => {
     if (id === 'coin') {
-      save.coins = Math.min(COINMAX, (save.coins || 0) + (save.fcoin || 0));
+      save.coins = (save.coins || 0) + (save.fcoin || 0);
       save.fcoin = 0;
       coinShown = save.coins;
     } else save.cards[id] = cardN(id) + 1;
-  }; // and back out
+  }, // and back out
+  fzCoinsFit = () => (save.coins || 0) + (save.fcoin || 0) <= COINMAX; /* the furnace's coins come out only if they all fit under 500 (MELO 2026-12-06: the rest was lost) */
 function wornNow(k, id) {
   // put on (MELO 2026-11-19): a moment later its tick pops up in the corner of its tile, and the chef says so
   bag.wornAt = { k, t: last };
@@ -14289,7 +14327,20 @@ function bagUp0() {
         }
         return;
       } // within the furnace: two places swap
+      if (fromBag && id === 'coin' && FS.includes('coin')) {
+        fzTake('coin');
+        delete P0.coin;
+        if (bag.sel === 'coin') bag.sel = bag.selAt = null;
+        saveNow();
+        knock();
+        return;
+      } /* coins onto coins already in the furnace: one heap, not a second place with none in it (MELO 2026-12-06) */
       const Y = FS[i] || null;
+      if (Y === 'coin' && !fzCoinsFit()) {
+        toastSay(S().coinFull);
+        chime(57, 0, 0.08, 0.6);
+        return;
+      }
       const backOn = Y && fromGear && slotKind(d.from) === ITEMS[Y] && !otherWorn(d.from, Y); // what comes out goes where this came from: onto the chef if it fits there, else into the backpack
       if (Y && !backOn && !(rest(Y) > 0 || (fromBag && rest(id) <= 1) || roomFor([Y]))) {
         toastSay(S().bagFull);
@@ -14327,6 +14378,11 @@ function bagUp0() {
           chime(57, 0, 0.08, 0.6);
           return;
         }
+      }
+      if (id === 'coin' && !fzCoinsFit()) {
+        toastSay(S().coinFull);
+        chime(57, 0, 0.08, 0.6);
+        return;
       }
       const prev = typeof to === 'string' && have(save.equip[to]) ? save.equip[to] : null;
       if (prev) {
@@ -14955,6 +15011,7 @@ function archerAI(e, dx, dy, d, dt) {
 const cut2Head = b => [b.x - 0.8, b.y + 0.8]; /* where the fallen great demon's head lies: it falls to the right on screen */
 const C2_DARK = 2.5 /* the great demon down: a while as it is, then down to black */,
   C2_ON = 4.5 /* out of the black on the body, as a small flame starts on it */,
+  C2_SKIP = C2_DARK + 1.5 /* all black: from here on, the second run on, a tap skips it, and the hint shows (MELO 2026-12-06) */,
   C2_UP = C2_ON + 0.1 + FIRE_UP /* the pillar */,
   cut2Black = u => (u < C2_ON ? clamp((u - C2_DARK) / 1.5) : 1 - clamp((u - C2_ON) / 1.8)),
   cut2Pull = u => ease(clamp((u - C2_UP - 0.6) / 8)) /* the fire up, the camera draws back over eight seconds, as the church story's last scene does (MELO 2026-12-04; was 4.5 and eased again on top) */,
@@ -14997,7 +15054,7 @@ function cut2Step(dt) {
   }
   if (cut2Card(q) > 7.6) cut2End();
 }
-const cut2Skips = q => (save.runs2 || 0) >= 1 || !!(q && q.dev); /* the first time it must be watched; from the second on (and replays from the developer panel) it can be tapped away (MELO 2026-12-04) */
+const cut2Skips = q => ((save.runs2 || 0) >= 1 || !!(q && q.dev)) && q.t >= C2_SKIP; /* and only once the screen has gone all black into it (MELO 2026-12-06) */ /* the first time it must be watched; from the second on (and replays from the developer panel) it can be tapped away (MELO 2026-12-04) */
 function cut2Dev() {
   /* the developer panel's replay (MELO 2026-12-04): from inside the thicket, out of a fight; the pillar where it burns comes back as it was, nothing saved */
   const c = church,
@@ -15641,6 +15698,7 @@ function churchAgain() {
     bonus: false,
   });
   noise(0.4, 0.25, 900, 200);
+  churchInSay(); /* round 1 again from the hall (R): the chef says what he finds there, as when he comes in by the circle or the recall stone (MELO 2026-12-06) */
 }
 function churchIgnite() {
   // the torch is lit: the fight is on. Round 1 opens with the small foes; later rounds go straight to the bosses
@@ -16936,14 +16994,14 @@ function storyEnd() {
     churchCleared();
   }
 } // every run won ends the same way: the body stays where it fell, save.runs counts the runs, and the chest comes up before the cross
-const storySkips = st => !st.card && ((save.runs || 0) >= 1 || st.dev); // the second run on (and replays from the developer panel): the whirlwind's story can be tapped away (MELO 2026-12-03)
+const storySkips = st => !st.card && st.in0 != null && ((save.runs || 0) >= 1 || st.dev); /* and only once the screen has gone black into its first scene (MELO 2026-12-06) */ // the second run on (and replays from the developer panel): the whirlwind's story can be tapped away (MELO 2026-12-03)
 function storySkipDraw() {
   const st = church.story;
   if (!st) return;
   if (st.skip != null) {
     ctx.fillStyle = css([6, 4, 16], clamp(st.skip));
     ctx.fillRect(0, 0, W, H);
-  } else if (storySkips(st)) tapHint('tapSkip', (st.age || 0) - 0.6);
+  } else if (storySkips(st)) tapHint('tapSkip', st.age - st.in0);
 } // "tap anywhere to skip" at the foot of the screen, as "tap anywhere to continue" is; tapped, down to black and straight back to the church
 function storyStep(dt) {
   // the story's clock: scene by scene; on the last, rainy, drawing-back scene the chapter's closing card comes up and waits for a tap
@@ -16970,6 +17028,7 @@ function storyStep(dt) {
     st.i++;
     st.t = 0;
     if (st.i === 0) {
+      st.in0 = st.age; /* the dark is over the fight now: the story has begun */
       const p = c.p;
       p.moving = false;
       p.target = null;
@@ -18546,11 +18605,11 @@ function churchTap(sx, sy) {
     const cd = c.story.card;
     if (cd && cd.t > 1.6 && cd.out == null) {
       cd.out = 0;
-    } else if (c.story.skip == null && storySkips(c.story) && (c.story.age || 0) > 0.6) c.story.skip = 0;
+    } else if (c.story.skip == null && storySkips(c.story)) c.story.skip = 0;
     return;
   }
   if (c.cut2) {
-    if (c.cut2.skip == null && cut2Skips(c.cut2) && c.cut2.t > 0.6) c.cut2.skip = 0;
+    if (c.cut2.skip == null && cut2Skips(c.cut2)) c.cut2.skip = 0;
     return;
   }
   if (c.chapter) return;
@@ -21268,7 +21327,7 @@ function frame(now) {
       ctx.fillStyle = css([14, 12, 36], k);
       ctx.fillRect(0, 0, W, H);
     }
-    if (q.skip == null && cut2Skips(q)) tapHint('tapSkip', q.t - (q.dev ? C2_DARK : 0) - 0.6);
+    if (q.skip == null && cut2Skips(q)) tapHint('tapSkip', q.t - C2_SKIP);
   } /* the thicket's ending's blacks, over everything as the fades are: after the fall, down and up again on the body; after the title, down again before the chest (MELO 2026-12-04) */
   if (fade > 0) {
     ctx.fillStyle = css([14, 12, 36], clamp(fade));
