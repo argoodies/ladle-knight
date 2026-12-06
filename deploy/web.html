@@ -2803,6 +2803,18 @@ const tod4 = (n, a, b, c, d) => (G.w > 0.001 ? mix(tod3(n, a, b, c), d, G.w) : t
 const DUSK = 0.35,
   tod3 = (n, a, b, c) => (n <= DUSK ? mix(a, b, n / DUSK) : mix(b, c, (n - DUSK) / (1 - DUSK))),
   tod3n = (n, a, b, c) => (n <= DUSK ? lerp(a, b, n / DUSK) : lerp(b, c, (n - DUSK) / (1 - DUSK))); // G.n runs 0 (day), DUSK (dusk), 1 (night): anything set for the three is eased between them      // by day: rose clouds of dawn, pale lilac above, rose in the middle, coral below
+const roomN = () => (G.n <= DUSK ? DUSK : G.n >= 0.85 ? 1 : lerp(DUSK, 1, (G.n - DUSK) / (0.85 - DUSK))), /* a room's own light has two times only (MELO 2026-12-06): day and dusk both as at dusk, night and dawn both as at night; eased between as the hour turns. The sky and the windows keep all four */
+  roomTod = (a, b, c) => tod3(roomN(), a, b, c),
+  roomTodN = (a, b, c) => tod3n(roomN(), a, b, c);
+const LIBTK = 0.74,
+  ALCDY = 0.7 /* the alchemist's window sits .7 further along its wall than the library's */,
+  ALCQ = [[0.2, 1.75], [2.45, 2.05], [2.8, 3.5], [0.2, 2.55]] /* where its shaft meets the floor: the library's patch, moved along with it */,
+  ALCWALL = 0.45,
+  CHEFDK = 0.52 /* the chef's own shade in the dark rooms: his face as light as the alchemist's (MELO 2026-12-06; was .67) */,
+  CHEFDIM = 0.13 /* his shade out of the light in the coffee house and the tower: a quarter of the dark rooms', a mild step between light and shade (MELO 2026-12-06) */,
+  chefLit = (c, l) => mix(mix(c, LIBTINT, CHEFDIM), mix(c, [255, 214, 140], 0.14), l) /* the chef in the coffee house and the tower: shaded, or lit by the room's one light (l 0..1) */,
+  ALCHTK = 0.3 /* the alchemist's dark wood takes less shade to look as bright as the library */,
+  LIBTINT = [26, 22, 62]; /* the library at night: the shade of the dark rooms, the library and the alchemist's, at every hour (MELO 2026-12-06) */
 const CLOUDS = [
   [0.18, 0.135, 1.1, 1],
   [0.7, 0.2, 0.8, 0.6],
@@ -4902,11 +4914,7 @@ function drawBar(t) {
           hop = bar.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
         bar.lit = lerp(bar.lit || 0, clamp((1.1 - Math.hypot(bar.x, bar.y - 1.5)) / 0.3 + 0.5), 0.18); // as in the library (MELO 2026-11-14): in the room's own shade, lit by the light from the door only when standing at it
         const up = 1 - LIFT.bar * (1 - nn),
-          base = c => mix(c, TINT, lerp(0.1, 0.3, nn)).map(x => x * up),
-          lit = c => {
-            const d = base(c);
-            return mix(d, mix(d, [255, 214, 140], 0.14), bar.lit);
-          },
+          lit = c => chefLit(c, bar.lit).map(x => x * up), /* not a dark room: light and shade on him, but milder than the library's (MELO 2026-12-06); the daytime lift (roomLift) taken back out beforehand */
           oy = q[1] - hop;
         /* at the door he is lit a little, as the ramen shop's cook is before the serving counter (MELO 2026-11-18) */ if (
           bar.lit > 0.02
@@ -6908,9 +6916,9 @@ function drawStall(t) {
   const GN = 0,
     n3 = (a, b, c, e) => tod4(G.n, a, b, c, e),
     L = {
-      amb: n3([176, 160, 184], [132, 100, 132], [56, 54, 104], [62, 54, 104]),
-      la: tod4n(G.n, 0.3, 0.48, 0.8, 0.78),
-      lr: tod4n(G.n, 5, 5.2, 5.5, 5.5),
+      amb: roomTod([176, 160, 184], [132, 100, 132], [56, 54, 104]),
+      la: roomTodN(0.3, 0.48, 0.8),
+      lr: roomTodN(5, 5.2, 5.5), /* the room's own light: two times only (MELO 2026-12-06); the window, the door and the view out keep all four */
       win: n3([255, 206, 200], [255, 160, 120], [110, 110, 190], [116, 114, 196]),
       wa: tod4n(G.n, 0.28, 0.34, 0.12, 0.13),
       da: tod4n(G.n, 0.16, 0.2, 0.06, 0.07),
@@ -9062,8 +9070,8 @@ function drawTowerRoom(t) {
     d: () => {
       const q = P(tw.x, tw.y),
         hop = tw.moving ? Math.abs(Math.sin(tw.hopT * 11)) * s * 0.08 : 0,
-        lit = clamp(1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1]) / 4.2) * (1 - dk),
-        c = col => mix(tn(col), col, 0.35 + 0.5 * lit);
+        lit = (tw.lit = lerp(tw.lit || 0, clamp((1.1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1])) / 0.3 + 0.5), 0.18)) * (1 - dk),
+        c = col => chefLit(col, lit); /* not a dark room: lit beside the torch, shaded elsewhere, but milder than the library's (MELO 2026-12-06) */
       fig(q[0], q[1] - hop, K, {
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
@@ -9347,8 +9355,8 @@ function libTap(x, y) {
   else if (c[1] === 0 && c[0] >= 0 && c[0] < LN) libGo([Math.min(c[0], 2), 1], 'shelf'); // the strip of floor at the shelf's foot: that is the shelf too
 }
 function drawLib(t) {
-  TK = tod4n(G.n, 0.5, 0.58, 0.74, 0.73);
-  TINT = tod4(G.n, [56, 30, 54], [44, 14, 50], [26, 22, 62], [32, 22, 62]);
+  TK = LIBTK;
+  TINT = LIBTINT; /* a dark room: its shade is the night's at every hour (MELO 2026-12-06); only the window's light follows the hour */
   SHADOW = [40, 30, 70];
   skyNow(t, 0.2); // its dark parts near the ramen shop's at each hour, a little lighter at night (MELO 2026-11-18): the walls come to about the shop's back wall by day, at dusk and at night      // a dark room by day as by night, in the coffee house's warm dark (MELO 2026-11-18; was TK .34 toward a cool blue)
   const N = LN,
@@ -9586,7 +9594,7 @@ function drawLib(t) {
     lib.lit = lerp(lib.lit || 0, inX ? clamp(edge / 0.3 + 0.5) : 0, 0.18);
   }
   groundObjs('lib', null, (x, y) => P(x, y), K, [lib.x, lib.y]);
-  const lit = c => mix(tn(c), mix(c, lightC, 0.14), lib.lit);
+  const lit = c => mix(mix(c, TINT, CHEFDK) /* his own shade out of the light, a little lighter than the room's, as in the alchemist's (MELO 2026-12-06) */, mix(c, lightC, 0.14), lib.lit);
   if (lib.lit > 0.02) glow(op[0], op[1] - K * 0.6, K * 1.1, lightC, 0.3 * lib.lit);
   fig(op[0], op[1] - hop, K, {
     kind: 'chef',
@@ -20935,8 +20943,8 @@ function alcWob(k, ph, ax, f) {
   }
 }
 function drawAlch(t) {
-  TK = tod4n(G.n, 0.45, 0.55, 0.7, 0.7);
-  TINT = tod4(G.n, [56, 30, 54], [44, 14, 50], [26, 22, 62], [32, 22, 62]);
+  TK = ALCHTK;
+  TINT = LIBTINT; /* a dark room, as bright to the eye as the library at night, at every hour (MELO 2026-12-06); only the window's light follows the hour */
   SHADOW = [40, 30, 70];
   skyClear(); /* its sky goes in behind once the room is dimmed (skyBehind) */
   const N = AN,
@@ -20948,19 +20956,20 @@ function drawAlch(t) {
   v.cy = roomTop(N, Hh, s);
   const P = v.P.bind(v),
     tn = c => tint(c),
+    tw = c => mix(c, TINT, ALCWALL) /* the wooden walls and the floor, a shade darker than the rest (MELO 2026-12-06) */,
     roar = clamp(1 - (performance.now() - (alc.fireAt || -1e9)) / 900) + clamp(alc.ham || 0),
     fl = 0.5 + 0.5 * Math.sin(t * 9) * Math.sin(t * 5.3),
     FIRE = mix([255, 120, 50], [255, 214, 120], fl);
   for (let i = 0; i < N; i++)
-    for (let j = 0; j < N; j++) v.quad(i, j, 0, 1, 1, tn((i + j) % 2 ? [110, 96, 96] : [120, 104, 104])); // flagstones
-  poly([P(0, 0, 0), P(N, 0, 0), P(N, 0, Hh), P(0, 0, Hh)], tn([150, 104, 76]));
-  poly([P(0, 0, 0), P(0, N, 0), P(0, N, Hh), P(0, 0, Hh)], tn([132, 90, 66])); // wooden walls: boards, their seams
+    for (let j = 0; j < N; j++) v.quad(i, j, 0, 1, 1, tw((i + j) % 2 ? [110, 96, 96] : [120, 104, 104])); // flagstones
+  poly([P(0, 0, 0), P(N, 0, 0), P(N, 0, Hh), P(0, 0, Hh)], tw([150, 104, 76]));
+  poly([P(0, 0, 0), P(0, N, 0), P(0, N, Hh), P(0, 0, Hh)], tw([132, 90, 66])); // wooden walls: boards, their seams
   for (let k = 1; k < 10; k++) {
     const u = (k * N) / 10;
-    line([P(u, 0, 0), P(u, 0, Hh)], tn([108, 72, 54]), Math.max(1, s * 0.02));
-    line([P(0, u, 0), P(0, u, Hh)], tn([96, 64, 48]), Math.max(1, s * 0.02));
+    line([P(u, 0, 0), P(u, 0, Hh)], tw([108, 72, 54]), Math.max(1, s * 0.02));
+    line([P(0, u, 0), P(0, u, Hh)], tw([96, 64, 48]), Math.max(1, s * 0.02));
   }
-  wallThick(v, N, N, Hh, -0.34, tn([176, 128, 96]), tn([120, 82, 62]), tn([108, 74, 56]));
+  wallThick(v, N, N, Hh, -0.34, tw([176, 128, 96]), tw([120, 82, 62]), tw([108, 74, 56]));
   {
     const ew = 1.0,
       ex = (N - ew) / 2;
@@ -20994,7 +21003,7 @@ function drawAlch(t) {
   }
   const lightC = mix(mix([255, 196, 204], [170, 190, 255], G.n), [178, 188, 252], G.w),
     win = () => {
-      // a window in the side wall, an opening through it as in the library, the sky beyond (no shaft of light: the room has its own)
+      // a window in the side wall, an opening through it as in the library, the sky beyond
       const yc = 2.2,
         z0 = 1.3,
         ww = 0.9,
@@ -21015,7 +21024,7 @@ function drawAlch(t) {
       rim.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.closePath();
       ctx.clip();
-      poly(rim, [150, 120, 100]);
+      poly(rim, tn([150, 136, 132]));
       poly(
         [
           P(0, yc - ww / 2 - 0.1, z0),
@@ -21023,8 +21032,8 @@ function drawAlch(t) {
           P(-T, yc + ww / 2 + 0.1, z0),
           P(-T, yc - ww / 2 - 0.1, z0),
         ],
-        mix([200, 170, 140], lightC, 0.35),
-      );
+        mix(tn([236, 222, 200]), lightC, 0.35),
+      ); /* the inner faces of the opening shaded as the library's (MELO 2026-12-06) */
       v.arch('R', [-T, yc, z0], ww, hh, mix(lightC, [255, 255, 255], 0.25));
       ctx.restore();
     };
@@ -21033,6 +21042,42 @@ function drawAlch(t) {
     glow(g[0], g[1], s * 1.6, lightC, 0.45);
     win();
   }
+  const shaft = () => {
+    /* the window's shaft of light, as the library's (MELO 2026-12-06): the same shape, moved along the wall to this window */
+    const yc = 2.2,
+      z0 = 1.3,
+      ww = 0.9,
+      hh = 0.7,
+      rim = [[-ww / 2, 0], [ww / 2, 0], [ww / 2, hh]];
+    for (let i = 0; i <= 12; i++) {
+      const q = (Math.PI * i) / 12;
+      rim.push([(ww / 2) * Math.cos(q), hh + (ww / 2) * Math.sin(q)]);
+    }
+    const R = rim.map(([u, w]) => v.F('R', [0, yc, z0], u, w)),
+      wp = P(0, yc, z0 + (hh + ww / 2) * 0.55),
+      c1 = P(1.45, ALCDY + 1.75),
+      pts = R.concat(ALCQ.map(([x, y]) => P(x, y))).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+      cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
+      lo = [],
+      up = [];
+    for (const q of pts) {
+      while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+      lo.push(q);
+    }
+    for (const q of pts.slice().reverse()) {
+      while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop();
+      up.push(q);
+    }
+    const hull = lo.slice(0, -1).concat(up.slice(0, -1)),
+      g = ctx.createLinearGradient(wp[0], wp[1], c1[0], c1[1]);
+    g.addColorStop(0, css(lightC, 0.14));
+    g.addColorStop(1, css(lightC, 0.025));
+    ctx.beginPath();
+    hull.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+  };
   {
     const X0 = 0.02,
       X1 = 1.38,
@@ -21172,15 +21217,29 @@ function drawAlch(t) {
   groundObjs('alch', objs, (x, y) => P(x, y), K, [alc.x, alc.y]);
   objs.push({
     k: alc.x + alc.y,
-    d: () => {
+    d: (alc.me = over => {
       const op = P(alc.x, alc.y),
         hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
+      if (!over) {
+        alc.litF = lerp(alc.litF || 0, clamp((1.1 - Math.hypot(alc.x - 2.95, alc.y - 1.75)) / 0.3 + 0.5), 0.18); /* by the furnace: not lit by it (MELO 2026-12-06), but drawn again over its glow so it does not wash him out */
+        const edge = Math.min(alc.x, 1 - alc.x, alc.y - 2, 3 - alc.y);
+        alc.litW = lerp(alc.litW || 0, clamp(edge / 0.3 + 0.5), 0.18); /* the window lights him only on the one square before it: the table keeps the rest of its shaft off him (MELO 2026-12-06) */
+        alc.lit = Math.max(alc.litF, alc.litW);
+      }
+
+      const mp = P(2.95, 1.05, 0.4),
+        r0 = s * 0.35,
+        r1 = s * (2.6 + 0.3 * roar),
+        va = over ? 0 : 0.5 * clamp((Math.hypot(op[0] - mp[0], op[1] - K * 0.6 - mp[1]) - r0) / (r1 - r0)), /* the room's dimming laid over him below, taken back out beforehand */
+        unV = c => c.map((x, i) => clamp((x - [16, 10, 24][i] * va) / (1 - va), 0, 255)),
+        lit = c => unV(mix(mix(c, TINT, CHEFDK), mix(c, lightC, 0.14), alc.litW)); /* only the window lights his face, not the furnace (MELO 2026-12-06) */ /* lit and unlit, he looks as he does in the library (MELO 2026-12-06) */
       fig(op[0], op[1] - hop, K, {
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
-        apron: tn([220, 80, 80]),
-        body: tn(WHITE),
-        head: tn(SKIN),
+        noShadow: over,
+        apron: lit([220, 80, 80]),
+        body: lit(WHITE),
+        head: lit(SKIN),
       });
       alc.at = [op[0], op[1] - K * 0.8];
       alc.foot = [op[0], op[1], K];
@@ -21189,7 +21248,7 @@ function drawAlch(t) {
         drawKit(op[0], op[1] - hop, K);
         drawWorn(op[0], op[1], K);
       }
-    },
+    }),
   }); /* the weapon in his hand too, as in the coffee house (MELO 2026-11-28) */
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   {
@@ -21207,6 +21266,7 @@ function drawAlch(t) {
     glow(mp[0], mp[1], s * (1.2 + 0.4 * roar), FIRE, 0.3 + 0.15 * fl);
     ctx.restore();
   }
+  shaft(); /* over the room's dimming, as the library has none */
   {
     const g = P(0, 2.2, 1.75);
     ctx.save();
@@ -21215,6 +21275,7 @@ function drawAlch(t) {
     ctx.restore();
     glow(g[0], g[1], s * 1.1, lightC, 0.25);
   }
+  if (!(alc.x + alc.y < 4.2 && alc.x - alc.y > -1.6)) alc.me(true); /* he is drawn again over the room's dimming and the fire's and the window's glows, so he is only ever dark or lit, wherever he stands (MELO 2026-12-06: they changed him as he walked along the door's row); not where the table or the alchemist could stand in front of him, where the dimming is taken back out of his colours instead */
   if (save.forge) {
     const q = P(2.95, 1.0, 1.0),
       rd = forgeReady();

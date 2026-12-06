@@ -2811,6 +2811,8 @@ const LIBTK = 0.74,
   ALCQ = [[0.2, 1.75], [2.45, 2.05], [2.8, 3.5], [0.2, 2.55]] /* where its shaft meets the floor: the library's patch, moved along with it */,
   ALCWALL = 0.45,
   CHEFDK = 0.52 /* the chef's own shade in the dark rooms: his face as light as the alchemist's (MELO 2026-12-06; was .67) */,
+  CHEFDIM = 0.13 /* his shade out of the light in the coffee house and the tower: a quarter of the dark rooms', a mild step between light and shade (MELO 2026-12-06) */,
+  chefLit = (c, l) => mix(mix(c, LIBTINT, CHEFDIM), mix(c, [255, 214, 140], 0.14), l) /* the chef in the coffee house and the tower: shaded, or lit by the room's one light (l 0..1) */,
   ALCHTK = 0.3 /* the alchemist's dark wood takes less shade to look as bright as the library */,
   LIBTINT = [26, 22, 62]; /* the library at night: the shade of the dark rooms, the library and the alchemist's, at every hour (MELO 2026-12-06) */
 const CLOUDS = [
@@ -4912,11 +4914,7 @@ function drawBar(t) {
           hop = bar.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
         bar.lit = lerp(bar.lit || 0, clamp((1.1 - Math.hypot(bar.x, bar.y - 1.5)) / 0.3 + 0.5), 0.18); // as in the library (MELO 2026-11-14): in the room's own shade, lit by the light from the door only when standing at it
         const up = 1 - LIFT.bar * (1 - nn),
-          base = c => mix(c, TINT, lerp(0.1, 0.3, nn)).map(x => x * up),
-          lit = c => {
-            const d = base(c);
-            return mix(d, mix(d, [255, 214, 140], 0.14), bar.lit);
-          },
+          lit = c => chefLit(c, bar.lit).map(x => x * up), /* not a dark room: light and shade on him, but milder than the library's (MELO 2026-12-06); the daytime lift (roomLift) taken back out beforehand */
           oy = q[1] - hop;
         /* at the door he is lit a little, as the ramen shop's cook is before the serving counter (MELO 2026-11-18) */ if (
           bar.lit > 0.02
@@ -9072,8 +9070,8 @@ function drawTowerRoom(t) {
     d: () => {
       const q = P(tw.x, tw.y),
         hop = tw.moving ? Math.abs(Math.sin(tw.hopT * 11)) * s * 0.08 : 0,
-        lit = clamp(1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1]) / 4.2) * (1 - dk),
-        c = col => mix(tn(col), col, 0.35 + 0.5 * lit);
+        lit = (tw.lit = lerp(tw.lit || 0, clamp((1.1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1])) / 0.3 + 0.5), 0.18)) * (1 - dk),
+        c = col => chefLit(col, lit); /* not a dark room: lit beside the torch, shaded elsewhere, but milder than the library's (MELO 2026-12-06) */
       fig(q[0], q[1] - hop, K, {
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
