@@ -2812,7 +2812,8 @@ const LIBTK = 0.74,
   ALCWALL = 0.45,
   CHEFDK = 0.52 /* the chef's own shade in the dark rooms: his face as light as the alchemist's (MELO 2026-12-06; was .67) */,
   CHEFDIM = 0.13 /* his shade out of the light in the coffee house and the tower: a quarter of the dark rooms', a mild step between light and shade (MELO 2026-12-06) */,
-  chefLit = (c, l) => mix(mix(c, LIBTINT, CHEFDIM), mix(c, [255, 214, 140], 0.14), l) /* the chef in the coffee house and the tower: shaded, or lit by the room's one light (l 0..1) */,
+  chefShade = (c, dk, l, lc = [255, 214, 140]) => mix(mix(c, LIBTINT, dk), mix(c, lc, 0.14), l) /* the chef's light and shade indoors, one rule for every room that has it (MELO 2026-12-06): out of the light, dk of the way to the night's shade; in it (l 0..1), a touch of the light's own colour lc */,
+  chefLit = (c, l) => chefShade(c, CHEFDIM, l) /* the coffee house and the tower: a mild shade, lit by the room's one light */,
   ALCHTK = 0.3 /* the alchemist's dark wood takes less shade to look as bright as the library */,
   LIBTINT = [26, 22, 62]; /* the library at night: the shade of the dark rooms, the library and the alchemist's, at every hour (MELO 2026-12-06) */
 const CLOUDS = [
@@ -4915,11 +4916,7 @@ function drawBar(t) {
         bar.lit = lerp(bar.lit || 0, clamp((1.1 - Math.hypot(bar.x, bar.y - 1.5)) / 0.3 + 0.5), 0.18); // as in the library (MELO 2026-11-14): in the room's own shade, lit by the light from the door only when standing at it
         const up = 1 - LIFT.bar * (1 - nn),
           lit = c => chefLit(c, bar.lit).map(x => x * up), /* not a dark room: light and shade on him, but milder than the library's (MELO 2026-12-06); the daytime lift (roomLift) taken back out beforehand */
-          oy = q[1] - hop;
-        /* at the door he is lit a little, as the ramen shop's cook is before the serving counter (MELO 2026-11-18) */ if (
-          bar.lit > 0.02
-        )
-          glow(q[0], oy - K * 0.6, K * 1.1, [255, 214, 140], 0.3 * bar.lit); // his face as in 0.1.8 (MELO 2026-11-14): the room's shade as it was then (.1 by day, .3 at night), with the daytime lift (roomLift, added after 0.1.8) taken back out
+          oy = q[1] - hop; /* no glow round him at the door, as none beside the tower's torch: his colours alone show the light (MELO 2026-12-06) */
         fig(q[0], q[1] - hop, K, {
           kind: 'chef',
           floor: floorOf(v, [[0, 0, N, N, 0]]),
@@ -9594,7 +9591,7 @@ function drawLib(t) {
     lib.lit = lerp(lib.lit || 0, inX ? clamp(edge / 0.3 + 0.5) : 0, 0.18);
   }
   groundObjs('lib', null, (x, y) => P(x, y), K, [lib.x, lib.y]);
-  const lit = c => mix(mix(c, TINT, CHEFDK) /* his own shade out of the light, a little lighter than the room's, as in the alchemist's (MELO 2026-12-06) */, mix(c, lightC, 0.14), lib.lit);
+  const lit = c => chefShade(c, CHEFDK, lib.lit, lightC); /* a dark room: deep shade out of the window's light, its colour in it */
   if (lib.lit > 0.02) glow(op[0], op[1] - K * 0.6, K * 1.1, lightC, 0.3 * lib.lit);
   fig(op[0], op[1] - hop, K, {
     kind: 'chef',
@@ -21230,9 +21227,9 @@ function drawAlch(t) {
       const mp = P(2.95, 1.05, 0.4),
         r0 = s * 0.35,
         r1 = s * (2.6 + 0.3 * roar),
-        va = over ? 0 : 0.5 * clamp((Math.hypot(op[0] - mp[0], op[1] - K * 0.6 - mp[1]) - r0) / (r1 - r0)), /* the room's dimming laid over him below, taken back out beforehand */
+        va = over ? 0 : 0.5 * clamp((Math.hypot(op[0] - mp[0], op[1] - K * 1.01 - mp[1]) - r0) / (r1 - r0)), /* the room's dimming laid over him below, taken back out beforehand, as it lies over his face (MELO 2026-12-06: taken at his middle, his face came out darker than the library's) */
         unV = c => c.map((x, i) => clamp((x - [16, 10, 24][i] * va) / (1 - va), 0, 255)),
-        lit = c => unV(mix(mix(c, TINT, CHEFDK), mix(c, lightC, 0.14), alc.litW)); /* only the window lights his face, not the furnace (MELO 2026-12-06) */ /* lit and unlit, he looks as he does in the library (MELO 2026-12-06) */
+        lit = c => unV(chefShade(c, CHEFDK, alc.litW, lightC)); /* only the window lights his face, not the furnace (MELO 2026-12-06) */ /* lit and unlit, he looks as he does in the library (MELO 2026-12-06) */
       fig(op[0], op[1] - hop, K, {
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
