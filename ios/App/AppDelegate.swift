@@ -66,6 +66,12 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsLinkPreview = false
+        // iPad: the whole game, scene and buttons alike, drawn a little larger, as if on a big phone (MELO 2026-12-06):
+        // the page is laid out about 540 points wide, its short side, and zoomed up to fill the screen
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let side = min(UIScreen.main.bounds.width, UIScreen.main.bounds.height)
+            webView.pageZoom = min(1.7, max(1, side / 540))
+        }
         view.addSubview(webView)
 
         guard let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") else {
