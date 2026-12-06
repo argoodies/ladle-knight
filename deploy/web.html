@@ -9071,7 +9071,7 @@ function drawTowerRoom(t) {
       const q = P(tw.x, tw.y),
         hop = tw.moving ? Math.abs(Math.sin(tw.hopT * 11)) * s * 0.08 : 0,
         lit = (tw.lit = lerp(tw.lit || 0, clamp((1.1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1])) / 0.3 + 0.5), 0.18)) * (1 - dk),
-        c = col => chefLit(col, lit); /* not a dark room: lit beside the torch, shaded elsewhere, but milder than the library's (MELO 2026-12-06) */
+        c = col => mix(chefLit(col, lit), mix(tn(col), col, 0.35), dk); /* not a dark room: lit beside the torch, shaded elsewhere, but milder than the library's (MELO 2026-12-06); the circle lit and the torch out, he darkens as the storyteller does (MELO 2026-12-06) */
       fig(q[0], q[1] - hop, K, {
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
