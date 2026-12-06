@@ -8027,18 +8027,22 @@ function drawStall(t) {
     oa.rect(OX, OY, OW, OH);
     oa.clip();
     {
-      const lq = P(st.owner.x, st.owner.y, 0.9) /* at the height the lamp's pool is laid at, so the light is the pool's own at his place on the floor */,
-        fx = Math.round(mT.a * lq[0] + mT.e),
-        fy = Math.round(mT.d * lq[1] + mT.f),
-        fk = key + '|' + fx + ',' + fy;
-      if (shopLM.fk !== fk) {
-        const d = shopLM.m0.getContext('2d').getImageData(clamp(fx - 1, 0, OA.width - 3), clamp(fy - 1, 0, OA.height - 3), 3, 3).data;
-        shopLM.fc = [0, 1, 2].map(i => Math.round((d[i] + d[i + 4] + d[i + 8] + d[i + 12] + d[i + 16] + d[i + 20] + d[i + 24] + d[i + 28] + d[i + 32]) / 9));
-        shopLM.fk = fk;
-      } // read only when he has moved or the light has changed
+      if (shopLM.fk !== key) {
+        const lq = P(LAMP_XY[0], LAMP_XY[1], 0.9),
+          fx = Math.round(mT.a * lq[0] + mT.e),
+          fy = Math.round(mT.d * lq[1] + mT.f),
+          d = shopLM.m0.getContext('2d').getImageData(clamp(fx - 1, 0, OA.width - 3), clamp(fy - 1, 0, OA.height - 3), 3, 3).data;
+        shopLM.lc = [0, 1, 2].map(i => Math.round((d[i] + d[i + 4] + d[i + 8] + d[i + 12] + d[i + 16] + d[i + 20] + d[i + 24] + d[i + 28] + d[i + 32]) / 9));
+        shopLM.fk = key;
+      } // the lamp's own light, right under it: read only when the light changes
+      const o = st.owner,
+        dx = Math.max(1 - o.x, 0, o.x - 3),
+        dy = Math.max(0 - o.y, 0, o.y - 2),
+        w = clamp(1 - Math.hypot(dx, dy) / 2.5); /* on the four tiles under the lamp, all of its light; off them, less the further he is from them on the floor, down to the room's own */
+      shopLM.fc = mix(L.amb, shopLM.lc, w);
       oa.fillStyle = css(shopLM.fc);
       oa.fillRect(OX, OY, OW, OH);
-    } /* one light over all of him: the room's light where he stands (taken at the lamp pool's height), not each part of him in whatever part of the light lies behind it on the screen (MELO 2026-12-06: his face was brightest at the bowl, where it came over the middle of the lamp's pool) */
+    } /* one light over all of him, by how far he stands from the lamp on the floor (MELO 2026-12-06), not each part of him in whatever part of the light lies behind it on the screen (MELO 2026-12-06: his face was brightest at the bowl, where it came over the middle of the lamp's pool) */
     oa.globalCompositeOperation = 'destination-in';
     oa.drawImage(ownLM.m, OX, OY, OW, OH, OX, OY, OW, OH); /* only where he shows: where the counter or the bin covers him, the room's light as before */
     oa.restore();
