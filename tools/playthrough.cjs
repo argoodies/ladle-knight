@@ -183,7 +183,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const lit = await js(() => ({ circle: tw.circle, dark: +tw.dark.toFixed(2) }));
     await js(() => { tw.pend = 'talk'; tw.tx = TMAN[0] + 0.75; tw.ty = TMAN[1] + 0.75; }); await until(() => tw.msay && /准备/.test(tw.msay.text), 12); const said = await js(() => tw.msay && tw.msay.text);
     await goIn(() => enterTower(), 'tower'); const fresh = await js(() => !tw.circle && tw.dark === 0);
-    note(`sparkle (unlit) ${s0}; lit ${lit.circle}, dark ${lit.dark}; the storyteller: "${said}"; next visit unlit ${fresh}`); return s0 && lit.circle && lit.dark > 0.9 && said === '我想你已经做好准备。' && fresh; });
+    note(`unlit on coming in ${s0}; lit ${lit.circle}, dark ${lit.dark}; the storyteller: "${said}"; next visit unlit ${fresh}`); return s0 && lit.circle && lit.dark > 0.9 && said === '我想你已经做好准备。' && fresh; });
   await step('acc_recall_church', async note => {
     await goIn(() => { enterChurch(); }, 'church');
     await js(() => { const c = church; c.p.x = TORCH[0] + .6; c.p.y = TORCH[1]; c.p.tx = c.p.x; c.p.ty = c.p.y; }); await tick(.3); const tq = await js(() => { const q = chv.P(TORCH[0], TORCH[1]); return [q[0], q[1] - chv.s * .64]; }); await tap(tq[0], tq[1]);

@@ -4971,7 +4971,7 @@ function drawBar(t) {
   TK = 0;
 }
 function drawRune(P, cx, cy, R, t, z = 0.01, a = 1, bare = false) {
-  // bare: only the two rings and the star, as the tower's circle shows unlit (MELO 2026-11-30)
+  // bare: only the two rings and the star, as the tower's circle shows unlit (MELO 2026-11-30); 'star' for the star alone, 'motes' for only the motes rising off it
   // a magic circle lying on the floor (MELO 2026-11-27): two rings, a turning six-point star, rune dots, a soft light and motes rising
   const ring = (r, n = 48, ph = 0) =>
       Array.from({ length: n }, (_, k) => {
@@ -4989,8 +4989,24 @@ function drawRune(P, cx, cy, R, t, z = 0.01, a = 1, bare = false) {
     pulse = 0.8 + 0.2 * Math.sin(t * 3),
     C = [196, 132, 255],
     HI = [246, 232, 255];
+  const motes = () => {
+    for (let k = 0; k < 7; k++) {
+      const u = (t * 0.45 + k / 7) % 1,
+        q = TAU * k * 0.37 + 1.3,
+        p = P(cx + R * 0.6 * Math.cos(q), cy + R * 0.6 * Math.sin(q), z + u * R * 2.2);
+      ctx.fillStyle = css(HI, a * (1 - u) * 0.9);
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], Math.max(1, pr * 0.05 * (1 - u * 0.5)), 0, TAU);
+      ctx.fill();
+    }
+  }; // motes of light rising off it
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
+  if (bare === 'motes') {
+    motes();
+    ctx.restore();
+    return;
+  } // only the motes, nothing on the floor: the tower's circle unlit (MELO 2026-12-06)
   if (!bare) {
     glow(q0[0], q0[1], pr * 2.1, C, 0.5 * a * pulse);
     path(ring(R * 1.04));
@@ -5003,7 +5019,7 @@ function drawRune(P, cx, cy, R, t, z = 0.01, a = 1, bare = false) {
   if (bare) {
     // the rings and the star as one path, stroked once: where lines cross nothing doubles up (MELO 2026-11-30)
     ctx.beginPath();
-    for (const ps of [ring(R), ring(R * 0.8), [st[0], st[2], st[4]], [st[1], st[3], st[5]]]) {
+    for (const ps of [...(bare === 'star' ? [] : [ring(R), ring(R * 0.8)]), [st[0], st[2], st[4]], [st[1], st[3], st[5]]]) {
       ps.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.closePath();
     }
@@ -5035,15 +5051,7 @@ function drawRune(P, cx, cy, R, t, z = 0.01, a = 1, bare = false) {
     ctx.ellipse(q0[0], q0[1] - pr * 1.1, pr * 0.8, pr * 1.5, 0, 0, TAU);
     ctx.fill();
   }
-  for (let k = 0; k < 7; k++) {
-    const u = (t * 0.45 + k / 7) % 1,
-      q = TAU * k * 0.37 + 1.3,
-      p = P(cx + R * 0.6 * Math.cos(q), cy + R * 0.6 * Math.sin(q), z + u * R * 2.2);
-    ctx.fillStyle = css(HI, a * (1 - u) * 0.9);
-    ctx.beginPath();
-    ctx.arc(p[0], p[1], Math.max(1, pr * 0.05 * (1 - u * 0.5)), 0, TAU);
-    ctx.fill();
-  }
+  motes();
   ctx.restore();
 }
 const ROOTS = [
@@ -9061,26 +9069,12 @@ function drawTowerRoom(t) {
     if (lit > 0) drawRune(P, TCIR[0], TCIR[1], TRUNE, t, 0.01, lit);
     if (lit < 1) {
       ctx.save();
-      ctx.globalAlpha = 0.22 * (1 - lit);
-      drawRune(P, TCIR[0], TCIR[1], TRUNE, 0, 0.01, 1, true);
+      drawRune(P, TCIR[0], TCIR[1], TRUNE, t, 0.01, 1 - lit, 'motes'); /* unlit: its motes of light rising, as they rise once it is lit */
+      ctx.globalAlpha = 0.35 * (1 - lit);
+      drawRune(P, TCIR[0], TCIR[1], TRUNE, 0, 0.01, 1, 'star'); /* and on the floor only the star, half see-through, still; no rings (MELO 2026-12-06) */
       ctx.restore();
     }
     tw.HIT.circle = P(TCIR[0], TCIR[1]);
-    if (!tw.circle) {
-      const q = tw.HIT.circle,
-        y = q[1] - s * 0.55 - Math.abs(Math.sin(t * 3)) * s * 0.12,
-        r = s * 0.11;
-      glow(q[0], y, r * 4, [246, 232, 255], 0.55);
-      poly(
-        [
-          [q[0], y - r * 1.3],
-          [q[0] + r, y],
-          [q[0], y + r * 1.3],
-          [q[0] - r, y],
-        ],
-        [246, 232, 255],
-      );
-    } // a sparkle over the circle while it is unlit, every visit; lit, it is gone (MELO 2026-11-30); the same pale lilac as the unlit circle's lines (MELO 2026-12-01)
   } // the magic circle in the middle of the floor (MELO 2026-11-27): always there as a faint trace; a tap lights it, another and you step in
   const objs = [];
   objs.push({
