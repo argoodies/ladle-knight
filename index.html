@@ -1646,6 +1646,13 @@ function fig(x, y, k, o = {}) {
       }
       ctx.restore();
     } /* the great demon's horns (MELO 2026-12-04): rooted in its head, so they lean with it; up, out and curling back under, a good deal smaller than they were */
+    else if (o.afro) {
+      const C0 = o.afro; /* no highlights on it (MELO 2026-12-06) */
+      for (const [dx, dy, r, c] of [
+        [-0.14, -0.07, 0.065, C0], [0.14, -0.07, 0.065, C0], [-0.09, -0.13, 0.075, C0], [0.09, -0.13, 0.075, C0], [0, -0.15, 0.08, C0],
+      ])
+        circ(hx + dx * k, hy + dy * k, r * k, c, a);
+    } /* the small bow demon: a little red afro (MELO 2026-12-06) */
     else if (o.blackHair) {
       const HC = [34, 26, 36];
       ctx.beginPath();
@@ -19574,8 +19581,8 @@ function drawChurch(t, dt) {
           let hd = null;
           whole(1 - burnt, () =>
             drawTopple(x, y, kk, u, 1, () => {
-              fig(0, 0, kk, { kind: 'demon', body: mix(IMP.body, [40, 20, 24], burnt), head: mix(IMP.head, [60, 30, 30], burnt), noHorns: true });
-              hd = ctx.getTransform().transformPoint(new DOMPoint(0, -kk * 0.98));
+              fig(0, 0, kk, { kind: 'demon', body: mix(IMP.body, [40, 20, 24], burnt), head: mix(IMP.head, [60, 30, 30], burnt), noHorns: true, noTail: true, afro: mix([200, 40, 56], [40, 20, 24], burnt) });
+              hd = ctx.getTransform().transformPoint(new DOMPoint(0, -kk * 1.2));
             }),
           );
           if (hd && burnt < 1) {
@@ -19588,32 +19595,9 @@ function drawChurch(t, dt) {
             k = K,
             WT = e.windT || 0.7; /* the great demon the same size as the small one: only its horns differ (MELO 2026-12-04) */
           /* the red-tailed archer (MELO 2026-12-04): the Imp's red body, a long red tail ending in a spade, away from the chef; a red bow, one plain arc, toward him */
-          ctx.save();
-          ctx.globalAlpha = a;
-          const sw = Math.sin(t * 3) * 0.15,
-            tl = [];
-          for (let i = 0; i <= 16; i++) {
-            const u = i / 16;
-            tl.push([x - toP * k * (0.15 + 0.55 * u), y - k * (0.35 - 0.5 * Math.sin(u * 3.4 + sw) * u)]);
-          }
-          line(tl, col([222, 52, 66]), k * 0.07);
-          const te = tl[16],
-            tp = tl[14],
-            dl = Math.hypot(te[0] - tp[0], te[1] - tp[1]) || 1,
-            ux = (te[0] - tp[0]) / dl,
-            uy = (te[1] - tp[1]) / dl;
-          poly(
-            [
-              [te[0] + ux * k * 0.22, te[1] + uy * k * 0.22],
-              [te[0] - ux * k * 0.02 - uy * k * 0.14, te[1] - uy * k * 0.02 + ux * k * 0.14],
-              [te[0] + ux * k * 0.03, te[1] + uy * k * 0.03],
-              [te[0] - ux * k * 0.02 + uy * k * 0.14, te[1] - uy * k * 0.02 - ux * k * 0.14],
-            ],
-            col([222, 52, 66]),
-          ); /* a plain devil's tail: an arrowhead on the end, pointing on along the tail (MELO 2026-12-05) */
-          ctx.restore();
-          fig(x, y, k * 1.12, { kind: 'demon', body: col(IMP.body), head: flash(IMP.head, e), lean: 0 /* the head keeps still as it draws (MELO 2026-12-05) */, a, noTail: true, noHorns: true }); /* bare-headed, no hair, the small one too (MELO 2026-12-05) */
-          if (big) rubyFlames(x, y - k * 1.12 * 0.98, k * 1.12 * 0.45, t, a, e.x * 7, 0.7); /* the great demon: no hair, the ruby's fire burning where it would be (MELO 2026-12-05) */ /* no long horns: the great demon looks the same as the small one but for the fire on its tail (MELO 2026-12-05) */ /* its own long tail drawn above, so not the figure's too (MELO 2026-12-04: there were two) */ /* the great demon's long horns take the place of the small ones (MELO 2026-12-04) */
+          /* no tail at all (MELO 2026-12-06) */
+          fig(x, y, k * 1.12, { kind: 'demon', body: col(IMP.body), head: flash(IMP.head, e), lean: 0 /* the head keeps still as it draws (MELO 2026-12-05) */, a, noTail: true, noHorns: true, afro: col([200, 40, 56]) }); /* a little red afro, both of them; the great demon's with its fire on top (MELO 2026-12-06) */
+          if (big) rubyFlames(x, y - k * 1.12 * 1.05, k * 1.12 * 0.45, t, a, e.x * 7, 0.7); /* the great demon: no hair, the ruby's fire burning where it would be (MELO 2026-12-05) */ /* no long horns: the great demon looks the same as the small one but for the fire on its tail (MELO 2026-12-05) */ /* its own long tail drawn above, so not the figure's too (MELO 2026-12-04: there were two) */ /* the great demon's long horns take the place of the small ones (MELO 2026-12-04) */
           ctx.save();
           ctx.globalAlpha = a;
           {
