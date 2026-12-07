@@ -19382,6 +19382,7 @@ function drawChurch(t, dt) {
         x0 = x - w / 2,
         y0 = y - w / 2,
         wood = [120, 86, 62];
+      objs.push({ k: x0 + y0 - 0.02, d: () => footSq(v, x, y, 0, w / 2) }); /* the mark on the ground under the whole deck, as everything standing has one, so the tower stands on the floor (MELO 2026-12-07) */
       for (const [a, b] of [
         [0, 0],
         [w, 0],
@@ -19545,7 +19546,7 @@ function drawChurch(t, dt) {
           W1 = [150, 98, 72],
           q = P(ch.x, ch.y);
         whole(ease(ch.a), () => {
-          if (!ch.open) glow(q[0], q[1] - s * 0.3, s * (1.3 + 0.15 * Math.sin(t * 4)), [255, 236, 170], 0.6);
+          /* no glow round the closed chest: its sparkle above it is enough (MELO 2026-12-07) */
           footSq(v, ch.x, ch.y, 0, 0.3, 0.42, 0.22 * a);
           chestBody(v, ch.x, ch.y, 0.3, 0.42, 0.46, 0.1, ch.open ? 1 : 0, a); // the same chest as the ramen shop's, its lid opening only 30° (MELO 2026-11-29)
         });
