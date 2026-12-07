@@ -15641,6 +15641,52 @@ function grassTufts(v, s) {
   }
   const COL = [[40, 76, 52], [26, 54, 38], [46, 84, 58], [22, 46, 34]]; /* lighter, darker, lightest, darkest than the ground's THKG */
   for (const [pts, c] of TUFTS.patches) poly(pts.map(q => v.P(q[0], q[1], 0.002)), COL[c], 0.35);
+  const R = TUFTS;
+  if (!R.rims) {
+    let k = 11;
+    const r = () => ((k = (k * 16807) % 2147483647) - 1) / 2147483646,
+      ring = d => {
+        const pts = [],
+          j = () => (r() - 0.5) * 0.7,
+          x0 = d,
+          y0 = d,
+          x1 = CL - d,
+          y1 = CW - d;
+        for (let x = x0; x < x1; x += 0.9) pts.push([x, y0 + j()]);
+        for (let y = y0; y < y1; y += 0.9) pts.push([x1 + j(), y]);
+        for (let x = x1; x > x0; x -= 0.9) pts.push([x, y1 + j()]);
+        for (let y = y1; y > y0; y -= 0.9) pts.push([x0 + j(), y]);
+        return pts;
+      };
+    R.rims = [0.8, 1.7, 2.7].map(ring);
+  }
+  for (const pts of R.rims) {
+    ctx.beginPath();
+    [[0, 0], [CL, 0], [CL, CW], [0, CW]].forEach((q, i) => {
+      const o = v.P(q[0], q[1], 0.002);
+      i ? ctx.lineTo(o[0], o[1]) : ctx.moveTo(o[0], o[1]);
+    });
+    ctx.closePath();
+    pts.forEach((q, i) => {
+      const o = v.P(q[0], q[1], 0.002);
+      i ? ctx.lineTo(o[0], o[1]) : ctx.moveTo(o[0], o[1]);
+    });
+    ctx.closePath();
+    ctx.fillStyle = css([6, 16, 14], 0.17);
+    ctx.fill('evenodd');
+  } /* the floor darker toward the pines at its edges, in jagged bands, the clearing in the middle lightest (MELO 2026-12-07) */
+  const c = church,
+    L = TOWERS.map(q => [q[0], q[1], 1.7, 0.75]);
+  if (c.torchF > 0) L.push([TORCH[0], TORCH[1], 2.4, clamp(c.torchF)]);
+  if (c.fire) L.push([c.fire.x, c.fire.y, 3.6, 1]);
+  for (const [x, y, rr, k] of L)
+    for (const f of [1, 0.62, 0.32]) {
+      const pts = [...Array(10)].map((_, i) => {
+        const a = (i / 10) * TAU + 0.3;
+        return v.P(clamp(x + Math.cos(a) * rr * f, 0, CL), clamp(y + Math.sin(a) * rr * f, 0, CW), 0.004);
+      });
+      poly(pts, [255, 168, 90], 0.06 * k);
+    } /* the fires warm the floor round them, in rings, the warmest nearest (MELO 2026-12-07) */
 }
 function churchArena(ch) {
   /* the thicket's clear ground (MELO 2026-12-05): the rectangle the chef can walk, with no pine in it, is the church's own, 10.8 by 7.4; the pines stand on a strip of ground round it; the four watchtowers where the church's four candlesticks are, and the torch where the church's torch is, all measured from that rectangle */
@@ -19320,8 +19366,8 @@ function drawChurch(t, dt) {
         d: () => {
           const k0 = TK,
             t0 = TINT;
-          TK = 1 - (1 - k0) * 0.7;
-          TINT = t0.map((q, i) => (q * k0 * 0.7 + [6, 8, 22][i] * 0.3) / TK); /* the pine as it was in 0.1.23: the thicket's dark, and the dark laid over it then (30% of [6, 8, 22]) folded in (MELO 2026-12-07) */
+          TK = 0.87;
+          TINT = [4, 12, 10]; /* a near-black green, the same lit or not: the pines a dark wood round the clearing (MELO 2026-12-07) */ /* the pine as it was in 0.1.23: the thicket's dark, and the dark laid over it then (30% of [6, 8, 22]) folded in (MELO 2026-12-07) */
           try {
             tree(v, 0, 0, x, y);
           } finally {
@@ -19329,7 +19375,7 @@ function drawChurch(t, dt) {
             TINT = t0;
           }
         },
-      }); /* the town's own pine, its colour as in 0.1.23 (MELO 2026-12-07; the broadleaf tried and dropped) */
+      }); /* the town's own pine, in the thicket's dark green (MELO 2026-12-07; the broadleaf tried and dropped) */
     for (const [x, y, z, al] of fliesNow(t))
       objs.push({
         k: x + y,
