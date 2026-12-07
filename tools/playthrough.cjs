@@ -413,7 +413,10 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
       if (t >= 120) { fail = `round ${tier} never ended`; break; }
       if (tier === 5) {
         if (!(await until(() => !!church.cut2, 8))) { fail = 'no ending after the last round'; break; }
-        if (!(await until(() => !church.cut2, 45, .5))) { fail = 'the ending never finished'; break; }
+        // the thicket's title waits for a tap since 2026-12-06 (41bbe13): once it is fully up, tap anywhere, as a player would
+        if (!(await until(() => !church.cut2 || cut2Card(church.cut2) > C2_HOLD + 0.5, 45, .5))) { fail = 'the ending\'s title never came up'; break; }
+        if (await js(() => !!church.cut2)) { const vp = p.viewportSize(); await tap(vp.width / 2, vp.height * 0.3); }
+        if (!(await until(() => !church.cut2, 6))) { fail = 'the ending never finished after the tap'; break; }
         const f = await js(() => church.fire && [+church.fire.x.toFixed(2), +church.fire.y.toFixed(2)]);
         if (!f) { fail = 'no pillar of fire after the ending'; break; }
         log.push(`pillar at ${f}`); await tick(1);

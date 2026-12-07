@@ -4,7 +4,7 @@ import json, sys, os
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
-F = TTFont(sys.argv[1] if len(sys.argv) > 1 else '/tmp/nf/cjk/TieJiLi.ttf'); gs, cm, hm = F.getGlyphSet(), F.getBestCmap(), F['hmtx']; u = F['head'].unitsPerEm
+F = TTFont(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'TieJiLi.ttf')); gs, cm, hm = F.getGlyphSet(), F.getBestCmap(), F['hmtx']; u = F['head'].unitsPerEm
 def em(t):
     out = []
     for ch in t:

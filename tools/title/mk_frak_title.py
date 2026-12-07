@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """The title in the chapter cards' style (MELO 2026-12-03): on top, a small ladle mark and 湯勺騎士 in Chiron Sung HK Black,
 below it "Ladle Knight"; 汤勺骑士 for Simplified Chinese, 湯勺騎士 for Traditional and English in UnifrakturMaguntia with three drips under it. One SVG for every language.
-usage: mk_frak_title.py [--apply]  (fonts: /tmp/nf/cjk/ChironSungHK-Black.ttf, /tmp/nf/cjk/Frak.ttf, the latter cut from FRAK in index.html)"""
+usage: mk_frak_title.py [--apply]  (fonts: tools/title/fonts/TieJiLi.ttf and Frak.ttf, the latter cut from FRAK in index.html; --chiron wants /tmp/nf/cjk/ChironSungHK-Black.ttf)"""
 import os, re, sys
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-ZH, FR = TTFont('/tmp/nf/cjk/TieJiLi.ttf' if '--chiron' not in sys.argv else '/tmp/nf/cjk/ChironSungHK-Black.ttf'), TTFont('/tmp/nf/cjk/Frak.ttf')      # the Chinese in 铁蒺藜体 (OFL, MELO 2026-12-07); --chiron: the old Chiron Sung HK
+_FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
+ZH, FR = TTFont(os.path.join(_FD, 'TieJiLi.ttf') if '--chiron' not in sys.argv else '/tmp/nf/cjk/ChironSungHK-Black.ttf'), TTFont(os.path.join(_FD, 'Frak.ttf'))      # the Chinese in 铁蒺藜体 (OFL, MELO 2026-12-07); --chiron: the old Chiron Sung HK
 SW = {}
 def run(font, text, size, x, base, track=0):
     """text set at size px, its baseline at base, starting at x; returns (svg path d, advance end x, bounds)"""
@@ -39,7 +40,6 @@ TRAIL = '--trail' in sys.argv      # one long swing across the whole title, thro
 MID = '--mid' in sys.argv      # the plain white cut set in a gap one character wide between 汤勺 and 骑士 (MELO 2026-12-03)
 LADLE = '--ladle' in sys.argv
 ANG = '--angular' in sys.argv
-GOTH = '--gothic' in sys.argv      # the Chinese in the original Gothic lettering, larger (tools/title/zh_gothic.py, MELO 2026-12-07)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def build(ZT):
     CX = 600
@@ -48,21 +48,20 @@ def build(ZT):
     ew = width(FR, EN, ES); en_d, _, eb = run(FR, EN, ES, CX - ew / 2, 330)
     # the emblem line over it: a small ladle mark, then the Chinese name (in 铁蒺藜体 from 2026-12-07). The mark (MELO 2026-12-03, 'E'): the ladle side on, a half-round
     # bowl, its long handle up to the right ending in a little hook; as plain as the chapter cards' cross and tree
-    ZS, GAP, MS = (96 if GOTH else 64 if '--chiron' in sys.argv else float(os.environ.get('ZS', 69))), 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
+    ZS, GAP, MS = (64 if '--chiron' in sys.argv else float(os.environ.get('ZS', 69))), 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
     # 铁蒺藜体 as on the chapter cards (MELO 2026-12-07, 'S2'): the Chinese a little under half the blackletter's size, a tenth of its size apart
-    ZT_ = 4 if (GOTH or '--chiron' in sys.argv) else ZS * 0.1
+    ZT_ = 4 if '--chiron' in sys.argv else ZS * 0.1
     zw = width(ZH, ZT, ZS, ZT_); mw = (22.5 * MS if LADLE else ZS * 1.2) if MARK else 0
     if not MARK: GAP = 0
-    x0 = CX - (mw + GAP + zw) / 2; zy = 140 if GOTH else 150 if '--chiron' in sys.argv else float(os.environ.get('ZY', 141))      # the mark and the Chinese centred together (MELO 2026-12-03)
+    x0 = CX - (mw + GAP + zw) / 2; zy = 150 if '--chiron' in sys.argv else float(os.environ.get('ZY', 141))      # the mark and the Chinese centred together (MELO 2026-12-03)
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, ZT_)
     if MID:      # 汤勺, a gap one character wide holding the cut, 骑士: the whole line centred
         zw = width(ZH, ZT, ZS, 4) + ZS + 4; x0 = CX - zw / 2
         d1, xe, b1 = run(ZH, ZT[:2], ZS, x0, zy + ZS * 0.36, 4); d2, _, b2 = run(ZH, ZT[2:], ZS, xe + ZS + 4, zy + ZS * 0.36, 4)
         zh_d, zb = d1 + ' ' + d2, [min(b1[0], b2[0]), min(b1[1], b2[1]), max(b1[2], b2[2]), max(b1[3], b2[3])]
         mw, GAP = ZS * 0.8, 0; x0 = xe + (ZS - mw) / 2      # the mark's box, centred in the gap
-    if ANG or GOTH:      # --angular: the Chinese in the old 拉面怪奇物语 lettering instead (tools/title/zh_angular.py)
+    if ANG:      # --angular: the Chinese in the old 拉面怪奇物语 lettering instead (tools/title/zh_angular.py)
         import zh_angular
-        if GOTH: import zh_gothic as zh_angular
         f = ZS / 262; xa = x0 + mw + GAP; ps = []
         for k, polys in enumerate(zh_angular.glyphs(ZT, 22)):
             ps += [[(xa + (x + 16 + k * 262) * f, zy + (y - 115) * f) for x, y in p] for p in polys]
