@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 _FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
 ZH, FR = TTFont(os.path.join(_FD, 'TieJiLi.ttf') if '--chiron' not in sys.argv else '/tmp/nf/cjk/ChironSungHK-Black.ttf'), TTFont(os.path.join(_FD, 'Frak.ttf'))      # the Chinese in 铁蒺藜体 (OFL, MELO 2026-12-07); --chiron: the old Chiron Sung HK
 SW = {}
-GOLD = '#ffe2a0'  # the chapter cards' moon gold, so the title glows like them (MELO 2026-12-07 'B')
+GOLD = '#ffffff'  # white, glowing white (MELO 2026-12-07; was the chapter cards' gold #ffe2a0)
 
 
 def run(font, text, size, x, base, track=0):
