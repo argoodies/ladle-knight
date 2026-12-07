@@ -11613,8 +11613,8 @@ const ITEMS0 = {
     longspear: 'weapon',
     ironspear: 'weapon',
     longbow: 'weapon',
-    heavybow: 'weapon',
     smallbow: 'weapon',
+    heavybow: 'weapon',
     rapidbow: 'weapon',
     javelin: 'weapon',
     twinjav: 'weapon',
@@ -12009,11 +12009,11 @@ const WPN = {
   longspear: { form: 'spear', cd: 0.6, cut: 2, reach: 1.5 },
   ironspear: { form: 'spear', cd: 0.72, cut: 3, reach: 1.5, big: 1.3, col: [168, 174, 190] }, // spears (MELO 2026-11-28): a little softer than a knife, but they reach a cell and a half (MELO 2026-11-28; was two)
   longbow: { form: 'bow', cd: 0.6, cut: 1, parry: 2, reach: 4 } /* attack speed 7 (MELO 2026-12-05; was 11) */,
+  smallbow: { form: 'bow', cd: 0.525, cut: 1, parry: 2, reach: 4, big: 0.8, col: [176, 128, 90] } /* the slim bow (MELO 2026-12-07; first called the small bow): damage 5, speed 8 */,
+  heavybow: { form: 'bow', cd: 0.6 /* attack speed 7 (MELO 2026-12-05; was 11) */, cut: 1.4, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] },
+  rapidbow: { form: 'bow', rep: 1, twin: 1, cd: 0.84, cut: 0.8, parry: 2, reach: 4, big: 0.9, col: [196, 158, 104] } /* the rapid bow: damage 4, speed 5×2, two arrows one after the other (MELO 2026-12-07; was speed 10) */,
   javelin: { form: 'jav', cd: 0.7, cut: 2, reach: 4, /* damage 10, speed 6 (MELO 2026-12-04; was 25 / 4) */ col: [214, 220, 232] } /* the javelin (MELO 2026-12-04): thrown as far as a bow reaches, slow, but it hits very hard */,
   twinjav: { form: 'jav', cd: 1.4, cut: 1.6, twin: 1, reach: 4, /* damage 8, speed 3×2 (MELO 2026-12-05; was 4×2, before that 20 / 3×2) */ col: [214, 220, 232] } /* the twin javelins: one in each hand, both thrown */,
-  heavybow: { form: 'bow', cd: 0.6 /* attack speed 7 (MELO 2026-12-05; was 11) */, cut: 1.4, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] },
-  smallbow: { form: 'bow', cd: 0.525, cut: 1, parry: 2, reach: 4, big: 0.8, col: [176, 128, 90] } /* the slim bow (MELO 2026-12-07; first called the small bow): damage 5, speed 8 */,
-  rapidbow: { form: 'bow', rep: 1, twin: 1, cd: 0.84, cut: 0.8, parry: 2, reach: 4, big: 0.9, col: [196, 158, 104] } /* the rapid bow: damage 4, speed 5×2, two arrows one after the other (MELO 2026-12-07; was speed 10) */,
 }; // bows: softer still, but they reach four; hammers, spears and bows hit a little harder (MELO 2026-11-29): hammers ~70-85%, spears ~70-90%, bows ~55% of the kitchen knife's damage a second
 const WNAME = {
   hans: {
@@ -12039,10 +12039,10 @@ const WNAME = {
     ironspear: '铁矛',
     longbow: '长弓',
     smallbow: '细弓',
+    heavybow: '重弓',
     rapidbow: '连弓',
     javelin: '标枪',
     twinjav: '双标枪',
-    heavybow: '重弓',
   },
   hant: {
     facet: '湯勺',
@@ -12067,10 +12067,10 @@ const WNAME = {
     ironspear: '鐵矛',
     longbow: '長弓',
     smallbow: '細弓',
+    heavybow: '重弓',
     rapidbow: '連弓',
     javelin: '標槍',
     twinjav: '雙標槍',
-    heavybow: '重弓',
   },
   en: {
     facet: 'Ladle',
@@ -12095,10 +12095,10 @@ const WNAME = {
     ironspear: 'Iron Spear',
     longbow: 'Longbow',
     smallbow: 'Slim Bow',
+    heavybow: 'Heavy Bow',
     rapidbow: 'Rapid Bow',
     javelin: 'Javelin',
     twinjav: 'Twin Javelins',
-    heavybow: 'Heavy Bow',
   },
 };
 function wDesc(id, L) {
