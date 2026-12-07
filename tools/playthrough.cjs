@@ -483,17 +483,17 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     }
     return ok;
   });
-  await step('acc_chapter_loot', async note => {      // the thicket gives only the bows and javelins, the church every weapon but the javelins; the weapons' speeds
+  await step('acc_chapter_loot', async note => {      // both chapters give every weapon (MELO 2026-12-07); the weapons' speeds
     const r = await js(() => {
       const m0 = mode, c2 = church.ch2, seen = { 1: {}, 2: {} };
       mode = 'church';
       for (const ch of [1, 2]) { church.ch2 = ch === 2; for (let i = 0; i < 4000; i++) { const id = lootPick(); if (ITEMS[id] === 'weapon') seen[ch][id] = 1; } }
       mode = m0; church.ch2 = c2;
-      return { w1: Object.keys(seen[1]), w2: Object.keys(seen[2]), T: THICKETW, J: JAVS, cd: ['longbow', 'heavybow', 'javelin', 'twinjav'].map(id => [id, WPN[id].cd, !!WPN[id].twin]) };
+      return { w1: Object.keys(seen[1]), w2: Object.keys(seen[2]), T: Object.keys(WPN), cd: ['longbow', 'heavybow', 'javelin', 'twinjav'].map(id => [id, WPN[id].cd, !!WPN[id].twin]) };
     });
-    const ok2 = r.w2.every(id => r.T.includes(id)) && r.T.every(id => r.w2.includes(id)), ok1 = r.w1.length > 4 && !r.w1.some(id => r.J.includes(id));
+    const all = w => w.length === r.T.length && r.T.every(id => w.includes(id)), ok1 = all(r.w1), ok2 = all(r.w2);
     const cd = Object.fromEntries(r.cd.map(([id, c, tw]) => [id, [c, tw]])), okS = cd.longbow[0] === 0.6 && cd.heavybow[0] === 0.6 && cd.javelin[0] === 0.7 && cd.twinjav[0] === 1.4 && cd.twinjav[1];
-    note(`thicket weapons ${r.w2.join(',')}; church weapons ${r.w1.length} kinds, javelins among them: ${r.w1.filter(id => r.J.includes(id)).join(',') || 'none'}; seconds between attacks ${JSON.stringify(cd)}`);
+    note(`church weapons ${r.w1.length} of ${r.T.length}; thicket weapons ${r.w2.length} of ${r.T.length}; seconds between attacks ${JSON.stringify(cd)}`);
     return ok1 && ok2 && okS;
   });
   await step('acc_recall_states', async note => {      // the recall stone keeps any state, rounds 1–5, the ending (E), the hall (R), in both chapters: the ring at home takes him back to it, where he stood; the tower's circle lit again lets it go
