@@ -15677,18 +15677,17 @@ function grassTufts(v, s) {
   } /* the floor darker toward the pines at its edges, in jagged bands, the clearing in the middle lightest (MELO 2026-12-07) */
   const c = church,
     tf = clamp(c.torchF || 0),
-    L = TOWERS.map(q => [q[0], q[1], 1.7, 0.75]);
-  if (tf < 1) {
+    L = []; /* no warm rings round the torch or the towers (MELO 2026-12-07), only round the pillar of fire */
+  {
     ctx.beginPath();
     [[0, 0], [CL, 0], [CL, CW], [0, CW]].forEach((q, i) => {
       const o = v.P(q[0], q[1], 0.004);
       i ? ctx.lineTo(o[0], o[1]) : ctx.moveTo(o[0], o[1]);
     });
     ctx.closePath();
-    ctx.fillStyle = css([4, 8, 12], 0.4 * (1 - tf));
+    ctx.fillStyle = css([4, 8, 12], lerp(0.4, 0.2, tf));
     ctx.fill();
-  } /* before the torch is lit the whole floor lies darker; lit, the dark lifts (MELO 2026-12-07) */
-  if (tf > 0) L.push([TORCH[0], TORCH[1], 3.8, 1.6 * tf]);
+  } /* before the torch is lit the whole floor lies darker; lit, the dark lifts by half (MELO 2026-12-07) */
   if (c.fire) L.push([c.fire.x, c.fire.y, 3.6, 1]);
   for (const [x, y, rr, k] of L)
     for (const f of [1, 0.62, 0.32]) {
