@@ -18,8 +18,8 @@ A = [('own_ramen', 20, ('給自己做拉麵', '给自己做拉面', 'A Bowl for 
      ('forge_stone2', 20, ('鍛造大青石', '锻造大青石', 'Forge a Large Cyanstone'), ('在熔爐裡鍛造出一顆大青石。', '在熔炉里锻造出一颗大青石。', 'Forge a large cyanstone in the furnace.')),
      ('whirlwind_story2', 20, ('迷亂的漩渦二周目', '迷乱的漩涡二周目', 'The Whirlwind, Second Run'), ('第二次完成「迷亂的漩渦」。', '第二次完成「迷乱的漩涡」。', 'Complete "The Whirlwind" a second time.')),
      # chapter two (MELO 2026-12-05), badges the waist of its pillar of fire
-     ('thicket_story', 20, ('森林的螢火一周目', '森林的萤火一周目', 'Forest Fireflies, First Run'), ('第一次完成「森林的螢火」。', '第一次完成「森林的萤火」。', 'Complete "Fireflies of the Forest" for the first time.')),
-     ('thicket_story2', 20, ('森林的螢火二周目', '森林的萤火二周目', 'Forest Fireflies, Second Run'), ('第二次完成「森林的螢火」。', '第二次完成「森林的萤火」。', 'Complete "Fireflies of the Forest" a second time.'))]
+     ('thicket_story', 20, ('森林螢火一周目', '森林萤火一周目', 'Forest Fireflies, First Run'), ('第一次完成「森林螢火」。', '第一次完成「森林萤火」。', 'Complete "Fireflies of the Forest" for the first time.')),
+     ('thicket_story2', 20, ('森林螢火二周目', '森林萤火二周目', 'Forest Fireflies, Second Run'), ('第二次完成「森林螢火」。', '第二次完成「森林萤火」。', 'Complete "Fireflies of the Forest" a second time.'))]
 ONLY = set(sys.argv[1:])  # names to touch; none = all
 def J(m, p, b=None, ok=(200, 201, 204)):
     st, tx = req(m, p, b); d = json.loads(tx) if tx.strip().startswith('{') else {}
