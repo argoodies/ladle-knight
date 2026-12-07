@@ -19382,7 +19382,10 @@ function drawChurch(t, dt) {
         x0 = x - w / 2,
         y0 = y - w / 2,
         wood = [120, 86, 62];
-      objs.push({ k: x0 + y0 - 0.02, d: () => footSq(v, x, y, 0, w / 2) }); /* the mark on the ground under the whole deck, as everything standing has one, so the tower stands on the floor (MELO 2026-12-07) */
+      objs.push({ k: x0 + y0 - 0.02, d: () => {
+        const hx = w / 2 + 0.046;
+        poly([P(x - hx, y - hx), P(x + hx, y - hx), P(x + hx, y + hx), P(x - hx, y + hx)], [4, 10, 8], 0.22); /* the forest floor's own dark green, not the purple foot mark, so it reads as shade on the grass instead of a tinted sheet over it (MELO 2026-12-07) */
+      } }); /* the mark on the ground under the whole deck, as everything standing has one, so the tower stands on the floor (MELO 2026-12-07) */
       for (const [a, b] of [
         [0, 0],
         [w, 0],
