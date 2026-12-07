@@ -4,9 +4,10 @@
 set -eo pipefail
 RUN=$1; [ -n "$RUN" ] || { echo "usage: $0 <run> [--no-deploy]"; exit 1; }
 cd "$(dirname "$0")/../deploy"
-gh release download "android-$RUN" -R argoodies/stranger-ramen -p ramen-puzzle.apk -O ramen-puzzle.apk --clobber
+gh release download "android-$RUN" -R argoodies/stranger-ramen -p ladle-knight.apk -O ladle-knight.apk --clobber \
+  || gh release download "android-$RUN" -R argoodies/stranger-ramen -p ramen-puzzle.apk -O ladle-knight.apk --clobber      # releases before 2026-12-07 carry the old name
 VER=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" ../android/app/build.gradle)
-SIZE=$(python3 -c "import os; n=os.path.getsize('ramen-puzzle.apk'); print(f'{n/1048576:.1f} MB' if n >= 1048576 else f'{round(n/1024)} KB')")
+SIZE=$(python3 -c "import os; n=os.path.getsize('ladle-knight.apk'); print(f'{n/1048576:.1f} MB' if n >= 1048576 else f'{round(n/1024)} KB')")
 python3 - "$VER" "$RUN" "$SIZE" <<'PY'
 import re, sys
 ver, run, size = sys.argv[1:]
