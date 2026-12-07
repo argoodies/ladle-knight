@@ -51,7 +51,7 @@ def build(ZT):
     ZS, GAP, MS = (96 if GOTH else 64 if '--chiron' in sys.argv else 80), 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
     zw = width(ZH, ZT, ZS, 4); mw = (22.5 * MS if LADLE else ZS * 1.2) if MARK else 0
     if not MARK: GAP = 0
-    x0 = CX - (mw + GAP + zw) / 2; zy = 140 if GOTH else 150 if '--chiron' in sys.argv else 146      # the mark and the Chinese centred together (MELO 2026-12-03)
+    x0 = CX - (mw + GAP + zw) / 2; zy = 140 if GOTH else 150 if '--chiron' in sys.argv else 136      # the mark and the Chinese centred together (MELO 2026-12-03)
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, 4)
     if MID:      # 汤勺, a gap one character wide holding the cut, 骑士: the whole line centred
         zw = width(ZH, ZT, ZS, 4) + ZS + 4; x0 = CX - zw / 2
@@ -98,8 +98,8 @@ def build(ZT):
     if not MARK and not MID: mark = ''
     if ZUL:      # the short cut, at the icon's curve, swept under the Chinese line and into it (MELO 2026-12-03, the title screen's 'C')
         pts = cut_pts(); X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0 = min(y for _, y in pts)
-        tw = zb[2] - zb[0]; UW, UC = float(os.environ.get('ZU_W', 0.44)), float(os.environ.get('ZU_C', 0.62)); fx = tw * UW / (X1 - X0)
-        uy = zb[3] - (zb[3] - zb[1]) * float(os.environ.get('ZU_IN', 0.1))
+        tw = zb[2] - zb[0]; UW, UC = float(os.environ.get('ZU_W', 0.44 if '--chiron' in sys.argv else 0.36)), float(os.environ.get('ZU_C', 0.62 if '--chiron' in sys.argv else 0.7)); fx = tw * UW / (X1 - X0)
+        uy = zb[3] - (zb[3] - zb[1]) * float(os.environ.get('ZU_IN', 0.1 if '--chiron' in sys.argv else -0.05))      # 铁蒺藜体: shorter and further right, under 骑士 only, clear of the K (MELO 2026-12-07, 'B')
         ul = [(zb[0] + tw * UC - tw * UW / 2 + (x - X0) * fx, uy + (y - Y0) * fx) for x, y in pts]
         mark = '<path d="M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in ul) + 'Z"/>'
         R = max(R, max(x for x, _ in ul) + 12); hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw      # --no-mark: the Chinese alone, centred
