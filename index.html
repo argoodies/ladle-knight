@@ -9994,7 +9994,6 @@ function drawNearFire(P, o, t, s) {
   const q = P(o.x, o.y, o.z);
   rubyFlames(q[0], q[1] + s * 0.12, s * 0.75 * o.sc * (0.5 + 0.5 * o.al), t, o.al, o.x * 5.3 + o.y * 2.9);
 } /* the ruby's fire on them */
-let darkCv = null; /* the thicket's dark drawn aside, so the burning lines can open holes of light in it */
 let skyCv = null;
 function skyClear() {
   ctx.save();
@@ -15614,75 +15613,34 @@ function ch1Gate() {
 const PINES0 = PINES.map(q => q.slice()),
   FLIES0 = FLIES.map(q => q.slice());
 let TUFTS = null;
+const THKG = [32, 66, 46]; /* the thicket's grass: a dark green of the trees' own kind, a shade under them (MELO 2026-12-07) */
 function grassTufts(v, s) {
-  /* the thicket's grass (MELO 2026-12-05; loose blades looked wrong): its own green kept, soft patches a shade lighter and darker, and the grass in clumps, each a few low three-pointed tufts close together, the same flat look as the pines; more of them toward the edges, by the pines, fewer in the open middle */
-  if (!TUFTS || TUFTS.L !== CL || TUFTS.W !== CW || TUFTS.n !== PINES.length) {
+  /* the thicket's floor (MELO 2026-12-07; blades, blobs and fallen leaves all tried): wide flat patches with straight edges, the same flat low-poly look as the pines, in a few greens a shade lighter and darker than the ground, overlapping into larger areas of light and dark */
+  if (!TUFTS || TUFTS.L !== CL || TUFTS.W !== CW) {
     let k = 7;
     const r = () => ((k = (k * 16807) % 2147483647) - 1) / 2147483646,
-      tufts = [],
       patches = [];
-    for (let i = 0; i < Math.round(CL * CW * 0.1); i++) patches.push([0.8 + r() * (CL - 1.6), 0.8 + r() * (CW - 1.6), 0.6 + r() * 0.9, r() < 0.5]);
-    let n = 0;
-    while (n < Math.round(CL * CW * 0.22)) {
-      const cx = 0.3 + r() * (CL - 0.6),
-        cy = 0.3 + r() * (CW - 0.6),
-        edge = Math.min(cx, cy, CL - cx, CW - cy);
-      if (r() > 0.5 + 0.5 * clamp(1.6 - edge / 2.2)) continue; /* the open middle keeps fewer */
-      n++;
-      const m = 4 + Math.floor(r() * 6),
-        tone = r() < 0.65;
-      for (let j = 0; j < m; j++) {
-        const a = r() * TAU,
-          d = Math.sqrt(r()) * 0.32;
-        const tx = cx + Math.cos(a) * d,
-          ty = cy + Math.sin(a) * d;
-        if (PINES.some(q => Math.hypot(q[0] - tx, q[1] - ty) < 0.8)) continue; /* hardly any grass under the pines (MELO 2026-12-05) */
-        tufts.push([tx, ty, 0.85 + r() * 0.6, (r() - 0.5) * 0.5, tone ? 0 : 1]);
+    const G = 2.1; /* laid out on a loose grid, each a little off its place, so they spread evenly with no clusters or gaps (MELO 2026-12-07) */
+    for (let gx = G / 2; gx < CL; gx += G)
+      for (let gy = G / 2; gy < CW; gy += G) {
+        const x = gx + (r() - 0.5) * G * 0.55,
+          y = gy + (r() - 0.5) * G * 0.55,
+          rr = 0.95 + r() * 0.4,
+          m = 5 + Math.floor(r() * 3),
+          a0 = r() * TAU,
+          edge = Math.min(x, y, CL - x, CW - y) /* darker toward the pines at the edges, lighter in the open middle, with a little chance either way */,
+          u = r() + clamp((edge - 1.2) / 2.5) * 0.7 - 0.35,
+          c = u < 0.15 ? 3 : u < 0.45 ? 1 : u < 0.8 ? 0 : 2;
+        patches.push([[...Array(m)].map((_, j) => {
+          const a = a0 + ((j + (r() - 0.5) * 0.4) / m) * TAU,
+            d = rr * (0.8 + r() * 0.3);
+          return [clamp(x + Math.cos(a) * d, 0, CL), clamp(y + Math.sin(a) * d * 0.85, 0, CW)];
+        }), c]);
       }
-    }
-    tufts.sort((p, q) => p[0] + p[1] - q[0] - q[1]);
-    TUFTS = { L: CL, W: CW, n: PINES.length, tufts, patches };
+    TUFTS = { L: CL, W: CW, patches };
   }
-  for (const [x, y, rr, light] of TUFTS.patches) {
-    const pts = [...Array(12)].map((_, i) => v.P(x + Math.cos((i / 12) * TAU) * rr, y + Math.sin((i / 12) * TAU) * rr * 0.8, 0.002));
-    poly(pts, light ? [78, 116, 80] : [62, 96, 66], 0.4);
-  }
-  const COL = [
-    [
-      [92, 134, 92],
-      [74, 112, 78],
-    ],
-    [
-      [60, 94, 66],
-      [50, 80, 58],
-    ],
-  ]; /* each tuft lit on its left, as the pines are */
-  for (const [x, y, sz, lean, tone] of TUFTS.tufts) {
-    const b = v.P(x, y, 0.003),
-      w = s * 0.075 * sz,
-      h = s * 0.16 * sz,
-      L = lean * w;
-    poly(
-      [
-        [b[0] - w, b[1]],
-        [b[0] - w * 0.75 + L - w * 0.25, b[1] - h * 0.7],
-        [b[0] - w * 0.35, b[1] - h * 0.18],
-        [b[0] + L, b[1] - h],
-        [b[0], b[1]],
-      ],
-      COL[tone][0],
-    );
-    poly(
-      [
-        [b[0], b[1]],
-        [b[0] + L, b[1] - h],
-        [b[0] + w * 0.35, b[1] - h * 0.18],
-        [b[0] + w * 0.75 + L + w * 0.25, b[1] - h * 0.62],
-        [b[0] + w, b[1]],
-      ],
-      COL[tone][1],
-    );
-  }
+  const COL = [[40, 76, 52], [26, 54, 38], [46, 84, 58], [22, 46, 34]]; /* lighter, darker, lightest, darkest than the ground's THKG */
+  for (const [pts, c] of TUFTS.patches) poly(pts.map(q => v.P(q[0], q[1], 0.002)), COL[c], 0.35);
 }
 function churchArena(ch) {
   /* the thicket's clear ground (MELO 2026-12-05): the rectangle the chef can walk, with no pine in it, is the church's own, 10.8 by 7.4; the pines stand on a strip of ground round it; the four watchtowers where the church's four candlesticks are, and the torch where the church's torch is, all measured from that rectangle */
@@ -18932,8 +18890,19 @@ function drawChurch(t, dt) {
   let shafts = [];
   if (c.ch2) {
     v.box(0, 0, -0.9, CL, CW, 0.9, [70, 58, 52]);
-    v.quad(0, 0, 0.001, CL, CW, [70, 106, 74]);
-    grassTufts(v, s); /* a little grass on it (MELO 2026-12-05) */
+    {
+      const k0 = TK,
+        t0 = TINT;
+      TK = 0.42;
+      TINT = [24, 22, 70];
+      try {
+        v.quad(0, 0, 0.001, CL, CW, THKG);
+        grassTufts(v, s);
+      } finally {
+        TK = k0;
+        TINT = t0;
+      }
+    } /* a deep mossy woodland green, lit as the town's by night (MELO 2026-12-07) */
   } /* the thicket's floor: one even mossy ground on a slab of earth, no tiles (MELO 2026-12-04) */ else {
   // the church floats like everything else here: a slab of pale stone on stepped rock
   asDark(() => {
@@ -19345,7 +19314,22 @@ function drawChurch(t, dt) {
       });
   }
   if (c.ch2) {
-    for (const [x, y] of PINES) objs.push({ k: x + y, d: () => tree(v, 0, 0, x, y) }); /* the town's own pine */
+    for (const [x, y] of PINES)
+      objs.push({
+        k: x + y,
+        d: () => {
+          const k0 = TK,
+            t0 = TINT;
+          TK = 1 - (1 - k0) * 0.7;
+          TINT = t0.map((q, i) => (q * k0 * 0.7 + [6, 8, 22][i] * 0.3) / TK); /* the pine as it was in 0.1.23: the thicket's dark, and the dark laid over it then (30% of [6, 8, 22]) folded in (MELO 2026-12-07) */
+          try {
+            tree(v, 0, 0, x, y);
+          } finally {
+            TK = k0;
+            TINT = t0;
+          }
+        },
+      }); /* the town's own pine, its colour as in 0.1.23 (MELO 2026-12-07; the broadleaf tried and dropped) */
     for (const [x, y, z, al] of fliesNow(t))
       objs.push({
         k: x + y,
@@ -20015,62 +19999,7 @@ function drawChurch(t, dt) {
   groundObjs('church', objs, (x, y) => P(x, y), K, [c.p.x, c.p.y]);
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   if (c.ch2) {
-    const q = P(TORCH[0], TORCH[1], 0.6),
-      f = clamp(c.torchF || 0),
-      bn = (c.burns || []).map(b => [b.x, b.y, 0.15, clamp(b.t / 0.12) * clamp((2 - b.t) / 0.5), 0.6]).concat(fliesNow(t).map(f => [f[0], f[1], f[2], f[3] * 0.6, 0.45]))
-        .concat(fireNear(c.fire).map(o => [o.x, o.y, o.z, o.al * 0.8, 0.9]))
-        .concat(TOWERS.map(q => [q[0], q[1], TOWH + 0.6, 0.85 + 0.1 * Math.sin(t * 9 + q[0]), 1.5])) /* the low fires on the towers open their own patch of the dark */
-        .concat(c.fire ? pillarRim(c.fire, s).map(o => [o.x, o.y, 0.2, o.al * 0.7, 0.6]) : [])
-        .concat(!c.fight && c.exitOpen && c.gate ? [[c.gate[0], c.gate[1], 0.05, 1, 1.3]] : []) /* the circle home lights its own patch of the thicket's dark (MELO 2026-12-05) */ /* the lines of fire and the fireflies light their own bit of the dark */,
-      g2 = bn.length || c.fire ? ((darkCv = darkCv || document.createElement('canvas')), darkCv.getContext('2d')) : ctx;
-    if (g2 !== ctx) {
-      const cv = ctx.canvas;
-      const dw = Math.ceil(cv.width / 2),
-        dh = Math.ceil(cv.height / 2),
-        m = ctx.getTransform();
-      if (darkCv.width !== dw || darkCv.height !== dh) {
-        darkCv.width = dw;
-        darkCv.height = dh;
-      }
-      g2.setTransform(1, 0, 0, 1, 0, 0);
-      g2.globalCompositeOperation = 'source-over';
-      g2.clearRect(0, 0, dw, dh);
-      g2.setTransform(m.a / 2, m.b / 2, m.c / 2, m.d / 2, m.e / 2, m.f / 2);
-    }
-    const g = g2.createRadialGradient(q[0], q[1], s * 1.4 * f, q[0], q[1], s * (1.6 + 3.4 * f));
-    g.addColorStop(0, css([6, 8, 22], 0.3 - 0.25 * f));
-    g.addColorStop(1, css([6, 8, 22], 0.3)); /* lighter again (MELO 2026-12-05; was .7, then .5) */ /* much darker, the fireflies' wood (MELO 2026-12-05; was 0.4) */
-    g2.fillStyle = g;
-    if (g2 === ctx) ctx.globalCompositeOperation = 'source-atop';
-    g2.fillRect(0, 0, W, H);
-    if (g2 === ctx) ctx.globalCompositeOperation = 'source-over';
-    if (g2 !== ctx) {
-      if (c.fire) {
-        const c0 = ctx;
-        ctx = g2;
-        try {
-          drawFirePillar(P, c.fire, t, s, 'cut');
-        } finally {
-          ctx = c0;
-        }
-      } /* the pillar's own shape cut out of the dark, so it burns bright and still sits behind what stands before it */
-      g2.globalCompositeOperation = 'destination-out';
-      for (const [bx, by, bz, al, br] of bn) {
-        const o = P(bx, by, bz),
-          rg = g2.createRadialGradient(o[0], o[1], 0, o[0], o[1], s * br);
-        rg.addColorStop(0, css([0, 0, 0], 0.9 * al));
-        rg.addColorStop(1, css([0, 0, 0], 0));
-        g2.fillStyle = rg;
-        g2.fillRect(o[0] - s * br, o[1] - s * br, s * br * 2, s * br * 2);
-      }
-      g2.globalCompositeOperation = 'source-over';
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-atop'; /* on the thicket only, not the sky */
-      ctx.drawImage(darkCv, 0, 0, ctx.canvas.width, ctx.canvas.height);
-      ctx.restore();
-    } /* the lines of fire light their own patch of the dark (MELO 2026-12-04) */
+    /* no dark laid over the thicket any more (MELO 2026-12-07) */
     skyBehind(() => {
       drawSky([22, 24, 66], [40, 36, 86], [70, 60, 110], t, 0.9);
       ctx.fillStyle = css([8, 8, 26], 0.72); /* no moon over the thicket: its sky darker than the church's (MELO 2026-12-05) */
