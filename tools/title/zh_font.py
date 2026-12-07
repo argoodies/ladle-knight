@@ -11,7 +11,7 @@ def em(t):
         g = cm[ord(ch)]; pen = SVGPathPen(gs, ntos=lambda v: f'{v:.3f}'.rstrip('0').rstrip('.'))
         gs[g].draw(TransformPen(pen, (1 / u, 0, 0, -1 / u, 0, 0))); out.append([round(hm[g][0] / u, 3), pen.getCommands()])
     return out
-W = {'hant': [em('迷亂的漩渦'), em('螢火森林')], 'hans': [em('迷乱的漩涡'), em('萤火森林')]}
+W = {'hant': [em('迷亂的漩渦'), em('森林的螢火')], 'hans': [em('迷乱的漩涡'), em('森林的萤火')]}
 p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'index.html'); L = open(p, encoding='utf-8').read().split('\n')
 i = next(k for k, l in enumerate(L) if l.startswith('const WARPZH = '))
 L[i] = 'const WARPZH = ' + json.dumps(W, ensure_ascii=False, separators=(',', ':')) + ';'
