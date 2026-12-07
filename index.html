@@ -196,19 +196,24 @@ function line(pts, c, w, a = 1) {
   ctx.lineJoin = 'round';
   ctx.stroke();
 }
+let SHAFT_CURVE = 1.1; /* D, a little longer (MELO 2026-12-07; was 1.8) */ // how quickly it thins: lower holds the light longer down the beam
+let SHAFT_FADE = 1; // the fade is done by the time it reaches the shaft's nearest end (MELO 2026-12-07)
+let SHAFT_L = 1; /* the fan's full reach, but the fade ends it in mid-air (MELO 2026-12-07; was .75) */ // how far toward the floor a window's shaft of light reaches before it is gone: only the beam in the air, no part on the floor (MELO 2026-12-07)
+const shaftCut = (wp, pts) => {
+  const c = pts.map(q => [wp[0] + (q[0] - wp[0]) * SHAFT_L, wp[1] + (q[1] - wp[1]) * SHAFT_L]);
+  if (c.length < 3) return c;
+  const ang = q => Math.atan2(q[1] - wp[1], q[0] - wp[0]),
+    s = c.slice().sort((p, q) => ang(p) - ang(q));
+  return [s[0], s[s.length - 1]]; /* only the patch's two outermost corners as seen from the window, so each edge runs straight from the window to its end with no bend partway (MELO 2026-12-07) */
+}; /* fanning out toward the floor patch, cut short in the air (MELO 2026-12-07: tried parallel edges, kept the fan) */
 function shaftGrad(wp, c1, floor, c) {
   // a window's shaft of light: brightest at the window, thinning as it falls, and gone by the time it reaches the floor (MELO 2026-12-07: was still .025 at the patch's middle and beyond)
   const dx = c1[0] - wp[0],
     dy = c1[1] - wp[1],
     d2 = dx * dx + dy * dy || 1,
-    t = Math.max(1, ...floor.map(q => ((q[0] - wp[0]) * dx + (q[1] - wp[1]) * dy) / d2)), /* down to the floor patch's farthest corner */
-    g = ctx.createLinearGradient(wp[0], wp[1], wp[0] + dx * t, wp[1] + dy * t),
-    f = 1 / t; /* where the patch's middle falls along it */
-  g.addColorStop(0, css(c, 0.14));
-  g.addColorStop(f * 0.45, css(c, 0.09));
-  g.addColorStop(f * 0.8, css(c, 0.035));
-  g.addColorStop(f, css(c, 0.01));
-  g.addColorStop(1, css(c, 0));
+    t = SHAFT_FADE * Math.min(...floor.map(q => ((q[0] - wp[0]) * dx + (q[1] - wp[1]) * dy) / d2)), /* gone before the shaft's nearest end, so its end is never seen as an edge or a fold (MELO 2026-12-07) */
+    g = ctx.createLinearGradient(wp[0], wp[1], wp[0] + dx * t, wp[1] + dy * t);
+  for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, css(c, 0.14 * (1 - i / 12) ** SHAFT_CURVE)); /* one smooth curve down to nothing, no corners in it to show as creases (MELO 2026-12-07) */
   return g;
 }
 function glow(x, y, r, c, st = 1) {
@@ -9429,7 +9434,7 @@ function drawLib(t) {
       rim = out.map(([u, w]) => v.F('R', [0, yc, z0], u, w));
     glow(wp[0], wp[1], s * 2.2, lightC, 0.7);
     shaftFn = () => {
-      const pts = rim.concat(fall(1)).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+      const pts = rim.concat(shaftCut(wp, fall(1))).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
         cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
         lo = [],
         up = []; // the shaft itself: everything between the opening and its patch, fading as it falls
@@ -9442,7 +9447,7 @@ function drawLib(t) {
         up.push(q);
       }
       const hull = lo.slice(0, -1).concat(up.slice(0, -1)),
-        g = shaftGrad(wp, P(cxp, cyp), fall(1), lightC); // fainter (MELO 2026-11-18; was .26 to .05)
+        g = shaftGrad(wp, shaftCut(wp, [P(cxp, cyp)])[0], shaftCut(wp, fall(1)), lightC); // fainter (MELO 2026-11-18; was .26 to .05)
       ctx.beginPath();
       hull.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.closePath();
@@ -20622,7 +20627,7 @@ function enterAlch() {
   $('zoom').style.display = 'none';
   fade = 1;
   Object.assign(alc, {
-    x: 1.4,
+    x: 2.5 /* a square along, in front of the table, out of the window's shaft of light (MELO 2026-12-07; was 1.4) */,
     y: 3.5,
     path: [],
     say: '',
@@ -21069,7 +21074,7 @@ function drawAlch(t) {
     const R = rim.map(([u, w]) => v.F('R', [0, yc, z0], u, w)),
       wp = P(0, yc, z0 + (hh + ww / 2) * 0.55),
       c1 = P(1.45, ALCDY + 1.75),
-      pts = R.concat(ALCQ.map(([x, y]) => P(x, y))).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+      pts = R.concat(shaftCut(wp, ALCQ.map(([x, y]) => P(x, y)))).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
       cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
       lo = [],
       up = [];
@@ -21082,7 +21087,7 @@ function drawAlch(t) {
       up.push(q);
     }
     const hull = lo.slice(0, -1).concat(up.slice(0, -1)),
-      g = shaftGrad(wp, c1, ALCQ.map(([x, y]) => P(x, y)), lightC);
+      g = shaftGrad(wp, shaftCut(wp, [c1])[0], shaftCut(wp, ALCQ.map(([x, y]) => P(x, y))), lightC);
     ctx.beginPath();
     hull.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
     ctx.closePath();
