@@ -37,7 +37,7 @@ def run(font, text, size, x, base, track=0):
 def width(font, text, size, track=0):
     hm, cm = font['hmtx'], font.getBestCmap(); k = size / font['head'].unitsPerEm
     return sum(hm[cm[ord(c)]][0] * k for c in text) + track * (len(text) - 1)
-MARK = '--mark' in sys.argv      # the small mark before the Chinese: off now the swing runs through 勺 itself (MELO 2026-12-03); --mark brings it back
+MARK = '--no-mark' not in sys.argv      # back as the swing, tipped, a small icon left of the Chinese (MELO 2026-12-07)      # the small mark before the Chinese: off now the swing runs through 勺 itself (MELO 2026-12-03); --mark brings it back
 SWING = '--swing' in sys.argv      # 勺 with a short swing through it in place of its dot (tools/title/swing_shao.py), superseded by:
 TRAIL = '--trail' in sys.argv      # one long swing across the whole title, through the place of 勺's dot (tools/title/title_trail.py), dropped too
 MID = '--mid' in sys.argv      # the plain white cut set in a gap one character wide between 汤勺 and 骑士 (MELO 2026-12-03)
@@ -47,16 +47,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def build(ZT):
     CX = 600
     # the English, big: the blackletter line
-    EN, ES = 'Ladle Knight', (150 if '--chiron' in sys.argv else float(os.environ.get('ES', 112)))      # 'E' (MELO 2026-12-07): the blackletter smaller, over the Chinese
+    EN, ES = 'Ladle Knight', (150 if '--chiron' in sys.argv else float(os.environ.get('ES', 150)))      # the chapter cards' ratio (MELO 2026-12-07): the blackletter big, under the Chinese      # 'E' (MELO 2026-12-07): the blackletter smaller, over the Chinese
     ew = width(FR, EN, ES); en_d, _, eb = run(FR, EN, ES, CX - ew / 2, 330)
     # the emblem line over it: a small ladle mark, then the Chinese name (in 铁蒺藜体 from 2026-12-07). The mark (MELO 2026-12-03, 'E'): the ladle side on, a half-round
     # bowl, its long handle up to the right ending in a little hook; as plain as the chapter cards' cross and tree
-    ZS, GAP, MS = (64 if '--chiron' in sys.argv else float(os.environ.get('ZS', 100))), 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
+    ZS, GAP, MS = (64 if '--chiron' in sys.argv else float(os.environ.get('ZS', 78))), 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
     # 铁蒺藜体 as on the chapter cards (MELO 2026-12-07, 'S2'): the Chinese a little under half the blackletter's size, a tenth of its size apart
     ZT_ = 4 if '--chiron' in sys.argv else ZS * 0.12
-    zw = width(ZH, ZT, ZS, ZT_); mw = (22.5 * MS if LADLE else ZS * 1.2) if MARK else 0
+    zw = width(ZH, ZT, ZS, ZT_); mw = (22.5 * MS if LADLE else ZS * float(os.environ.get('MW', 0.85))) if MARK else 0
     if not MARK: GAP = 0
-    x0 = CX - (mw + GAP + zw) / 2; zy = 150 if '--chiron' in sys.argv else float(os.environ.get('ZY', 418))      # the mark and the Chinese centred together (MELO 2026-12-03)
+    x0 = CX - (mw + GAP + zw) / 2; zy = 150 if '--chiron' in sys.argv else float(os.environ.get('ZY', 150))      # the mark and the Chinese centred together (MELO 2026-12-03)
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, ZT_)
     if MID:      # 汤勺, a gap one character wide holding the cut, 骑士: the whole line centred
         zw = width(ZH, ZT, ZS, 4) + ZS + 4; x0 = CX - zw / 2
@@ -85,9 +85,12 @@ def build(ZT):
         for k in range(n + 1):
             u = k / n; a = aA + span * u; w = 0.2 * math.sin(math.pi * u ** 1.6) ** 0.8      # thicker than the icon's, to hold up this small
             o_.append((cx + math.cos(a) * (R0 + w / 2), cy + math.sin(a) * (R0 + w / 2))); i_.append((cx + math.cos(a) * (R0 - w / 2), cy + math.sin(a) * (R0 - w / 2)))
-        pts = o_ + i_[::-1]; X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0, Y1 = min(y for _, y in pts), max(y for _, y in pts)
+        pts = o_ + i_[::-1]
+        if MARK and not MID:      # a small icon left of the Chinese, like the chapter cards' cross and tree: the swing tipped up to the right (MELO 2026-12-07)
+            ra = math.radians(float(os.environ.get('MR', -55))); pts = [(x * math.cos(ra) - y * math.sin(ra), x * math.sin(ra) + y * math.cos(ra)) for x, y in pts]
+        X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0, Y1 = min(y for _, y in pts), max(y for _, y in pts)
         f = mw / (X1 - X0); oy = zy - (Y1 - Y0) * f / 2 + ZS * 0.02
-        if MID: oy = (zb[1] + zb[3]) / 2 - (Y1 - Y0) * f / 2      # level with the middle of the characters
+        if MID or MARK: oy = (zb[1] + zb[3]) / 2 - (Y1 - Y0) * f / 2      # level with the middle of the characters
         mark = '<path d="M' + ' L'.join(f'{x0 + (x - X0) * f:.1f},{oy + (y - Y0) * f:.1f}' for x, y in pts) + 'Z"/>'
     # three drips under the blackletter, as on the cards
     dr = ''
@@ -176,7 +179,7 @@ def build_ul(lang):
     P = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in ul) + 'Z'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="{GOLD}"><path d="{d}"/>{dr}<path d="{P}"/></g></svg>'
 UL = '--ul' in sys.argv      # one language each, the cut under it; superseded by ZUL
-ZUL = '--no-zul' not in sys.argv      # the two-line title with the short cut under the Chinese (MELO 2026-12-03)
+ZUL = '--zul' in sys.argv      # off since the swing became the icon (MELO 2026-12-07)      # the two-line title with the short cut under the Chinese (MELO 2026-12-03)
 RAMEN = '--frak' not in sys.argv      # --frak: the blackletter English and the HK Chinese
 SV = {k: build_ul(k) for k in ('hans', 'hant', 'en')} if UL else {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # was: {'hans': build('汤勺骑士'), 'hant': build('湯勺騎士')}      # Simplified with Simplified Chinese; Traditional with Traditional and English (MELO 2026-12-03)
 for k, v in SV.items(): open(os.environ.get('TR_OUT', os.path.join(ROOT, f'assets/logo/title-frak-{k}' + ('-angular' if ANG else '') + '.svg')).replace('{k}', k), 'w').write(v + '\n')
