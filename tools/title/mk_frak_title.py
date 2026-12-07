@@ -54,7 +54,7 @@ def build(ZT):
     ZS, GAP, MS = (64 if '--chiron' in sys.argv else float(os.environ.get('ZS', 78))), 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
     # 铁蒺藜体 as on the chapter cards (MELO 2026-12-07, 'S2'): the Chinese a little under half the blackletter's size, a tenth of its size apart
     ZT_ = 4 if '--chiron' in sys.argv else ZS * 0.12
-    zw = width(ZH, ZT, ZS, ZT_); mw = (22.5 * MS if LADLE else ZS * float(os.environ.get('MW', 0.85))) if MARK else 0
+    zw = width(ZH, ZT, ZS, ZT_); mw = (22.5 * MS if LADLE else ZS * float(os.environ.get('MW', 1.0))) if MARK else 0
     if not MARK: GAP = 0
     x0 = CX - (mw + GAP + zw) / 2; zy = 150 if '--chiron' in sys.argv else float(os.environ.get('ZY', 150))      # the mark and the Chinese centred together (MELO 2026-12-03)
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, ZT_)
@@ -86,8 +86,8 @@ def build(ZT):
             u = k / n; a = aA + span * u; w = 0.2 * math.sin(math.pi * u ** 1.6) ** 0.8      # thicker than the icon's, to hold up this small
             o_.append((cx + math.cos(a) * (R0 + w / 2), cy + math.sin(a) * (R0 + w / 2))); i_.append((cx + math.cos(a) * (R0 - w / 2), cy + math.sin(a) * (R0 - w / 2)))
         pts = o_ + i_[::-1]
-        if MARK and not MID:      # a small icon left of the Chinese, like the chapter cards' cross and tree: the swing tipped up to the right (MELO 2026-12-07)
-            ra = math.radians(float(os.environ.get('MR', -55))); pts = [(x * math.cos(ra) - y * math.sin(ra), x * math.sin(ra) + y * math.cos(ra)) for x, y in pts]
+        if MARK and not MID:      # a small icon left of the Chinese, like the chapter cards' cross and tree: turned as on the app icon: in from the left, curving down to its tip at the right (MELO 2026-12-07)
+            ra = math.radians(float(os.environ.get('MR', 0))); pts = [(x * math.cos(ra) - y * math.sin(ra), x * math.sin(ra) + y * math.cos(ra)) for x, y in pts]
         X0, X1 = min(x for x, _ in pts), max(x for x, _ in pts); Y0, Y1 = min(y for _, y in pts), max(y for _, y in pts)
         f = mw / (X1 - X0); oy = zy - (Y1 - Y0) * f / 2 + ZS * 0.02
         if MID or MARK: oy = (zb[1] + zb[3]) / 2 - (Y1 - Y0) * f / 2      # level with the middle of the characters
