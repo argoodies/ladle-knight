@@ -44,16 +44,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def build(ZT):
     CX = 600
     # the English, big: the blackletter line
-    EN, ES = 'Ladle Knight', 150
+    EN, ES = 'Ladle Knight', (150 if '--chiron' in sys.argv else float(os.environ.get('ES', 112)))      # 'E' (MELO 2026-12-07): the blackletter smaller, over the Chinese
     ew = width(FR, EN, ES); en_d, _, eb = run(FR, EN, ES, CX - ew / 2, 330)
     # the emblem line over it: a small ladle mark, then the Chinese name (in 铁蒺藜体 from 2026-12-07). The mark (MELO 2026-12-03, 'E'): the ladle side on, a half-round
     # bowl, its long handle up to the right ending in a little hook; as plain as the chapter cards' cross and tree
-    ZS, GAP, MS = (64 if '--chiron' in sys.argv else float(os.environ.get('ZS', 69))), 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
+    ZS, GAP, MS = (64 if '--chiron' in sys.argv else float(os.environ.get('ZS', 100))), 20, 2.9      # Chinese size, gap after the mark, the mark's scale (a 24-unit box at 1)
     # 铁蒺藜体 as on the chapter cards (MELO 2026-12-07, 'S2'): the Chinese a little under half the blackletter's size, a tenth of its size apart
-    ZT_ = 4 if '--chiron' in sys.argv else ZS * 0.1
+    ZT_ = 4 if '--chiron' in sys.argv else ZS * 0.12
     zw = width(ZH, ZT, ZS, ZT_); mw = (22.5 * MS if LADLE else ZS * 1.2) if MARK else 0
     if not MARK: GAP = 0
-    x0 = CX - (mw + GAP + zw) / 2; zy = 150 if '--chiron' in sys.argv else float(os.environ.get('ZY', 141))      # the mark and the Chinese centred together (MELO 2026-12-03)
+    x0 = CX - (mw + GAP + zw) / 2; zy = 150 if '--chiron' in sys.argv else float(os.environ.get('ZY', 418))      # the mark and the Chinese centred together (MELO 2026-12-03)
     zh_d, _, zb = run(ZH, ZT, ZS, x0 + mw + GAP, zy + ZS * 0.36, ZT_)
     if MID:      # 汤勺, a gap one character wide holding the cut, 骑士: the whole line centred
         zw = width(ZH, ZT, ZS, 4) + ZS + 4; x0 = CX - zw / 2
@@ -92,8 +92,8 @@ def build(ZT):
     for ch in EN:
         w = width(FR, ch, ES); _, _, b = run(FR, ch, ES, x, 330); xs.append(b); x += w
     for i, l in ((1, 20), (6, 14), (10, 26)):      # under the a, the K and the h, from their feet
-        b = xs[i]; x = (b[0] + b[2]) / 2 + (6 if i == 6 else 0); y = 330 - 8
-        dr += f'<path d="M{x - 6:.1f},{y:.1f} Q{x - 5:.1f},{y + 8 + l * 0.7:.1f} {x:.1f},{y + 8 + l:.1f} Q{x + 5:.1f},{y + 8 + l * 0.7:.1f} {x + 6:.1f},{y:.1f} Z"/>'
+        k = ES / 150; l *= k; b = xs[i]; x = (b[0] + b[2]) / 2 + (6 if i == 6 else 0) * k; y = 330 - 8 * k      # drips scaled with the blackletter
+        dr += f'<path d="M{x - 6 * k:.1f},{y:.1f} Q{x - 5 * k:.1f},{y + 8 * k + l * 0.7:.1f} {x:.1f},{y + 8 * k + l:.1f} Q{x + 5 * k:.1f},{y + 8 * k + l * 0.7:.1f} {x + 6 * k:.1f},{y:.1f} Z"/>'
     L, T = min(eb[0], x0, zb[0]) - 12, min(zb[1], zy - 12 * MS) - 10; R, B = max(eb[2], x0 + mw + GAP + zw) + 12, max(eb[3], 330 + 40) + 6
     hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw      # the box even about the centre line, so the game centres the line on the page
     if not MARK and not MID: mark = ''
@@ -103,7 +103,8 @@ def build(ZT):
         uy = zb[3] - (zb[3] - zb[1]) * float(os.environ.get('ZU_IN', 0.1 if '--chiron' in sys.argv else -0.05))      # 铁蒺藜体: shorter and further right, under 骑士 only, clear of the K (MELO 2026-12-07, 'B')
         ul = [(zb[0] + tw * UC - tw * UW / 2 + (x - X0) * fx, uy + (y - Y0) * fx) for x, y in pts]
         mark = '<path d="M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in ul) + 'Z"/>'
-        R = max(R, max(x for x, _ in ul) + 12); hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw      # --no-mark: the Chinese alone, centred
+        R = max(R, max(x for x, _ in ul) + 12); hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw
+        B = max(B, zb[3] + 8, max(y for _, y in ul) + 8); T = min(T, eb[1] - 10)      # the Chinese may sit under the blackletter ('E')      # --no-mark: the Chinese alone, centred
     cut = ''; mask = ''
     if SW.get('dot'):      # the long trail
         import title_trail
