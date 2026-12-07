@@ -11,6 +11,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 _FD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
 ZH, FR = TTFont(os.path.join(_FD, 'TieJiLi.ttf') if '--chiron' not in sys.argv else '/tmp/nf/cjk/ChironSungHK-Black.ttf'), TTFont(os.path.join(_FD, 'Frak.ttf'))      # the Chinese in 铁蒺藜体 (OFL, MELO 2026-12-07); --chiron: the old Chiron Sung HK
 SW = {}
+GOLD = '#ffe2a0'  # the chapter cards' moon gold, so the title glows like them (MELO 2026-12-07 'B')
+
+
 def run(font, text, size, x, base, track=0):
     """text set at size px, its baseline at base, starting at x; returns (svg path d, advance end x, bounds)"""
     gs, cm, hm = font.getGlyphSet(), font.getBestCmap(), font['hmtx']
@@ -111,7 +114,7 @@ def build(ZT):
         pts, t0, h0, sp, ud, sc = title_trail.trail(SW['dot'], float(os.environ.get('TR_EY', 340)), ud=float(os.environ.get('TR_UD', 0.35)), th=float(os.environ.get('TR_TH', 0.03)))      # 'A' (MELO 2026-12-03)
         P = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + 'Z'
         grad = lambda gid, stops: (f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" x1="{t0[0]:.1f}" y1="{t0[1]:.1f}" x2="{h0[0]:.1f}" y2="{h0[1]:.1f}">' + ''.join(f'<stop offset="{o}" stop-color="{c}" stop-opacity="{a}"/>' for o, c, a in stops) + '</linearGradient>')
-        defs = (grad('swg', [(0, '#ffb060', 0), (ud * 0.6, '#ffc070', 0.45), (ud, '#ffd49a', 0.95), (0.85, '#fff6e1', 1), (1, '#ffffff', 1)])      # bright by the time it reaches the dot
+        defs = (grad('swg', [(0, '#ffb060', 0), (ud * 0.6, '#ffc070', 0.45), (ud, '#ffd49a', 0.95), (0.85, '#ffe8b8', 1), (1, GOLD, 1)])      # bright by the time it reaches the dot
                 + grad('swm', [(0, '#fff', 1), (ud * 0.6, '#fff', 1), (ud, '#000', 1), (1, '#000', 1)])
                 + f'<mask id="cutm" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="5000" height="5000"><rect x="-2000" y="-2000" width="5000" height="5000" fill="#fff"/>'
                   f'<path d="{P}" fill="url(#swm)" stroke="url(#swm)" stroke-width="4" stroke-linejoin="round"/></mask>')
@@ -125,10 +128,10 @@ def build(ZT):
     if SW.get('d'):      # the cut through 勺 in the icon's light (MELO 2026-12-03): warm orange at its tail, white-hot at its head
         (ax, ay), (bx, by) = SW['a'], SW['b']
         cut = (f'<defs><linearGradient id="swg" gradientUnits="userSpaceOnUse" x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}">'
-               '<stop offset="0" stop-color="#ffb060" stop-opacity="0.7"/><stop offset="0.55" stop-color="#ffc882"/><stop offset="0.9" stop-color="#fff6e1"/>'
-               f'<stop offset="1" stop-color="#ffffff"/></linearGradient></defs><path fill="url(#swg)" d="{SW["d"]}"/>')
+               '<stop offset="0" stop-color="#ffb060" stop-opacity="0.7"/><stop offset="0.55" stop-color="#ffc882"/><stop offset="0.9" stop-color="#ffe8b8"/>'
+               f'<stop offset="1" stop-color="{GOLD}"/></linearGradient></defs><path fill="url(#swg)" d="{SW["d"]}"/>')
         SW.clear()
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff"{mask}>{mark}<path d="{zh_d}"/><path d="{en_d}"/>{dr}</g>{cut}</svg>'
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="{GOLD}"{mask}>{mark}<path d="{zh_d}"/><path d="{en_d}"/>{dr}</g>{cut}</svg>'
     return svg
 def cut_pts():
     """the icon's cut, as in build(): a crescent along the circle through its three points, in its own unit box"""
@@ -171,7 +174,7 @@ def build_ul(lang):
     L, T, R, B = min(b[0], min(x for x, _ in ul)) - 12, b[1] - 12, max(b[2], max(x for x, _ in ul)) + 12, max(y for _, y in ul) + 12
     hw = max(CX - L, R - CX); L, R = CX - hw, CX + hw
     P = 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in ul) + 'Z'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="#fff"><path d="{d}"/>{dr}<path d="{P}"/></g></svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{R - L:.0f}" height="{B - T:.0f}" viewBox="{L:.0f} {T:.0f} {R - L:.0f} {B - T:.0f}"><g fill="{GOLD}"><path d="{d}"/>{dr}<path d="{P}"/></g></svg>'
 UL = '--ul' in sys.argv      # one language each, the cut under it; superseded by ZUL
 ZUL = '--no-zul' not in sys.argv      # the two-line title with the short cut under the Chinese (MELO 2026-12-03)
 RAMEN = '--frak' not in sys.argv      # --frak: the blackletter English and the HK Chinese
