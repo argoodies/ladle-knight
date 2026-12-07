@@ -10715,10 +10715,7 @@ function drawBow(x, y, r, a = 1, rot = -0.6, col = [160, 112, 76], hl = 0.7, big
   ctx.strokeStyle = css(col);
   ctx.lineWidth = r * 0.13 * big;
   ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.fillStyle = css([110, 76, 58]);
-  rrect(B * 0.2, -r * 0.14, r * 0.13, r * 0.28, r * 0.05);
-  ctx.fill();
+  ctx.stroke(); /* no grip marked on the stave (MELO 2026-12-07) */
   ctx.restore();
 }
 function drawW(w, x, y, r, a = 1, rot = -0.6, hl) {
