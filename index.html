@@ -10342,7 +10342,7 @@ function drawHeld(x, y, K, hide1, hide2) {
       Y = hy - c * gy; /* held as the kitchen knife is held */
     const cols = uqCols(save.equip.weapon),
       half = k =>
-        !w.twin || cols.length < 2
+        !w.twin || w.rep || cols.length < 2
           ? cols
           : k
             ? cols.slice(Math.floor(cols.length / 2))
@@ -10353,7 +10353,7 @@ function drawHeld(x, y, K, hide1, hide2) {
           : drawW(w, X, Y, r, 1, rot, hl); /* a forged one in his hand in its colours too (MELO 2026-11-30) */
     /* a pair: the picture's colours shared out between the hands as its two blades wear them, the first colours in the hand on the left, the last in the one on the right (MELO 2026-11-30) */
     if (!hide1) dw(X, Y, half(1));
-    if (w.twin && !hide2) {
+    if (w.twin && !w.rep && !hide2) {
       ctx.save();
       ctx.translate(x - (X - x), Y);
       ctx.scale(-1, 1);
@@ -11614,6 +11614,8 @@ const ITEMS0 = {
     ironspear: 'weapon',
     longbow: 'weapon',
     heavybow: 'weapon',
+    smallbow: 'weapon',
+    rapidbow: 'weapon',
     javelin: 'weapon',
     twinjav: 'weapon',
     stone: 'mat',
@@ -12010,6 +12012,8 @@ const WPN = {
   javelin: { form: 'jav', cd: 0.7, cut: 2, reach: 4, /* damage 10, speed 6 (MELO 2026-12-04; was 25 / 4) */ col: [214, 220, 232] } /* the javelin (MELO 2026-12-04): thrown as far as a bow reaches, slow, but it hits very hard */,
   twinjav: { form: 'jav', cd: 1.4, cut: 1.6, twin: 1, reach: 4, /* damage 8, speed 3×2 (MELO 2026-12-05; was 4×2, before that 20 / 3×2) */ col: [214, 220, 232] } /* the twin javelins: one in each hand, both thrown */,
   heavybow: { form: 'bow', cd: 0.6 /* attack speed 7 (MELO 2026-12-05; was 11) */, cut: 1.4, parry: 2, reach: 4, big: 1.15, col: [120, 82, 60] },
+  smallbow: { form: 'bow', cd: 0.525, cut: 1, parry: 2, reach: 4, big: 0.8, col: [176, 128, 90] } /* the slim bow (MELO 2026-12-07; first called the small bow): damage 5, speed 8 */,
+  rapidbow: { form: 'bow', rep: 1, twin: 1, cd: 0.84, cut: 0.8, parry: 2, reach: 4, big: 0.9, col: [196, 158, 104] } /* the rapid bow: damage 4, speed 5×2, two arrows one after the other (MELO 2026-12-07; was speed 10) */,
 }; // bows: softer still, but they reach four; hammers, spears and bows hit a little harder (MELO 2026-11-29): hammers ~70-85%, spears ~70-90%, bows ~55% of the kitchen knife's damage a second
 const WNAME = {
   hans: {
@@ -12034,6 +12038,8 @@ const WNAME = {
     longspear: '长矛',
     ironspear: '铁矛',
     longbow: '长弓',
+    smallbow: '细弓',
+    rapidbow: '连弓',
     javelin: '标枪',
     twinjav: '双标枪',
     heavybow: '重弓',
@@ -12060,6 +12066,8 @@ const WNAME = {
     longspear: '長矛',
     ironspear: '鐵矛',
     longbow: '長弓',
+    smallbow: '細弓',
+    rapidbow: '連弓',
     javelin: '標槍',
     twinjav: '雙標槍',
     heavybow: '重弓',
@@ -12086,6 +12094,8 @@ const WNAME = {
     longspear: 'Long Spear',
     ironspear: 'Iron Spear',
     longbow: 'Longbow',
+    smallbow: 'Slim Bow',
+    rapidbow: 'Rapid Bow',
     javelin: 'Javelin',
     twinjav: 'Twin Javelins',
     heavybow: 'Heavy Bow',
@@ -12130,7 +12140,7 @@ const ORES = ['stone'],
   JAVS = ['javelin', 'twinjav'],
   BASIC = Object.keys(WPN).filter(id => !JAVS.includes(id)),
   CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift'],
-  THICKETW = ['longbow', 'heavybow', 'javelin', 'twinjav'],
+  THICKETW = ['longbow', 'heavybow', 'smallbow', 'rapidbow', 'javelin', 'twinjav'],
   lootPick = () => pick(pick([mode === 'church' && church.ch2 ? THICKETW : BASIC, CHARMS, Object.keys(MATFX), ['coin']])), /* weapons by chapter (MELO 2026-12-05): the thicket gives only bows and javelins; the church every weapon but the javelins */
   chestPick = lootPick,
   lootN = id => (id === 'coin' ? 8 + Math.floor(Math.random() * 5) : 1), // the chest and the vortex demon: a weapon, a charm, an ore shard or coins, a quarter each, then any of that kind alike (MELO 2026-11-29; all plain (white), no flowers); coins come 8 to 12 at once
@@ -12706,7 +12716,7 @@ function drawItem0(id, x, y, r) {
   else if (ARMOR.includes(id)) drawArmor(id, x, y, r);
   else if (WPN[id] && WPN[id].form) {
     const w = WPN[id]; // a pair: two, crossed; one: tilted, as the kitchen knife lies
-    if (w.twin) {
+    if (w.twin && !w.rep) {
       const k = w.form === 'dagger' ? 1.15 : w.form === 'axe' ? 0.8 : w.form === 'jav' ? 0.74 : 0.95, /* the twin javelins no longer than the one (MELO 2026-12-04) */
         o = w.form === 'axe' ? 0.3 : 0.3,
         ra = w.form === 'axe' ? 0.25 : w.form === 'dagger' ? 0.3 : -0.3,
@@ -14817,7 +14827,7 @@ const FLIES = [
         0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 + sd * 3), 2),
       ];
     }) /* every firefly a pine's, circling its tree, now in front of it, now behind (MELO 2026-12-05) */;
-const bowOn = () => armed() && (wpn().form === 'bow' || wpn().form === 'jav'); /* only a ranged weapon, a bow or a javelin, reaches the witches up on the towers (MELO 2026-12-04) */
+const bowOn = () => armed() && (wpn().reach || 0) >= WPN.longspear.reach; /* the witches up on the towers: any weapon that reaches as far as a spear or further, spears, bows and javelins (MELO 2026-12-07; was only a bow or a javelin, 2026-12-04) */
 function churchBump(o) {
   const c = church,
     more = (c.chest ? [[c.chest.x, c.chest.y]] : []).concat((c.npcs || []).filter(n => n.a > 0.3).map(n => [n.x, n.y]));
