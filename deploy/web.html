@@ -196,6 +196,21 @@ function line(pts, c, w, a = 1) {
   ctx.lineJoin = 'round';
   ctx.stroke();
 }
+function shaftGrad(wp, c1, floor, c) {
+  // a window's shaft of light: brightest at the window, thinning as it falls, and gone by the time it reaches the floor (MELO 2026-12-07: was still .025 at the patch's middle and beyond)
+  const dx = c1[0] - wp[0],
+    dy = c1[1] - wp[1],
+    d2 = dx * dx + dy * dy || 1,
+    t = Math.max(1, ...floor.map(q => ((q[0] - wp[0]) * dx + (q[1] - wp[1]) * dy) / d2)), /* down to the floor patch's farthest corner */
+    g = ctx.createLinearGradient(wp[0], wp[1], wp[0] + dx * t, wp[1] + dy * t),
+    f = 1 / t; /* where the patch's middle falls along it */
+  g.addColorStop(0, css(c, 0.14));
+  g.addColorStop(f * 0.45, css(c, 0.09));
+  g.addColorStop(f * 0.8, css(c, 0.035));
+  g.addColorStop(f, css(c, 0.01));
+  g.addColorStop(1, css(c, 0));
+  return g;
+}
 function glow(x, y, r, c, st = 1) {
   if (!(r > 0) || !(st > 0) || !Number.isFinite(x + y + r)) return; // a NaN or Infinity anywhere skips this one light instead of stopping the whole frame (MELO 2026-12-02)
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -9427,10 +9442,7 @@ function drawLib(t) {
         up.push(q);
       }
       const hull = lo.slice(0, -1).concat(up.slice(0, -1)),
-        c1 = P(cxp, cyp),
-        g = ctx.createLinearGradient(wp[0], wp[1], c1[0], c1[1]);
-      g.addColorStop(0, css(lightC, 0.14));
-      g.addColorStop(1, css(lightC, 0.025)); // fainter (MELO 2026-11-18; was .26 to .05)
+        g = shaftGrad(wp, P(cxp, cyp), fall(1), lightC); // fainter (MELO 2026-11-18; was .26 to .05)
       ctx.beginPath();
       hull.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.closePath();
@@ -21070,9 +21082,7 @@ function drawAlch(t) {
       up.push(q);
     }
     const hull = lo.slice(0, -1).concat(up.slice(0, -1)),
-      g = ctx.createLinearGradient(wp[0], wp[1], c1[0], c1[1]);
-    g.addColorStop(0, css(lightC, 0.14));
-    g.addColorStop(1, css(lightC, 0.025));
+      g = shaftGrad(wp, c1, ALCQ.map(([x, y]) => P(x, y)), lightC);
     ctx.beginPath();
     hull.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
     ctx.closePath();
