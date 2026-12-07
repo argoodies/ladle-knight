@@ -5209,7 +5209,7 @@ function drawChapel0(v, t) {
 }
 const logoW = (im) => {
   const ar = im.naturalWidth ? im.naturalHeight / im.naturalWidth : 0.17;
-  return Math.min(W * 0.7, 480, (H * 0.14) / ar); /* two lines, the blackletter over the Chinese: room for them (MELO 2026-12-07, was 0.11) */
+  return Math.min(W * 0.9, 560, (H * 0.3) / ar); /* big, nine-tenths of the screen across; the island moves down to make room (MELO 2026-12-07 'B', was 0.7 / 480 / 0.14) */
 };
 const titleFrame = () => {
   // the title and the island as one group, centred up and down, the title just above the spire (but clear of the moon); lw, lh: the logo's size
