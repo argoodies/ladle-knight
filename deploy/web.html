@@ -15801,6 +15801,11 @@ function churchIgnite() {
   c.p.exit = false;
   c.exitOpen = false;
   bag.open = false; // lighting the torch takes the steps away; they come back only once the chest is opened and its visitor thanked
+  {
+    const L = gndL('church');
+    for (const g of L) c.fx.push({ k: 'poof', x: g.x, y: g.y, t: 0, T: 0.55, c: [255, 244, 214] });
+    L.length = 0;
+  } /* lighting the torch sweeps this battlefield's floor: whatever was left lying from the rounds before is gone, as the blood is (MELO 2026-12-08) */
   churchSpawn(c.tier, c.tier > 1);
   if (c.tier === TIERS) churchBanner(S().realBoss, 3.2);
   noise(0.5, 0.35, 300, 1600);
