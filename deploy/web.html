@@ -395,6 +395,7 @@ const STR = {
       cutStory: '迷乱的漩涡',
       ch2Name: '森林萤火',
       tapGo: '点击任意处继续',
+      ver: v => '版本 ' + v,
       tapSkip: '点击任意处跳过',
       on: '开',
       off: '关',
@@ -637,6 +638,7 @@ const STR = {
       cutStory: '迷亂的漩渦',
       ch2Name: '森林螢火',
       tapGo: '點擊任意處繼續',
+      ver: v => '版本 ' + v,
       tapSkip: '點擊任意處跳過',
       on: '開',
       off: '關',
@@ -892,6 +894,7 @@ const STR = {
       cutStory: 'The Bewildered Whirlwind',
       ch2Name: 'Fireflies of the Forest',
       tapGo: 'Tap anywhere to continue',
+      ver: v => 'Version ' + v,
       tapSkip: 'Tap anywhere to skip',
       on: 'On',
       off: 'Off',
@@ -2496,6 +2499,7 @@ function walk(p, dt, speed, solid) {
   p.y += (dy / d) * st;
   return false;
 }
+const APPVER = '0.2.0'; /* shown in the developer menu; keep it the same as ios/project.yml MARKETING_VERSION and android versionName */
 let titleT0 = null;
 const titleAgain = () => {
   if (mode === 'title') titleT0 = null;
@@ -18346,6 +18350,10 @@ function devMenu() {
       },
     );
     box.appendChild(w);
+    const vr = document.createElement('div');
+    vr.textContent = L.ver(APPVER);
+    vr.style.cssText = `margin-top:10px;text-align:center;font:200 11px ${THINF};letter-spacing:.14em;color:rgba(255,252,244,.5)`;
+    box.appendChild(vr); /* the version, at the foot of the developer menu (MELO 2026-12-08; not on the title) */
   }; // the last button wipes everything this game keeps on the device (progress, achievements, language) and starts again; it asks for a second tap first
 
   const jump = () => {
