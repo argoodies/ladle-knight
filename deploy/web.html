@@ -395,7 +395,6 @@ const STR = {
       cutStory: '迷乱的漩涡',
       ch2Name: '森林萤火',
       tapGo: '点击任意处继续',
-      ver: v => '版本 ' + v,
       tapSkip: '点击任意处跳过',
       on: '开',
       off: '关',
@@ -638,7 +637,6 @@ const STR = {
       cutStory: '迷亂的漩渦',
       ch2Name: '森林螢火',
       tapGo: '點擊任意處繼續',
-      ver: v => '版本 ' + v,
       tapSkip: '點擊任意處跳過',
       on: '開',
       off: '關',
@@ -894,7 +892,6 @@ const STR = {
       cutStory: 'The Bewildered Whirlwind',
       ch2Name: 'Fireflies of the Forest',
       tapGo: 'Tap anywhere to continue',
-      ver: v => 'Version ' + v,
       tapSkip: 'Tap anywhere to skip',
       on: 'On',
       off: 'Off',
@@ -2499,7 +2496,6 @@ function walk(p, dt, speed, solid) {
   p.y += (dy / d) * st;
   return false;
 }
-const APPVER = '0.2.0'; /* shown under the title; keep it the same as ios/project.yml MARKETING_VERSION and android versionName */
 let titleT0 = null;
 const titleAgain = () => {
   if (mode === 'title') titleT0 = null;
@@ -5554,10 +5550,6 @@ function drawWorld(t, dt) {
       }
     }
     ctx.restore();
-    {
-      const k = ease(clamp((tt - 2.25) / 0.7));
-      if (k > 0) thinText(S().ver(APPVER), W / 2, H - 64, 11, [255, 252, 244], 0.5 * k, LANG === 'en' ? 1.2 : 0.34); /* the English spacing in Chinese too: the hint's wide Chinese spacing pulled the digits apart (MELO 2026-12-08) */
-    } /* the version, last after the title and the language button, in the "tap anywhere" line's letters and place (MELO 2026-12-08) */
     // no "tap anywhere to start" hint: any tap starts at once      // the fade is carried in the colours themselves, not globalAlpha, which Safari ignores for text drawn with a shadow      // the whole title fades in at once, where it stands; nothing moves or changes size
   }
   if (mode === 'world' && zoomTarget > 0.5 && !bag.open) {
