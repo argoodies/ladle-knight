@@ -4916,7 +4916,7 @@ function drawBar(t) {
       q = SHIPSAY || sb;
     sayBubble(q[0], q[1] - sb[2] * 2.2, SHIP.say, fs, clamp(SHIP.sayT * 2), mw);
   } // the box speaks for itself
-  if (SHIPHIT && sellHas() && !(bag.open && bag.sell)) sellBubble(SHIPHIT, SHIPSAY); // what was put in, waiting to be paid for: in a wood bubble over the box
+  if (SHIPHIT && sellHas() && !bag.open) sellBubble(SHIPHIT, SHIPSAY); /* not with the backpack open by itself either: it would look as if things could go in (MELO 2026-12-08) */ // what was put in, waiting to be paid for: in a wood bubble over the box
   if (bar.keepSayT > 0 && bar.keeperAt)
     sayBubble(bar.keeperAt[0], bar.keeperAt[1] - K * 1.75, bar.keepSay, fs, clamp(bar.keepSayT * 2), mw);
   if (bar.mySayT > 0 && bar.at) {
@@ -21370,7 +21370,8 @@ function drawAlch(t) {
       ); /* the finished piece in the colours it will have (MELO 2026-11-30) */
     }
   } // a finished blade waits on the furnace, glowing
-  if (!(bag.open && bag.forge)) drawForgeBubble(t, GEARPD, bag.cell || 48, (bag.cell || 48) + GEARPD, null); // what is in the furnace, shown over it always
+  if (!bag.open) drawForgeBubble(t, GEARPD, bag.cell || 48, (bag.cell || 48) + GEARPD, null); // what is in the furnace, shown over it while the backpack is shut
+  else if (!bag.forge) alc.fbRect = alc.fslotR = null; /* the backpack opened by itself, not by the furnace: no furnace bubble, it would look as if things could go in (MELO 2026-12-08) */
   const fs = clamp(s * 0.3, 12.5, 15),
     mw = Math.min(W * 0.62, 250);
   alc.sayFs = [fs, mw];
