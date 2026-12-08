@@ -395,6 +395,7 @@ const STR = {
       cutStory: '迷乱的漩涡',
       ch2Name: '森林萤火',
       tapGo: '点击任意处继续',
+      tapStart: '点击任意处开始',
       ver: v => '版本 ' + v,
       tapSkip: '点击任意处跳过',
       on: '开',
@@ -638,6 +639,7 @@ const STR = {
       cutStory: '迷亂的漩渦',
       ch2Name: '森林螢火',
       tapGo: '點擊任意處繼續',
+      tapStart: '點擊任意處開始',
       ver: v => '版本 ' + v,
       tapSkip: '點擊任意處跳過',
       on: '開',
@@ -894,6 +896,7 @@ const STR = {
       cutStory: 'The Bewildered Whirlwind',
       ch2Name: 'Fireflies of the Forest',
       tapGo: 'Tap anywhere to continue',
+      tapStart: 'Tap anywhere to start',
       ver: v => 'Version ' + v,
       tapSkip: 'Tap anywhere to skip',
       on: 'On',
@@ -5554,7 +5557,7 @@ function drawWorld(t, dt) {
       }
     }
     ctx.restore();
-    // no "tap anywhere to start" hint: any tap starts at once      // the fade is carried in the colours themselves, not globalAlpha, which Safari ignores for text drawn with a shadow      // the whole title fades in at once, where it stands; nothing moves or changes size
+    if (tt > 2.25) tapHint('tapStart', tt - 2.25); /* after the title and the language button, "tap anywhere to start", as every other tap hint (MELO 2026-12-08; there was none) */      // the fade is carried in the colours themselves, not globalAlpha, which Safari ignores for text drawn with a shadow      // the whole title fades in at once, where it stands; nothing moves or changes size
   }
   if (mode === 'world' && zoomTarget > 0.5 && !bag.open) {
     if (zoomHintT0 == null) zoomHintT0 = t;
