@@ -2512,7 +2512,7 @@ const TITLE_AR = 272 / 801; // the room kept for the title: the proportions of t
 let titleArt = null; // the title drawn once at the size shown: the cut and the name, each on a canvas of its own
 function makeTitleArt(BIG) {
   // the title as a wordmark (MELO 2026-12-09, after the way 崩坏：星穹铁道 sets its name): 骑士 / Knight large and slanted, 汤勺 / Ladle
-  // small at its upper left, a long thin line run through the foot of the name and out past both ends, tapering to nothing; and
+  // small at its upper left (the long thin line once run through its foot was taken out, MELO 2026-12-09); and
   // the app icon's own cut (tools/title/mk_icon.cjs cut2, the same curve, taper and light, only scaled) sweeping in from the left
   // to end as 骑's 捺 / K's lower stroke, both taken out of the letters. Coordinates in CSS px about the title's centre.
   const en = LANG === 'en',
@@ -2534,8 +2534,8 @@ function makeTitleArt(BIG) {
     k = (TIP[0] - (xL - BIG * 0.75)) / 0.84, // the icon's cut spans .84 of the icon; here it starts .75 em left of the name
     cox = TIP[0] - 0.94 * k,
     coy = TIP[1] - 0.84 * k,
-    bx0 = Math.min(xL - BIG * 0.95, cox + 0.05 * k) - 8,
-    bx1 = xL + tw + BIG * 0.8 + 8,
+    bx0 = Math.min(xL - BIG * 0.6, cox + 0.05 * k) - 16,
+    bx1 = xL + tw + BIG * 0.3 + 16,
     by0 = Math.min(coy + 0.4 * k, ty - BIG * 1.1) - 8,
     by1 = Math.max(TIP[1], ty + BIG * 0.5) + 16,
     cv = () => {
@@ -2653,22 +2653,6 @@ function makeTitleArt(BIG) {
     glyph(zh[1], x0 + zh[0][0] * sm + sm * 0.12, sy + 0.38 * sm, sm);
   }
   g.restore();
-  {
-    const ly = ty + BIG * 0.36,
-      lx0 = xL - BIG * 0.95,
-      lx1 = xL + tw + BIG * 0.8,
-      lm = xL + tw * 0.62,
-      q = BIG / 70,
-      lt = 2.6 * q;
-    g.beginPath();
-    g.moveTo(lx0, ly);
-    g.quadraticCurveTo(lm - 40 * q, ly - lt, lm, ly - lt * 0.5);
-    g.lineTo(lx1, ly);
-    g.lineTo(lm, ly + lt * 0.5);
-    g.quadraticCurveTo(lm - 40 * q, ly + lt, lx0, ly);
-    g.closePath();
-    g.fill();
-  } // the long line through the foot of the name
   // the cut and the glowing letters flattened into one picture, so it fades in as one: two layers each half-faded would let the cut show through the letters
   const [all, ga] = cv();
   ga.setTransform(1, 0, 0, 1, 0, 0);
@@ -2676,7 +2660,20 @@ function makeTitleArt(BIG) {
   ga.shadowColor = 'rgba(240,240,255,0.65)';
   ga.shadowBlur = 15 * DPR;
   ga.drawImage(nameC, 0, 0); // the letters glow white; the cut keeps its own warm glow, as in the icon
-  return { all, x0: bx0, y0: by0, hw: Math.max(-bx0, bx1) - 8 };
+  // where it reads as white, the letters and the cut's bright head (its warm, fading tail left out), so it is centred by its looks, not its box
+  let vx0 = 1e9, vx1 = -1e9, vy0 = 1e9, vy1 = -1e9;
+  {
+    const D = ga.getImageData(0, 0, all.width, all.height).data, w = all.width;
+    for (let i = 3, n = 0; i < D.length; i += 4, n++)
+      if (D[i] > 200 && Math.min(D[i - 3], D[i - 2], D[i - 1]) > 200) {
+        const x = n % w, y = (n / w) | 0;
+        if (x < vx0) vx0 = x;
+        if (x > vx1) vx1 = x;
+        if (y < vy0) vy0 = y;
+        if (y > vy1) vy1 = y;
+      }
+  }
+  return { all, x0: bx0, y0: by0, cx: bx0 + (vx0 + vx1) / 2 / DPR, cy: by0 + (vy0 + vy1) / 2 / DPR, hw: (vx1 - vx0) / 2 / DPR };
 }
 let titleBox = null; // where the title's letters sit (and how far they have faded in), so the stars behind them can go dim
 // the sun by day, by night a round moon the same size in the colour of autumn wood
@@ -5520,15 +5517,17 @@ function drawWorld(t, dt) {
         BIG = Math.round(70 * (lw / 296.4)), // 70px on a 390-wide phone, as MELO approved it (2026-12-09)
         ok = LANG !== 'en' || [...document.fonts].some(f => f.family === 'RamenFrak' && f.status === 'loaded');
       if (!ok) frakReady(); // the blackletter, loaded the first time English is shown
-      y = TF.ty; // centred across, just above the spire
+      y = TF.ty; // where the room for it is kept
       if (ok && (!titleArt || titleArt.key !== LANG + BIG + '/' + DPR)) titleArt = Object.assign(makeTitleArt(BIG), { key: LANG + BIG + '/' + DPR });
-      titleBox = { cx: W / 2, hw: titleArt ? titleArt.hw : lw / 2, y, fs: lh, u };
+      if (titleArt) y = (H * 0.13 + 26 + (TF.oY - 12.8 * TF.s)) / 2 - titleArt.cy; // its middle, as it is seen, halfway between the moon's lower edge and the spire's tip (MELO 2026-12-09)
+      const x = titleArt ? W / 2 - titleArt.cx : W / 2; // and as it is seen, centred across
+      titleBox = { cx: W / 2, hw: titleArt ? titleArt.hw : lw / 2, y: titleArt ? y + titleArt.cy : y, fs: lh, u };
       if (u > 0 && ok) {
         const shine = 0.5 + 0.5 * Math.sin(tt * 3),
           A = titleArt,
           at = c => {
             const m = ctx.getTransform(),
-              q = m.transformPoint(new DOMPoint(W / 2 + A.x0, y + A.y0));
+              q = m.transformPoint(new DOMPoint(x + A.x0, y + A.y0));
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.globalAlpha = 0.96 * u;
@@ -5538,7 +5537,7 @@ function drawWorld(t, dt) {
           }; // one picture, laid on whole device pixels, unscaled, so it stays crisp and fades in as one
         ctx.save();
         ctx.shadowColor = 'transparent';
-        ctx.translate(W / 2, y);
+        ctx.translate(W / 2, y + A.cy);
         ctx.scale(1, (lh * 1.5) / (lw * 1.2));
         glow(0, 0, lw * 0.6, [236, 236, 255], (0.16 + 0.07 * shine) * u);
         ctx.restore(); /* a soft white light behind it, breathing */
