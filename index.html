@@ -5222,10 +5222,17 @@ const titleFrame = () => {
   // the title as high as the moon allows, and a wide gap under it, so the spire has room and the island sits lower, nearer
   // the "tap anywhere" line (MELO 2026-12-09 'C'; the gap was H × .035 and the pair centred)
   // the same on every screen: the island never made smaller, the "tap anywhere" line free to sit over it (MELO 2026-12-09)
-  const s = s0,
+  // a breathing margin under the island's lowest corner (MELO 2026-12-09): on short screens the gap under the title gives way
+  // first, then the title group moves up toward the moon, and only then does the island get smaller
+  const pad = Math.max(32, H * 0.07);
+  let s = s0,
     top = H * 0.13 + 50,
-    gap = Math.max(26, H * 0.075),
-    ty = top + lh / 2; // the spire's tip is 12.8 s above the island's centre, its lowest corner about 6.8 s below
+    gap = Math.max(26, H * 0.075);
+  let over = top + lh + gap + 19.6 * s - (H - pad); // the spire's tip is 12.8 s above the island's centre, its lowest corner about 6.8 s below
+  if (over > 0) { const d = Math.min(over, gap - 26); gap -= d; over -= d; }
+  if (over > 0) { const d = Math.min(over, 24); top -= d; over -= d; }
+  if (over > 0) s = Math.max(s * 0.8, s - over / 19.6);
+  const ty = top + lh / 2;
   return { s, oX: W / 2, oY: top + lh + gap + 12.8 * s, ty, lw, lh };
 }; // the title screen's framing: the clock tower (at the island's centre, the world's origin) stands on the centre line of the screen; the church reaches about 9.2 s out to the right, so that sets the scale on a narrow screen
 function drawWorld(t, dt) {
