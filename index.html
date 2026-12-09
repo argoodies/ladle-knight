@@ -1018,17 +1018,6 @@ function setLang(p) {
     });
 }
 const S = () => STR[LANG];
-// what the chef says on picking a language, in the language just picked (as in the three-player game)
-const SWITCHED = {
-  hans: { hans: '已切换为简体中文', hant: '已切换为繁体中文', en: '已切换为英语', auto: '已切换为跟随系统' },
-  hant: { hans: '已切換為簡體中文', hant: '已切換為繁體中文', en: '已切換為英語', auto: '已切換為跟隨系統' },
-  en: {
-    hans: 'Switched to Simplified Chinese',
-    hant: 'Switched to Traditional Chinese',
-    en: 'Switched to English',
-    auto: 'Now following the system',
-  },
-};
 // break a line of speech to a width: Chinese breaks anywhere (never before punctuation), English at spaces
 function wrapText(txt, maxw) {
   const out = [];
@@ -2680,7 +2669,14 @@ function makeTitleArt(BIG) {
     g.closePath();
     g.fill();
   } // the long line through the foot of the name
-  return { cut: cutC, name: nameC, x0: bx0, y0: by0, hw: Math.max(-bx0, bx1) - 8 };
+  // the cut and the glowing letters flattened into one picture, so it fades in as one: two layers each half-faded would let the cut show through the letters
+  const [all, ga] = cv();
+  ga.setTransform(1, 0, 0, 1, 0, 0);
+  ga.drawImage(cutC, 0, 0);
+  ga.shadowColor = 'rgba(240,240,255,0.65)';
+  ga.shadowBlur = 15 * DPR;
+  ga.drawImage(nameC, 0, 0); // the letters glow white; the cut keeps its own warm glow, as in the icon
+  return { all, x0: bx0, y0: by0, hw: Math.max(-bx0, bx1) - 8 };
 }
 let titleBox = null; // where the title's letters sit (and how far they have faded in), so the stars behind them can go dim
 // the sun by day, by night a round moon the same size in the colour of autumn wood
@@ -5526,28 +5522,23 @@ function drawWorld(t, dt) {
       if (u > 0 && ok) {
         const shine = 0.5 + 0.5 * Math.sin(tt * 3),
           A = titleArt,
-          at = (c, glowA) => {
+          at = c => {
             const m = ctx.getTransform(),
               q = m.transformPoint(new DOMPoint(W / 2 + A.x0, y + A.y0));
             ctx.save();
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.globalAlpha = 0.96 * u;
-            if (glowA) {
-              ctx.shadowColor = css([240, 240, 255], glowA);
-              ctx.shadowBlur = (12 + 6 * shine) * DPR;
-              ctx.shadowOffsetY = 0;
-            } else ctx.shadowColor = 'transparent';
+            ctx.shadowColor = 'transparent';
             ctx.drawImage(c, Math.round(q.x), Math.round(q.y));
             ctx.restore();
-          }; // laid on whole device pixels, unscaled, so it stays crisp
+          }; // one picture, laid on whole device pixels, unscaled, so it stays crisp and fades in as one
         ctx.save();
         ctx.shadowColor = 'transparent';
         ctx.translate(W / 2, y);
         ctx.scale(1, (lh * 1.5) / (lw * 1.2));
         glow(0, 0, lw * 0.6, [236, 236, 255], (0.16 + 0.07 * shine) * u);
         ctx.restore(); /* a soft white light behind it, breathing */
-        at(A.cut, 0); // the cut carries its own warm glow, as in the icon
-        at(A.name, 0.65 * u); // the letters glow white
+        at(A.all);
       }
     }
     ctx.restore();
@@ -21707,7 +21698,7 @@ document.addEventListener(
   },
   true,
 );
-// choosing a language takes effect at once (the next line anyone speaks is in the new language) and is remembered; the menu closes
+// choosing a language takes effect at once (the next line anyone speaks is in the new language) and is remembered; the menu closes; the chef says nothing about it (MELO 2026-12-09)
 $('langMenu')
   .querySelectorAll('button')
   .forEach(b =>
@@ -21715,7 +21706,6 @@ $('langMenu')
       e.stopPropagation();
       setLang(b.dataset.l);
       $('langMenu').classList.remove('open');
-      if (mode === 'title') toastSay((SWITCHED[LANG] || SWITCHED.en)[b.dataset.l]); /* on the title screen the chef says it again, in the language just picked (MELO 2026-12-04); elsewhere he says nothing (MELO 2026-11-18) */
       chime(74, 0, 0.12, 0.8);
     }),
   );
