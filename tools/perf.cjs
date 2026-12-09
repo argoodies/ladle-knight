@@ -15,7 +15,7 @@ const { chromium } = require(process.env.PW || 'playwright');
 const OUT = path.resolve(process.argv[2] || 'perf'), PAGES = [['now', process.argv[3] || 'index.html'], ['prev', process.argv[4]]].filter(x => x[1] && fs.existsSync(x[1]));
 const N = +(process.env.PERF_N || 9),
   R = +(process.env.PERF_R || 3); /* rounds: each scene's best median of R */
-const SCENES = [['town', null, '小镇'], ['stall', 'enterStall', '拉面馆'], ['stall_customer', 'enterStall', '拉面馆（有客人）'], ['bar', 'enterBar', '饮品店'], ['church', 'enterChurch', '教堂'], ['library', 'enterLib', '图书馆'], ['tower', 'enterTower', '钟楼'], ['thicket', null, '密林'], ['thicket_fight', null, '密林（第4关战斗）'], ['pillar', null, '密林（通天火柱）']]; /* the thicket, its fight and the pillar of fire: the heaviest scenes (MELO 2026-12-05) */
+const SCENES = [['town', null, '小镇'], ['stall', 'enterStall', '拉面馆'], ['stall_customer', 'enterStall', '拉面馆（有客人）'], ['bar', 'enterBar', '饮品店'], ['church', 'enterChurch', '教堂'], ['library', 'enterLib', '图书馆'], ['tower', 'enterTower', '钟楼'], ['thicket', null, '丛林'], ['thicket_fight', null, '丛林（第4关战斗）'], ['pillar', null, '丛林（通天火柱）']]; /* the thicket, its fight and the pillar of fire: the heaviest scenes (MELO 2026-12-05) */
 
 async function open(b, file) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
