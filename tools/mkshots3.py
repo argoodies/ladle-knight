@@ -40,7 +40,7 @@ SCENES_ALL = {
       { const st = document.createElement('style'); st.textContent = '#zoom,#lang,#enter,#leave{display:none!important}'; document.head.appendChild(st); } }, 300);""",
 }
 # 2026-11-08 set, in store order: the quiet town as the game opens (its title over the island at night) first, the tower-top shooting star dropped
-SCENES_ALL[0] = """setTimeout(() => { G.n = 1; G.t = HALF + 20; logoSteam = () => {}; { const st = document.createElement('style'); st.textContent = '#lang{display:none!important}'; document.head.appendChild(st); } }, 300);"""
+SCENES_ALL[0] = """setTimeout(() => { G.n = 1; G.t = HALF + 20; tapHint = () => {}; /* 0.2.0: the new wordmark; no language button, no "tap anywhere" (MELO 2026-12-09) */ { const st = document.createElement('style'); st.textContent = '#lang{display:none!important}'; document.head.appendChild(st); } }, 300);"""
 SCENES_ALL[8] = """setTimeout(() => { G.n = 1; G.t = HALF + 20; /* at night too (MELO 2026-12-05) */ enterAlch(); fade = 0; save.fslots = ['sword', 'ruby1', 'sapph1', 'diam1']; Object.assign(alc, { x: 2.75, y: 3.05, path: [] }); setInterval(() => { alc.sayT = alc.aSayT = 0; }, 50); }, 300);"""      # 2026-11-28: the alchemist's house at night, a sword and three gems in the furnace's bubble
 SCENES_ALL[9] = """setTimeout(() => { save.equip.weapon = 'facet'; save.cards.coffee = Math.max(2, cardN('coffee')); save.equip.drink = save.equip.drink2 = 'coffee'; save.ch2 = null; enterChurch(2); fade = 0; const c = church, p = c.p; c.fire = null; c.tier = 1; p.x = p.tx = TORCH[0] + 1.0; p.y = p.ty = TORCH[1] + .35; c.cam = null; churchIgnite(); c.foes = []; ch2Spawn(true);
       const e = c.foes.find(f => f.kind === 'archer'); setInterval(() => { c.bannerT = 0; c.say = null; c.foes.forEach(f => { f.app = 0; f.cd = 99; f.wind = 0; f.mv = 0; }); if (e) { e.x = e.wx = TORCH[0] - 2.4; e.y = e.wy = TORCH[1] + 1.2; } }, 30); }, 300);"""      # 2026-12-05: the thicket, the chef alone before its demon, clear of the torch, no bubble
@@ -48,7 +48,9 @@ SCENES_ALL[10] = """setTimeout(() => { save.cards.longbow = 1; save.equip.weapon
       Object.assign(c, { foes: [], npcs: [], chest: null, fight: false, done: true, torchOn: true, torchF: 1, lit: 1, cut2: null, cut2Done: true, practice: false, tier: TIERS, cam: null, zk: 1 }); c.fire = { x: TORCH[0] - 2.4, y: TORCH[1] + 1.0, t0: -99 };
       p.x = p.tx = TORCH[0] + 1.0; p.y = p.ty = TORCH[1] + .35; p.target = null; /* where he stood in the old thicket shot (MELO 2026-12-08) */
       setInterval(() => { c.bannerT = 0; c.say = null; c.npcs = []; c.chest = null; c.gate = null; c.exitOpen = false; }, 30); }, 300);"""      # 2026-12-08 (0.1.25): the thicket won, the pillar of fire where the great demon fell, the camera not yet drawn back, no title; the chef with a longbow before the torch
-ORDER = [0, 1, 2, 3, 8, 5, 10]      # scene numbers in the order they appear in the store (the zoomed-out island and the close-up town dropped too; the title without its steam); the files are numbered 1.. in this order
+SCENES_ALL[11] = """setTimeout(() => { G.n = 1; G.t = HALF + 20; $('title').style.display = 'none'; enterTower(); fade = 0; tapHint = () => {};
+      { const st = document.createElement('style'); st.textContent = '#zoom,#lang,#enter,#leave{display:none!important}'; document.head.appendChild(st); } }, 300);"""      # 0.2.0: inside the clock tower, just come in, before the two chapters (MELO 2026-12-09)
+ORDER = [0, 1, 2, 3, 8, 11, 5, 10]      # scene numbers in the order they appear in the store (0.2.0: the tower room before the chapters; the zoomed-out island and the close-up town dropped too; the title without its steam); the files are numbered 1.. in this order
 SCENES_ALL = {i + 1: SCENES_ALL[k] for i, k in enumerate(ORDER)}
 ONLY = [int(x) for x in os.environ.get("ONLY", "").split(",") if x]
 SCENES = {k: v for k, v in SCENES_ALL.items() if not ONLY or k in ONLY}
