@@ -15,4 +15,6 @@ W = {'hant': [em('迷亂的漩渦'), em('叢林的螢火')] + [em('失落章節'
 p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'index.html'); L = open(p, encoding='utf-8').read().split('\n')
 i = next(k for k, l in enumerate(L) if l.startswith('const WARPZH = '))
 L[i] = 'const WARPZH = ' + json.dumps(W, ensure_ascii=False, separators=(',', ':')) + ';'
+j = next(k for k, l in enumerate(L) if l.startswith('const TITLEZH = '))
+L[j] = 'const TITLEZH = ' + json.dumps({'hans': em('汤勺骑士'), 'hant': em('湯勺騎士')}, ensure_ascii=False, separators=(',', ':')) + ';'      # the title's name, same face (MELO 2026-12-09)
 open(p, 'w', encoding='utf-8').write('\n'.join(L))
