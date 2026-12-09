@@ -5218,12 +5218,15 @@ const logoW = () => {
 };
 const titleFrame = () => {
   // the title and the island as one group, centred up and down, the title just above the spire (but clear of the moon); lw, lh: the logo's size
-  const s = Math.min(W / 19.5, (W / 2 - 10) / 9.3, (H * 0.56) / 19.6),
-    gap = Math.max(26, H * 0.035);
+  const s0 = Math.min(W / 19.5, (W / 2 - 10) / 9.3, (H * 0.56) / 19.6);
   // the room kept for the title is the same in every language: switching language on the title screen leaves the island where it is
   const lw = logoW(),
     lh = lw * TITLE_AR;
-  const top = Math.max((H - (lh + gap + 19.6 * s)) / 2, H * 0.13 + 26 + 18),
+  // the title as high as the moon allows, and a wide gap under it, so the spire has room and the island sits lower, nearer
+  // the "tap anywhere" line (MELO 2026-12-09 'C'; the gap was H × .035 and the pair centred)
+  const top = H * 0.13 + 50,
+    s = Math.min(s0, (H - 100 - (top + lh + 26)) / 20.5), // a short screen: the island a little smaller, so it stays clear of the "tap anywhere" line
+    gap = Math.max(26, Math.min(H * 0.075, H - 100 - (top + lh + 20.5 * s))),
     ty = top + lh / 2; // the spire's tip is 12.8 s above the island's centre, its lowest corner about 6.8 s below
   return { s, oX: W / 2, oY: top + lh + gap + 12.8 * s, ty, lw, lh };
 }; // the title screen's framing: the clock tower (at the island's centre, the world's origin) stands on the centre line of the screen; the church reaches about 9.2 s out to the right, so that sets the scale on a narrow screen
