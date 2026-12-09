@@ -21,7 +21,7 @@ SCENES_ALL = {
       let text = orderText(want); for (let k = 0; k < 80; k++) { const t2 = orderText(want); if (t2.length < text.length) text = t2; }
       stall.seats = [null, { look: { kind: 'drunk', body: [226, 212, 186], hat: [44, 40, 56], name: '酒鬼' }, want, text, state: 'wait', t: 9, wait: 0, say: '', dish: null }, null]; stall.spawn = 999;
       stall.bowl = Object.assign(emptyBowl(), { noodle: true, soup: true, beef: true, chili: true, chiliN: 2, cilantro: true, cilantroN: 2, seed: 548331319 }); stall.bowlAnim = {};
-      Object.assign(stall.owner, { x: SPOT.put[0], y: SPOT.put[1], tx: SPOT.put[0], ty: SPOT.put[1], ptx: null, path: null }); setHold('bowl'); stall.pot = 'empty'; }, 300);""",
+      Object.assign(stall.owner, { x: SEATX[1], y: LANE_Y0, tx: SEATX[1], ty: LANE_Y0, ptx: null, path: null }); /* 0.2.0: at the serving counter, before the drunk, the bowl in his hands (MELO 2026-12-09; was by the bowl's place) */ setHold('bowl'); stall.pot = 'empty'; const T0 = (Math.ceil(T * 1.35 + 3) / 3 + 0.04) / 0.45; setInterval(() => { T = T0; }, 4); /* 0.2.0: the clock held where one puff of steam is just leaving the noodles in his hands (MELO 2026-12-09) */ }, 300);""",
  2: """setTimeout(() => { G.n = 1; G.t = HALF + 20; enterBar(); fade = 0; Object.assign(bar, { who: 'sailor', x: 2.5, y: 3.5, path: [] }); Object.assign(bar.cat, { x: .55, y: 2.3, tx: .55, ty: 2.3, sit: 999, face: 1 });
       setTimeout(() => { const k = BARHIT.keeper; if (k) cafeTap(k[0], k[1]); }, 300);
       setInterval(() => { bar.cat.meowT = 1.2; bar.cat.sit = 999; bar.keepSayT = bar.mySayT = bar.whoSayT = 0; }, 50); }, 300);""",

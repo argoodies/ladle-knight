@@ -1,5 +1,5 @@
 #!/bin/bash
-# Put an Android build from the "Android APK" workflow on https://ramen-puzzle.fly.dev/android
+# Put an Android build from the "Android APK" workflow on https://ladle-knight.fly.dev/android (the support and download site, fly.site.toml; MELO 2026-12-09)
 # usage: tools/publish_android.sh <run number> [--no-deploy]      (the release is android-<run>)
 set -eo pipefail
 RUN=$1; [ -n "$RUN" ] || { echo "usage: $0 <run> [--no-deploy]"; exit 1; }
@@ -17,4 +17,4 @@ assert n == 1, 'version line not found in android.html'
 open('android.html', 'w').write(s)
 PY
 grep -o '<small>v[^<]*· APK[^<]*' android.html
-[ "$2" = "--no-deploy" ] || TMPDIR=${TMPDIR:-/dev/shm} FLY_API_TOKEN=$(cat /root/.fly_token) ~/.fly/bin/flyctl deploy --ha=false --remote-only
+[ "$2" = "--no-deploy" ] || TMPDIR=${TMPDIR:-/dev/shm} FLY_API_TOKEN=$(cat /root/.fly_token) ~/.fly/bin/flyctl deploy -c fly.site.toml --ha=false --remote-only
