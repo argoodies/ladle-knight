@@ -2642,13 +2642,13 @@ function makeTitleArt(BIG) {
   g.closePath();
   g.fill();
   g.globalCompositeOperation = 'source-over';
-  const sm = Math.round(BIG * (en ? 0.42 : 0.34)),
+  const sm = Math.round(BIG * (en ? 0.42 : 0.42)), // 汤勺 a quarter larger than it was (.34), and out past 骑's left edge, its slant allowed for (MELO 2026-12-09)
     sy = ty - BIG * 0.5 - sm * 0.55;
   if (en) {
     g.font = fnt(sm);
     g.fillText('Ladle', xL - BIG * 0.42 - SK * (sy - ty), sy);
   } else {
-    const x0 = xL + BIG * 0.02;
+    const x0 = xL - BIG * 0.25 - SK * (sy - ty);
     glyph(zh[0], x0, sy + 0.38 * sm, sm);
     glyph(zh[1], x0 + zh[0][0] * sm + sm * 0.12, sy + 0.38 * sm, sm);
   }
