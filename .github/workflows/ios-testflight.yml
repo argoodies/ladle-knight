@@ -39,6 +39,13 @@ jobs:
           brew install xcodegen
           mkdir -p ios/web
           cp index.html ios/web/index.html
+          # the developer menu's version follows the app's own (MARKETING_VERSION), whatever index.html says
+          VER=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)".*/\1/p' ios/project.yml)
+          sed -i '' "s/^const APPVER = '[^']*'/const APPVER = '$VER'/" ios/web/index.html
+          grep -q "^const APPVER = '$VER'" ios/web/index.html
+          BN=$(( 1000 + ${{ github.run_number }} ))   # its build number, as CURRENT_PROJECT_VERSION is set below
+          sed -i '' "s/^const APPBUILD = '[^']*'/const APPBUILD = '$BN'/" ios/web/index.html
+          grep -q "^const APPBUILD = '$BN'" ios/web/index.html
           cd ios && xcodegen generate
           ls -la
 

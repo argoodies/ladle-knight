@@ -2488,7 +2488,8 @@ function walk(p, dt, speed, solid) {
   p.y += (dy / d) * st;
   return false;
 }
-const APPVER = '0.2.0'; /* shown in the developer menu; keep it the same as ios/project.yml MARKETING_VERSION and android versionName */
+const APPVER = '0.2.2'; /* shown in the developer menu. The iOS and Android builds write their own version in here (MARKETING_VERSION / versionName) when they copy this file (MELO 2026-12-10); this value is for the web copy, and is kept in step by tools/ver.sh */
+const APPBUILD = ''; /* the build number, written in by the iOS and Android builds (iOS CURRENT_PROJECT_VERSION, Android versionCode) when they copy this file (MELO 2026-12-10); empty on the web */
 let titleT0 = null;
 const titleAgain = () => {
   if (mode === 'title') titleT0 = null;
@@ -15922,9 +15923,9 @@ function churchHurt(src) {
   const c = church,
     p = c.p,
     dmg = 1;
-  if (c.hurt > 0 || c.down > 0 || !c.fight || c.inv > 0) return; // nothing lands while the bottle's five seconds last
+  if (c.hurt > 0 || c.guardT > 0 || c.down > 0 || !c.fight || c.inv > 0) return; // nothing lands while the bottle's five seconds last, nor just after a hit or a blow the cross turned
   if (src && src.boss && Math.random() < statP('block')) {
-    c.hurt = 0.5;
+    c.guardT = 0.5; /* the same half second in which nothing else lands, but no red flash: the blow never reached him (MELO 2026-12-10; it used the hurt timer, so he flashed red) */
     c.fx.push({ k: 'shield', x: p.x, y: p.y, t: 0, T: 0.6 });
     churchBanner(S().guardSave, 2);
     sfx(880, 0.3, 0.14, 'triangle');
@@ -17738,6 +17739,7 @@ function updateChurch(dt) {
   p.jt = (p.jt || 0) - dt;
   p.jt2 = (p.jt2 || 0) - dt;
   c.hurt -= dt;
+  if (c.guardT > 0) c.guardT -= dt;
   if (c.inv > 0) c.inv -= dt;
   if (p.second && (p.second.t -= dt) <= 0) {
     const q = p.second;
@@ -18448,7 +18450,7 @@ function devMenu() {
     );
     box.appendChild(w);
     const vr = document.createElement('div');
-    vr.textContent = L.ver(APPVER);
+    vr.textContent = L.ver(APPVER + (APPBUILD ? ' (' + APPBUILD + ')' : '')); /* with the build number in the apps (MELO 2026-12-10) */
     vr.style.cssText = `margin-top:10px;text-align:center;font:200 11px ${THINF};letter-spacing:.14em;color:rgba(255,252,244,.5)`;
     box.appendChild(vr); /* the version, at the foot of the developer menu (MELO 2026-12-08; not on the title) */
   }; // the last button wipes everything this game keeps on the device (progress, achievements, language) and starts again; it asks for a second tap first

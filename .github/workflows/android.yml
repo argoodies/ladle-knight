@@ -32,6 +32,12 @@ jobs:
           set -eo pipefail
           mkdir -p android/app/src/main/assets
           cp index.html android/app/src/main/assets/index.html
+          # the developer menu's version follows the app's own (versionName), whatever index.html says
+          VER=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" android/app/build.gradle)
+          sed -i "s/^const APPVER = '[^']*'/const APPVER = '$VER'/" android/app/src/main/assets/index.html
+          grep -q "^const APPVER = '$VER'" android/app/src/main/assets/index.html
+          sed -i "s/^const APPBUILD = '[^']*'/const APPBUILD = '$VERSION_CODE'/" android/app/src/main/assets/index.html   # and its build number (versionCode)
+          grep -q "^const APPBUILD = '$VERSION_CODE'" android/app/src/main/assets/index.html
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.p12"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
           gradle -p android assembleRelease --no-daemon
