@@ -2515,7 +2515,10 @@ function makeTitleArt(BIG) {
   // small at its upper left (the long thin line once run through its foot was taken out, MELO 2026-12-09); and
   // the app icon's own cut (tools/title/mk_icon.cjs cut2, the same curve, taper and light, only scaled) sweeping in from the left
   // to end as 骑's 捺 / K's lower stroke, both taken out of the letters. Coordinates in CSS px about the title's centre.
-  const en = LANG === 'en',
+  // every language now shows the English wordmark, Ladle Knight; in Chinese a plain 汤勺骑士 / 湯勺騎士, four white characters of one
+  // size, upright and unadorned, sits beside Ladle (MELO 2026-12-10). The Chinese wordmark (骑's 捺 as the cut) is kept below, unused.
+  const en = true,
+    zhName = LANG === 'en' ? '' : LANG === 'hant' ? '湯勺騎士' : '汤勺骑士',
     zh = TITLEZH[LANG === 'hant' ? 'hant' : 'hans'],
     SK = -0.14, // the slant
     tr = 2,
@@ -2653,6 +2656,50 @@ function makeTitleArt(BIG) {
     glyph(zh[1], x0 + zh[0][0] * sm + sm * 0.12, sy + 0.38 * sm, sm);
   }
   g.restore();
+  if (zhName) {
+    // 汤勺骑士 / 湯勺騎士 in 铁蒺藜体 (the glyphs in TITLEZH), four of one size, slanted like Ladle, after it; their ink as tall
+    // as Ladle's and level with it, top and bottom (MELO 2026-12-10)
+    g.font = fnt(sm);
+    g.textBaseline = 'middle';
+    const m = g.measureText('Ladle'),
+      md = g.measureText('d'), // each character as tall as Ladle's d, standing on the same line (MELO 2026-12-10; .8 of it was tried)
+      lBot = sy + md.actualBoundingBoxDescent,
+      lTop = sy - md.actualBoundingBoxAscent,
+      lx = xL - BIG * 0.42 + m.actualBoundingBoxRight, // Ladle's right end where the slant leaves it, at its middle (its top leans further right; the gap allows for it)
+      E = 200,
+      gap = 0.1,
+      tc = document.createElement('canvas');
+    tc.width = Math.ceil(E * (4 + 3 * gap) + 40);
+    tc.height = Math.ceil(E * 1.6);
+    const tg = tc.getContext('2d');
+    tg.fillStyle = '#fff';
+    let px = 20;
+    for (const c of zh) {
+      tg.save();
+      tg.translate(px, E * 1.1);
+      tg.scale(E, E);
+      tg.fill(c[2] || (c[2] = new Path2D(c[1])));
+      tg.restore();
+      px += E * (1 + gap); // one size, one step: each character in a square of its own
+    }
+    const D = tg.getImageData(0, 0, tc.width, tc.height).data;
+    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    for (let n = 0; n < D.length / 4; n++)
+      if (D[n * 4 + 3] > 40) {
+        const x = n % tc.width, y = (n / tc.width) | 0;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    const k2 = (lBot - lTop) / (y1 - y0 + 1),
+      ym = (lTop + lBot) / 2,
+      left = lx + sm * 0.42 - SK * (ym - ty); // slanted like Ladle (MELO 2026-12-10): placed in the slant's own coordinates, its middle where it was
+    g.save();
+    g.transform(1, 0, SK, 1, -SK * ty, 0);
+    g.drawImage(tc, x0, y0, x1 - x0 + 1, y1 - y0 + 1, left, lTop, (x1 - x0 + 1) * k2, (y1 - y0 + 1) * k2);
+    g.restore();
+  }
   // the cut and the glowing letters flattened into one picture, so it fades in as one: two layers each half-faded would let the cut show through the letters
   const [all, ga] = cv();
   ga.setTransform(1, 0, 0, 1, 0, 0);
@@ -5522,8 +5569,8 @@ function drawWorld(t, dt) {
         lw = TF.lw,
         lh = TF.lh,
         BIG = Math.round(70 * (lw / 296.4)), // 70px on a 390-wide phone, as MELO approved it (2026-12-09)
-        ok = LANG !== 'en' || [...document.fonts].some(f => f.family === 'RamenFrak' && f.status === 'loaded');
-      if (!ok) frakReady(); // the blackletter, loaded the first time English is shown
+        ok = [...document.fonts].some(f => f.family === 'RamenFrak' && f.status === 'loaded');
+      if (!ok) frakReady(); // the blackletter: every language shows the English wordmark now (MELO 2026-12-10)
       y = TF.ty; // where the room for it is kept
       if (ok && (!titleArt || titleArt.key !== LANG + BIG + '/' + DPR)) titleArt = Object.assign(makeTitleArt(BIG), { key: LANG + BIG + '/' + DPR });
       if (titleArt) y = (H * 0.13 + 26 + (TF.oY - 12.8 * TF.s)) / 2 - titleArt.cy; // its middle, as it is seen, halfway between the moon's lower edge and the spire's tip (MELO 2026-12-09)
