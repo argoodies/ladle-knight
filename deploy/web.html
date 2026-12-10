@@ -11308,9 +11308,7 @@ function gemPassive(e) {
 function churchDrop(e) {
   // every vortex demon, small or great, always leaves one plain thing when you fell it (MELO 2026-11-28), on the floor by its body, picked up with a tap; other foes leave nothing
   if (e.kind !== 'whirl' && !e.suck && e.kind !== 'archer' && e.kind !== 'bigdemon') return; /* in the thicket, its demons, as the church's whirlwinds (MELO 2026-12-04) */
-  const ids = [lootPick()];
-  if (e.suck) ids.push(pick(['ruby', 'topaz', 'sapph', 'diam', 'stone']));
-  else if (e.kind === 'bigdemon') ids.push(pick(['ruby', 'ruby1'])); /* besides its one thing: the great whirlwind a shard of any of the five, even odds; the great demon a ruby shard or a ruby block, half and half (MELO 2026-12-04) */
+  const ids = [lootPick()]; /* the great whirlwind and the great demon too leave just the one thing, as every demon does (MELO 2026-12-10; they used to leave a shard or a block besides) */
   ids.forEach((id, k) => {
     const p = groundNear('church', e.x, e.y, k, 0.95);
     groundPut('church', id, p[0], p[1], 0.35 + k * 0.2, lootN(id));
@@ -17610,6 +17608,21 @@ function churchTalk(n) {
   } // the practice hall: she offers the chapter again
   c.say = { n, text: last ? S().congrats(save.runs || 1) : S().thanks, t: last ? 3.4 : 2.4, bye: !last, end: last }; /* both chapters end with her congratulations (MELO 2026-12-05; the thicket's was thank you) */
   chime(n.who === 'saint' ? 74 : 78, 0, 0.12);
+  if (last && !c.ch2) girlGift('longbow', n);
+}
+function girlGift(id, n) {
+  // chapter one cleared: as the flower girl says her congratulations she hands the chef a longbow (MELO 2026-12-10), into the
+  // backpack, or onto the floor beside her when there is no room
+  if (roomFor([id]) && give(id)) {
+    churchBanner(S().got(S().items[id][0]), 3);
+    bagGlow();
+  } else {
+    const p = groundNear('church', n.x, n.y, 0, 0.9);
+    groundPut('church', id, p[0], p[1], 0.25);
+    churchBanner(S().bagFull, 3);
+  }
+  saveNow();
+  [74, 78, 81, 86].forEach((m, i) => chime(m, 0.3 + 0.12 * i, 0.14));
 } // whoever appears has one thing to say; when it is said, the church goes quiet and dark again
 function churchOpen() {
   // the chest before the cross: one thing you do not have yet, picked at random
