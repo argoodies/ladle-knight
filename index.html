@@ -396,6 +396,7 @@ const STR = {
       tapGo: '点击任意处继续',
       tapStart: '点击任意处开始',
       ver: v => '版本 ' + v,
+      webVer: d => '网页版 · 更新于 ' + d,
       tapSkip: '点击任意处跳过',
       on: '开',
       off: '关',
@@ -639,6 +640,7 @@ const STR = {
       tapGo: '點擊任意處繼續',
       tapStart: '點擊任意處開始',
       ver: v => '版本 ' + v,
+      webVer: d => '網頁版 · 更新於 ' + d,
       tapSkip: '點擊任意處跳過',
       on: '開',
       off: '關',
@@ -895,6 +897,7 @@ const STR = {
       tapGo: 'Tap anywhere to continue',
       tapStart: 'Tap anywhere to start',
       ver: v => 'Version ' + v,
+      webVer: d => 'Web · updated ' + d,
       tapSkip: 'Tap anywhere to skip',
       on: 'On',
       off: 'Off',
@@ -2488,7 +2491,7 @@ function walk(p, dt, speed, solid) {
   p.y += (dy / d) * st;
   return false;
 }
-const APPVER = '0.2.2'; /* shown in the developer menu. The iOS and Android builds write their own version in here (MARKETING_VERSION / versionName) when they copy this file (MELO 2026-12-10); this value is for the web copy, and is kept in step by tools/ver.sh */
+const APPVER = ''; /* shown in the developer menu: never typed in here. The iOS and Android builds write their own version in (MARKETING_VERSION / versionName) when they copy this file; the web copy, which has none, shows the day it was put up instead (MELO 2026-12-10) */
 const APPBUILD = ''; /* the build number, written in by the iOS and Android builds (iOS CURRENT_PROJECT_VERSION, Android versionCode) when they copy this file (MELO 2026-12-10); empty on the web */
 let titleT0 = null;
 const titleAgain = () => {
@@ -18450,7 +18453,9 @@ function devMenu() {
     );
     box.appendChild(w);
     const vr = document.createElement('div');
-    vr.textContent = L.ver(APPVER + (APPBUILD ? ' (' + APPBUILD + ')' : '')); /* with the build number in the apps (MELO 2026-12-10) */
+    const lm = new Date(document.lastModified),
+      day = isNaN(lm) ? '' : lm.getFullYear() + '-' + String(lm.getMonth() + 1).padStart(2, '0') + '-' + String(lm.getDate()).padStart(2, '0');
+    vr.textContent = APPVER ? L.ver(APPVER + (APPBUILD ? ' (' + APPBUILD + ')' : '')) : L.webVer(day); /* the apps: their version and build number, written in by the builds; the web: the day the page was put up (its Last-Modified), nothing typed by hand (MELO 2026-12-10) */
     vr.style.cssText = `margin-top:10px;text-align:center;font:200 11px ${THINF};letter-spacing:.14em;color:rgba(255,252,244,.5)`;
     box.appendChild(vr); /* the version, at the foot of the developer menu (MELO 2026-12-08; not on the title) */
   }; // the last button wipes everything this game keeps on the device (progress, achievements, language) and starts again; it asks for a second tap first
