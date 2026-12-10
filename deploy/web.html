@@ -18099,6 +18099,33 @@ function updateChurch(dt) {
     e.y = clamp(e.y, CY0, CY1);
     churchBump(e);
   }
+  {
+    // foes keep out of one another (MELO 2026-12-10: the two Advocates of chapter one's last round, both backing away from the chef,
+    // ended up standing in one spot): any two walking foes closer than FR are pushed apart, half each, along the line between them.
+    // Left out: the fallen, those still appearing, frozen, dashing, spinning or up on a tower; they neither push nor get pushed
+    const FR = 0.7,
+      Z = zoneOf(),
+      live = c.foes.filter(f => f.hp > 0 && !(f.app > 0) && !(f.frz > 0) && !(f.dash > 0) && !(f.spin > 0) && !f.tower && !f.inv);
+    for (let i = 0; i < live.length; i++)
+      for (let j = i + 1; j < live.length; j++) {
+        const a = live[i],
+          b = live[j],
+          dx = b.x - a.x,
+          dy = b.y - a.y,
+          d = Math.hypot(dx, dy);
+        if (d >= FR) continue;
+        const q = d > 0.001 ? Math.atan2(dy, dx) : (i + j) * 2.4, // two in exactly one place: a direction of their own
+          m = (FR - d) / 2;
+        a.x -= Math.cos(q) * m;
+        a.y -= Math.sin(q) * m;
+        b.x += Math.cos(q) * m;
+        b.y += Math.sin(q) * m;
+      }
+    for (const f of live) {
+      f.x = clamp(f.x, Z[0], Z[1]);
+      f.y = clamp(f.y, CY0, CY1);
+    }
+  }
   for (const e of c.foes)
     if (e.suck && e.hp > 0 && !(e.app > 0) && !(e.stun > 0) && c.down <= 0) {
       // the drawing whirlwind: everyone in the church is pulled in at four fifths of your walking pace, so walking straight away barely gets you anywhere
