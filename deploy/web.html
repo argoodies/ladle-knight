@@ -346,6 +346,7 @@ const STR = {
       },
       alchHi: '厨师你好。',
       recalled: '回到小镇了。',
+      backTower: '回到钟楼了。',
       cantSell: n => `我不收${n}。`,
       cantForge: n => `我不能用${n}锻造。`,
       recallTown: '在小镇无法使用。',
@@ -590,6 +591,7 @@ const STR = {
       },
       alchHi: '廚師你好。',
       recalled: '回到小鎮了。',
+      backTower: '回到鐘樓了。',
       cantSell: n => `我不收${n}。`,
       cantForge: n => `我不能用${n}鍛造。`,
       recallTown: '在小鎮無法使用。',
@@ -847,6 +849,7 @@ const STR = {
       },
       alchHi: 'Hello chef.',
       recalled: 'Back in town.',
+      backTower: 'Back in the clock tower.',
       cantSell: n => `I don't take the ${n}.`,
       cantForge: n => `I can't forge with the ${n}.`,
       recallTown: "Can't use it in town.",
@@ -8729,6 +8732,7 @@ function updateTower(dt) {
   tw.x = clamp(tw.x, 0.4, TN - 0.4);
   tw.y = clamp(tw.y, 0.4, TN - 0.4);
   if (tw.warpT > 0) tw.warpT -= dt;
+  if (tw.sayIn > 0 && (tw.sayIn -= dt) <= 0) tw.say = { text: S().backTower, t: 3 }; /* back by the flower girl's circle */
   for (const [x, y] of [TTORCH, TMAN]) {
     const ex = tw.x - x,
       ey = tw.y - y,
@@ -15897,6 +15901,14 @@ function leaveChurch() {
   tw.warpT = 1;
   [79, 74, 67].forEach((m, i) => chime(m, 0.1 * i, 0.12));
 }
+function churchToTower() {
+  // the flower girl's circle home: back in the tower room, standing in its circle, which stays lit (every other way into the tower
+  // finds it out), and a moment later he says he is back in the clock tower (MELO 2026-12-10; going straight to the town's door was tried)
+  leaveChurch();
+  tw.circle = true;
+  tw.dark = 1;
+  tw.sayIn = 0.6;
+}
 function devRating(b) {
   // developer mode: ask for a rating now, ignoring the once-only flags; what became of it is written on the button itself
   const say = r => {
@@ -17830,9 +17842,9 @@ function updateChurch(dt) {
       churchIgnite();
     } // arrived beside the torch
     if (!c.fight && c.exitOpen && p.exit && c.gate && !recallFx && Math.hypot(p.x - c.gate[0], p.y - c.gate[1]) < 0.25) {
-      recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: GND.K || Math.min(W, H) * 0.08, col: RECALLC, go: leaveChurch };
+      recallFx = { t: 0, at: heroPt() || [W / 2, H / 2], K: GND.K || Math.min(W, H) * 0.08, col: RECALLC, go: churchToTower };
       return;
-    } /* the circle home: he goes up in a white puff, then the tower room (MELO 2026-12-05) */ // heading for the steps when there is no fight on: he hurries, and is out as soon as he is near the door
+    } /* the circle home: he goes up in a white puff, then the tower room, its circle still lit (MELO 2026-12-05, 2026-12-10) */ // heading for the steps when there is no fight on: he hurries, and is out as soon as he is near the door
   }
   const lob = (e, tx, ty, T) =>
     c.shots.push({
