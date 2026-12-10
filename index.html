@@ -18454,7 +18454,8 @@ function devMenu() {
     box.appendChild(w);
     const vr = document.createElement('div');
     const lm = new Date(document.lastModified),
-      day = isNaN(lm) ? '' : lm.getFullYear() + '-' + String(lm.getMonth() + 1).padStart(2, '0') + '-' + String(lm.getDate()).padStart(2, '0');
+      z2 = n => String(n).padStart(2, '0'),
+      day = isNaN(lm) ? '' : lm.getFullYear() + '-' + z2(lm.getMonth() + 1) + '-' + z2(lm.getDate()) + ' ' + z2(lm.getHours()) + ':' + z2(lm.getMinutes()); /* to the minute, in the player's own time (MELO 2026-12-10) */
     vr.textContent = APPVER ? L.ver(APPVER + (APPBUILD ? ' (' + APPBUILD + ')' : '')) : L.webVer(day); /* the apps: their version and build number, written in by the builds; the web: the day the page was put up (its Last-Modified), nothing typed by hand (MELO 2026-12-10) */
     vr.style.cssText = `margin-top:10px;text-align:center;font:200 11px ${THINF};letter-spacing:.14em;color:rgba(255,252,244,.5)`;
     box.appendChild(vr); /* the version, at the foot of the developer menu (MELO 2026-12-08; not on the title) */
