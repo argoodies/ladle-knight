@@ -2540,7 +2540,7 @@ function makeTitleArt(BIG) {
     bx0 = Math.min(xL - BIG * 0.6, cox + 0.05 * k) - 16,
     bx1 = xL + tw + BIG * 0.3 + 16,
     by0 = Math.min(coy + 0.4 * k, ty - BIG * 1.1) - 8,
-    by1 = Math.max(TIP[1], ty + BIG * 0.5) + 16,
+    by1 = Math.max(TIP[1], ty + BIG * 0.5) + 16 + (LANG !== 'en' ? BIG * 0.6 : 0), // room for the Chinese line under Knight
     cv = () => {
       const c = document.createElement('canvas');
       c.width = Math.ceil((bx1 - bx0) * DPR);
@@ -2657,17 +2657,19 @@ function makeTitleArt(BIG) {
   }
   g.restore();
   if (zhName) {
-    // 汤勺骑士 / 湯勺騎士 in 铁蒺藜体 (the glyphs in TITLEZH), four of one size, slanted like Ladle, after it; their ink as tall
-    // as Ladle's and level with it, top and bottom (MELO 2026-12-10)
+    // 汤勺骑士 / 湯勺騎士 in 铁蒺藜体 (the glyphs in TITLEZH), four of one size, each as tall as Ladle's d, spaced out and slanted like the
+    // English, on a line of its own centred under Knight (MELO 2026-12-10 'B'; beside Ladle it read as one with Ladle; right-aligned
+    // under Knight and a column after Knight were also tried)
     g.font = fnt(sm);
     g.textBaseline = 'middle';
-    const m = g.measureText('Ladle'),
-      md = g.measureText('d'), // each character as tall as Ladle's d, standing on the same line (MELO 2026-12-10; .8 of it was tried)
-      lBot = sy + md.actualBoundingBoxDescent,
-      lTop = sy - md.actualBoundingBoxAscent,
-      lx = xL - BIG * 0.42 + m.actualBoundingBoxRight, // Ladle's right end where the slant leaves it, at its middle (its top leans further right; the gap allows for it)
+    const md = g.measureText('d');
+    g.font = fnt(BIG);
+    const mk = g.measureText('Knight'),
+      kRight = xL + mk.actualBoundingBoxRight,
+      kBot = ty + mk.actualBoundingBoxDescent,
+      dH = md.actualBoundingBoxAscent + md.actualBoundingBoxDescent,
       E = 200,
-      gap = 0.1,
+      gap = 0.45,
       tc = document.createElement('canvas');
     tc.width = Math.ceil(E * (4 + 3 * gap) + 40);
     tc.height = Math.ceil(E * 1.6);
@@ -2692,12 +2694,15 @@ function makeTitleArt(BIG) {
         if (y < y0) y0 = y;
         if (y > y1) y1 = y;
       }
-    const k2 = (lBot - lTop) / (y1 - y0 + 1),
-      ym = (lTop + lBot) / 2,
-      left = lx + sm * 0.42 - SK * (ym - ty); // slanted like Ladle (MELO 2026-12-10): placed in the slant's own coordinates, its middle where it was
+    const iw = x1 - x0 + 1,
+      ih = y1 - y0 + 1,
+      k2 = dH / ih,
+      top = kBot + BIG * 0.14,
+      left = xL - BIG * 0.12 + (mk.actualBoundingBoxRight + BIG * 0.12 - iw * k2) / 2; // centred under Knight
+    const ym = top + (ih * k2) / 2;
     g.save();
     g.transform(1, 0, SK, 1, -SK * ty, 0);
-    g.drawImage(tc, x0, y0, x1 - x0 + 1, y1 - y0 + 1, left, lTop, (x1 - x0 + 1) * k2, (y1 - y0 + 1) * k2);
+    g.drawImage(tc, x0, y0, iw, ih, left - SK * (ym - ty), top, iw * k2, ih * k2);
     g.restore();
   }
   // the cut and the glowing letters flattened into one picture, so it fades in as one: two layers each half-faded would let the cut show through the letters
