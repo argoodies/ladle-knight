@@ -17097,7 +17097,7 @@ function drawStory(t) {
   if (st.card) {
     const cd = st.card,
       sh = ctx.createRadialGradient(W / 2, H * 0.44, 0, W / 2, H * 0.44, W * 0.62);
-    sh.addColorStop(0, css([6, 4, 16], 0.55 * clamp(cd.t / 0.8)));
+    sh.addColorStop(0, css([6, 4, 16], 0.55 * clamp(cd.t / 1.8)));
     sh.addColorStop(1, css([6, 4, 16], 0));
     ctx.save();
     ctx.translate(0, H * 0.44);
@@ -17106,8 +17106,8 @@ function drawStory(t) {
     ctx.fillStyle = sh;
     ctx.fillRect(0, 0, W, H * 2);
     ctx.restore();
-    drawChapter(t, cd.t, true);
-    if (cd.t > 1.6) tapHint('tapGo', cd.t - 1.6); // over the rain and the drawing back: a soft shade so it reads over the town, the chapter's card, then "tap anywhere to continue"
+    drawChapter(t, (cd.t * 0.8) / 1.8, true); /* fading up over 1.8 s, as the thicket's closing card does (MELO 2026-12-10; it took 0.8 s) */
+    if (cd.t > 2.4) tapHint('tapGo', cd.t - 2.4); // over the rain and the drawing back: a soft shade so it reads over the town, the chapter's card, then "tap anywhere to continue"
     if (cd.out != null) {
       ctx.fillStyle = css([6, 4, 16], clamp(cd.out));
       ctx.fillRect(0, 0, W, H);
@@ -17608,11 +17608,18 @@ function churchTalk(n) {
   } // the practice hall: she offers the chapter again
   c.say = { n, text: last ? S().congrats(save.runs || 1) : S().thanks, t: last ? 3.4 : 2.4, bye: !last, end: last }; /* both chapters end with her congratulations (MELO 2026-12-05; the thicket's was thank you) */
   chime(n.who === 'saint' ? 74 : 78, 0, 0.12);
-  if (last && !c.ch2) girlGift('longbow', n);
+  if (last && !c.ch2) {
+    // chapter one cleared: as the flower girl says her congratulations she hands the chef a longbow (MELO 2026-12-10). It flies
+    // from her to him, as a thing out of the chest does, and goes into the backpack; with no room it drops beside her at once
+    if (roomFor(['longbow'])) {
+      c.fly = { id: 'longbow', n, t: 0, girl: true };
+      chime(72, 0, 0.12);
+      chime(79, 0.1, 0.12);
+    } else girlGift('longbow', n);
+  }
 }
 function girlGift(id, n) {
-  // chapter one cleared: as the flower girl says her congratulations she hands the chef a longbow (MELO 2026-12-10), into the
-  // backpack, or onto the floor beside her when there is no room
+  // the flower girl's longbow arrives: into the backpack, or onto the floor beside her when there is no room
   if (roomFor([id]) && give(id)) {
     churchBanner(S().got(S().items[id][0]), 3);
     bagGlow();
@@ -18306,9 +18313,9 @@ function updateChurch(dt) {
     else if (bye && c.done) churchRest();
   }
   if (c.fly && (c.fly.t += dt) > 1.1) {
-    const id = c.fly.id;
+    const f = c.fly;
     c.fly = null;
-    churchGift(id);
+    f.girl ? girlGift(f.id, f.n) : churchGift(f.id);
   }
   for (const b of c.stains) b.t += dt;
   c.lit = c.done ? Math.min(1, c.lit + dt / 2.2) : Math.max(0, c.lit - dt / 1.2);
