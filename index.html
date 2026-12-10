@@ -346,7 +346,8 @@ const STR = {
       },
       alchHi: '厨师你好。',
       recalled: '回到小镇了。',
-      backTower: '回到钟楼了。',
+      welcomeBack: '欢迎回来。',
+      restFirst: '先去恢复一下吧。',
       cantSell: n => `我不收${n}。`,
       cantForge: n => `我不能用${n}锻造。`,
       recallTown: '在小镇无法使用。',
@@ -591,7 +592,8 @@ const STR = {
       },
       alchHi: '廚師你好。',
       recalled: '回到小鎮了。',
-      backTower: '回到鐘樓了。',
+      welcomeBack: '歡迎回來。',
+      restFirst: '先去恢復一下吧。',
       cantSell: n => `我不收${n}。`,
       cantForge: n => `我不能用${n}鍛造。`,
       recallTown: '在小鎮無法使用。',
@@ -849,7 +851,8 @@ const STR = {
       },
       alchHi: 'Hello chef.',
       recalled: 'Back in town.',
-      backTower: 'Back in the clock tower.',
+      welcomeBack: 'Welcome back.',
+      restFirst: 'Go and get some rest first.',
       cantSell: n => `I don't take the ${n}.`,
       cantForge: n => `I can't forge with the ${n}.`,
       recallTown: "Can't use it in town.",
@@ -8648,6 +8651,7 @@ function enterTower() {
     seen: false,
     say: null,
     circle: false,
+    manIn: null,
     warpT: 0,
     dark: 0, // every visit starts afresh: the torch burning, the circle unlit (MELO 2026-11-30)
     talked: false, // spoken to on this visit: his sparkle is gone until you come in again (MELO 2026-11-30)
@@ -8732,7 +8736,10 @@ function updateTower(dt) {
   tw.x = clamp(tw.x, 0.4, TN - 0.4);
   tw.y = clamp(tw.y, 0.4, TN - 0.4);
   if (tw.warpT > 0) tw.warpT -= dt;
-  if (tw.sayIn > 0 && (tw.sayIn -= dt) <= 0) tw.say = { text: S().backTower, t: 3 }; /* back by the flower girl's circle */
+  if (tw.manIn && (tw.manIn.t -= dt) <= 0) {
+    tw.msay = { text: S()[tw.manIn.k], t: 3 };
+    tw.manIn = null;
+  } /* back from a chapter: a moment after, the storyteller speaks */
   for (const [x, y] of [TTORCH, TMAN]) {
     const ex = tw.x - x,
       ey = tw.y - y,
@@ -15903,11 +15910,17 @@ function leaveChurch() {
 }
 function churchToTower() {
   // the flower girl's circle home: back in the tower room, standing in its circle, which stays lit (every other way into the tower
-  // finds it out), and a moment later he says he is back in the clock tower (MELO 2026-12-10; going straight to the town's door was tried)
+  // finds it out); the chef says nothing, and a moment later the storyteller says welcome back (MELO 2026-12-10; going straight to
+  // the town's door, and the chef saying he was back, were tried)
   leaveChurch();
   tw.circle = true;
   tw.dark = 1;
-  tw.sayIn = 0.6;
+  tw.manIn = { t: 0.6, k: 'welcomeBack' };
+}
+function churchFallHome() {
+  // a fall: back in the tower with one heart, and the storyteller tells him to go and get some rest first (MELO 2026-12-10)
+  leaveChurch();
+  tw.manIn = { t: 0.6, k: 'restFirst' };
 }
 function devRating(b) {
   // developer mode: ask for a rating now, ignoring the once-only flags; what became of it is written on the button itself
@@ -17786,7 +17799,7 @@ function updateChurch(dt) {
     if (c.down <= 0) {
       save.hp = 1;
       saveNow();
-      return leaveChurch();
+      return churchFallHome();
     }
   } /* a fall: back in the tower with one heart (MELO 2026-11-28) */
   // you wake up back outside
