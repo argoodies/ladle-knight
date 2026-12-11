@@ -2515,6 +2515,7 @@ let storyFrame = false,
   zoomTarget = 1,
   camX = 0,
   camY = 0,
+  camSeen = 0, // when the town was last drawn: a gap means he has just come back to it
   titleK = 1; // titleK: how much of the title's framing is in the camera (1 on the title, easing to 0 in the game)
 let starCache = null;
 let moonAt = null; // set while the town sky is drawn, so the stars keep clear of the moon
@@ -5340,6 +5341,12 @@ function drawWorld(t, dt) {
     FARY = -0.25,
     fx = lerp(player.x, FARX, zoomOut),
     fy = lerp(player.y, FARY, zoomOut); // zoomed out, the town sits in the middle of the screen (MELO 2026-11-17; was 1.5, -1.5, left of centre)
+  const camNow = performance.now();
+  if (camNow - camSeen > 250) {
+    camX = fx;
+    camY = fy;
+  } /* back in the town from anywhere (the recall stone, the tower's door after the girl's circle, any building): the view starts on him, no sweep across the town (MELO 2026-12-11) */
+  camSeen = camNow;
   camX = lerp(camX, fx, 1 - Math.pow(0.01, dt));
   camY = lerp(camY, fy, 1 - Math.pow(0.01, dt));
   const v = wv;
@@ -16950,7 +16957,7 @@ function drawStory(t) {
     c.storyIn = true;
     drawChurch(t, 0);
     c.storyIn = false;
-    ctx.fillStyle = css([6, 4, 16], clamp(st.t / 1.6));
+    ctx.fillStyle = css([6, 4, 16], clamp(st.t / 1.5)); /* down to black as fast as the thicket's (MELO 2026-12-11; was 1.6 s) */
     ctx.fillRect(0, 0, W, H);
     return;
   } // first the church goes dark
@@ -17385,7 +17392,7 @@ function churchCleared() {
   if (c.tier === TIERS && !c.storyDone) {
     if (!c.story) {
       hushAll();
-      c.story = { i: -1, t: -5 }; // a moment to see it fall, then the dark
+      c.story = { i: -1, t: -C2_DARK }; // a moment to see it fall, then the dark: as long as the thicket's great demon lies there (MELO 2026-12-11; was 5 s)
       c.fight = false;
       c.bannerT = 0;
       churchClear();
