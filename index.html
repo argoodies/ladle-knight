@@ -21592,6 +21592,11 @@ function frame(now) {
     if (mode === 'world') updateWorld(dt);
     drawWorld(T, dt);
   }
+  if (mode !== hudMode && mode !== 'world' && mode !== 'title') {
+    player.sayT = 0;
+    for (const n of npcs) n.sayT = 0;
+    recallSay = 0;
+  } /* out of the town: whatever he or the townsfolk were saying there is done with, not left to pop up over a head when he next walks out into it (MELO 2026-12-11) */
   if (mode !== hudMode) {
     hudMode = mode;
     hudA = hpNow() < 6 ? 1 : 0;
