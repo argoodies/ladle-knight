@@ -8,14 +8,14 @@
   6 the view from the top of the clock tower at night, the moment the shooting star crosses the sky
   7 ordinary play: the chef on the path in the town at night, close up, as in the game
 usage: tools/mkshots2.py [langs] [iphone|ipad|both]     e.g. tools/mkshots2.py hans iphone
-out: /dev/shm/botc/shots4/<locale>/iphone_N.png (1290x2796) and ipad_N.png (2048x2732)"""
+out: /dev/shm/botc/shots4/<locale>/iphone_N.png (1320x2868) and ipad_N.png (2048x2732)"""
 import os, sys, subprocess
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HS = '/root/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell'
 OUT = os.environ.get('OUT', '/dev/shm/botc/shots7')
 LOC = {'hans': 'zh-Hans', 'hant': 'zh-Hant', 'en': 'en-US'}
-COMMON = "if (innerWidth < 500) document.documentElement.style.setProperty('--sat', '59px'); window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; save.cards.recall = 1; }, 250);"  # 0.2.3: the iPhone's top safe area as on a 6.7" Dynamic Island phone (59pt, the status bar hidden but the island still there), so the backpack and hearts sit where they do on the device (MELO 2026-12-11; the iPad has none with the status bar hidden); 0.1.17: an iced coffee in the drink well in every shot (MELO 2026-11-30); 0.1.18: the recall stone is a backpack item, no equip slot; the hearts bar shows only where the game shows it (hidden at full health in town and shops)
+COMMON = "if (innerWidth < 500) document.documentElement.style.setProperty('--sat', '62px'); window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; save.cards.recall = 1; }, 250);"  # 0.2.3: the iPhone's top safe area as on a 6.7" Dynamic Island phone (59pt, the status bar hidden but the island still there), so the backpack and hearts sit where they do on the device (MELO 2026-12-11; the iPad has none with the status bar hidden); 0.1.17: an iced coffee in the drink well in every shot (MELO 2026-11-30); 0.1.18: the recall stone is a backpack item, no equip slot; the hearts bar shows only where the game shows it (hidden at full health in town and shops)
 SCENES_ALL = {
  1: """setTimeout(() => { enterStall(); fade = 0; const want = { chili: 2, cilantro: 2, beef: true };      /* 0.1.17 (MELO 2026-11-30): chili twice, cilantro and beef, all in the bowl, the pot left empty */      // the drunk orders a plain beef noodle, the shortest way he can say it
       let text = orderText(want); for (let k = 0; k < 80; k++) { const t2 = orderText(want); if (t2.length < text.length) text = t2; }
@@ -66,8 +66,8 @@ for lg in langs:
     for n in SCENES:
         p = page(n, lg)
         if dev in ('iphone', 'both'):
-            subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=430,932', '--force-device-scale-factor=3', '--virtual-time-budget=7000', f'--screenshot={d}/iphone_{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
-            im = Image.open(f'{d}/iphone_{n}.png').convert('RGB'); assert im.size == (1290, 2796), im.size; im.save(f'{d}/iphone_{n}.png')
+            subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=440,956', '--force-device-scale-factor=3', '--virtual-time-budget=7000', f'--screenshot={d}/iphone_{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
+            im = Image.open(f'{d}/iphone_{n}.png').convert('RGB'); assert im.size == (1320, 2868), im.size; im.save(f'{d}/iphone_{n}.png')
         if dev in ('ipad', 'both'):
             # 0.2.6: the app shows the page as it is, like the web (MELO 2026-12-13)
             subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=1024,1366', '--force-device-scale-factor=2', '--virtual-time-budget=7000', f'--screenshot={d}/ipad_s{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
