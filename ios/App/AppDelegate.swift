@@ -56,19 +56,6 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
         config.userContentController.addUserScript(
             WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         config.userContentController.add(self, name: "gc")
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            // the page must see the sharpness it is really shown at: the screen's own times fit()'s enlargement
-            config.userContentController.addUserScript(WKUserScript(source: """
-                (() => { const d = window.devicePixelRatio; window.__k = \(enlargement);
-                  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => d * window.__k });
-                  window.__fit = (w, k) => { window.__k = k;
-                    const m = document.querySelector('meta[name=viewport]');
-                    if (m) m.content = 'width=' + w + ',user-scalable=no,viewport-fit=cover';
-                    window.dispatchEvent(new Event('resize')); }; })();
-                """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-            config.userContentController.addUserScript(
-                WKUserScript(source: fitCall, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-        }
 
         webView = WKWebView(frame: view.bounds, configuration: config)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -86,21 +73,6 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
         }
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         signIn()
-    }
-
-    // iPad: the whole game, scene and buttons alike, drawn a little larger, as if on a big phone (MELO 2026-12-06): the page is laid out
-    // about 540 points wide, the window's short side, and its viewport blown up to fill the window. Not webView.pageZoom: on iPadOS 27
-    // that left everything position:fixed, the canvas first of all, 1.7 times too big and cut off (MELO 2026-12-12)
-    private var enlargement: CGFloat { min(1.7, max(1, min(view.bounds.width, view.bounds.height) / 540)) }
-    private var fitCall: String { "window.__fit && window.__fit(\(Int((view.bounds.width / enlargement).rounded())), \(enlargement))" }
-    private var fitted = CGSize.zero
-
-    // the window's size changed: fit again
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        guard UIDevice.current.userInterfaceIdiom == .pad, view.bounds.size != fitted, view.bounds.width > 0 else { return }
-        fitted = view.bounds.size
-        webView?.evaluateJavaScript(fitCall, completionHandler: nil)
     }
 
     // Game Center: sign in once at launch, then send up whatever was earned before sign-in

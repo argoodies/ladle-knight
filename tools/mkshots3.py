@@ -69,7 +69,7 @@ for lg in langs:
             subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=430,932', '--force-device-scale-factor=3', '--virtual-time-budget=7000', f'--screenshot={d}/iphone_{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
             im = Image.open(f'{d}/iphone_{n}.png').convert('RGB'); assert im.size == (1290, 2796), im.size; im.save(f'{d}/iphone_{n}.png')
         if dev in ('ipad', 'both'):
-            # 0.1.23: the app zooms the page 1.7x on a 12.9" iPad (pageZoom in AppDelegate), so the page is laid out 602x804 and drawn at 3.4x (MELO 2026-12-06)
-            subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=602,804', '--force-device-scale-factor=3.4', '--virtual-time-budget=7000', f'--screenshot={d}/ipad_s{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
+            # 0.2.6: the app shows the page as it is, like the web (MELO 2026-12-13)
+            subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=1024,1366', '--force-device-scale-factor=2', '--virtual-time-budget=7000', f'--screenshot={d}/ipad_s{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
             im = Image.open(f'{d}/ipad_s{n}.png').convert('RGB'); assert abs(im.size[0] - 2048) < 8 and abs(im.size[1] - 2732) < 8, im.size; im.resize((2048, 2732), Image.LANCZOS).save(f'{d}/ipad_{n}.png'); os.remove(f'{d}/ipad_s{n}.png')
         print(lg, n, 'ok')
