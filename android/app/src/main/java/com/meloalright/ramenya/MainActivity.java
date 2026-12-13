@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
             getWindow().setAttributes(lp);
         }
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(14, 12, 36));
+        web.setBackgroundColor(Color.BLACK);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);

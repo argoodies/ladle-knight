@@ -45,7 +45,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 14 / 255, green: 12 / 255, blue: 36 / 255, alpha: 1)
+        view.backgroundColor = .black // the launch screen is black too; the game fades in from it
 
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
