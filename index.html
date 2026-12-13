@@ -16002,9 +16002,13 @@ function churchThrow(src, dx, dy) {
   churchHurt(src);
   if (c.hp < was && c.down <= 0) {
     c.p.kb = { t: 0, x: dx / d, y: dy / d };
-    c.p.target = null;
-    c.p.arrived = true;
-  } // whoever he was after, or wherever he was going, is off: he stays where he lands until told again (MELO 2026-12-13)
+    churchHalt();
+  }
+}
+function churchHalt() {
+  // a blow that moves him: whoever he was after, or wherever he was going, is off; he stays where he ends up until told again (MELO 2026-12-13)
+  church.p.target = null;
+  church.p.arrived = true;
 }
 function churchPoof(e, col) {
   church.fx.push({
@@ -18005,7 +18009,11 @@ function updateChurch(dt) {
       e.x = nx;
       e.y = ny;
       e.dash -= st;
-      if (Math.hypot(p.x - e.x, p.y - e.y) < 0.8) churchHurt(e);
+      if (Math.hypot(p.x - e.x, p.y - e.y) < 0.8) {
+        const was = c.hp;
+        churchHurt(e);
+        if (c.hp < was) churchHalt(); /* the charge shoves him along as it is, so it calls him off too (MELO 2026-12-13) */
+      }
       if (moved < st * 0.35) e.dash = 0;
       if (e.dash <= 0) e.cd = rest;
     };
