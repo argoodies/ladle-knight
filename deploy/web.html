@@ -16000,7 +16000,11 @@ function churchThrow(src, dx, dy) {
     was = c.hp,
     d = Math.hypot(dx, dy) || 1;
   churchHurt(src);
-  if (c.hp < was && c.down <= 0) c.p.kb = { t: 0, x: dx / d, y: dy / d };
+  if (c.hp < was && c.down <= 0) {
+    c.p.kb = { t: 0, x: dx / d, y: dy / d };
+    c.p.target = null;
+    c.p.arrived = true;
+  } // whoever he was after, or wherever he was going, is off: he stays where he lands until told again (MELO 2026-12-13)
 }
 function churchPoof(e, col) {
   church.fx.push({
