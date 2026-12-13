@@ -14911,6 +14911,8 @@ function churchBump(o) {
   }
 } // pushed back out, and a little round it on the side away from the wall, so walking straight at one slides past
 const zoneOf = () => (church.ch2 ? [CX0, CX1] : [3, CX1]); // the foes keep off the steps of the cross (the thicket has none)
+const KB_D = 2,
+  KB_T = 0.25; // how far a whirlwind's blow or an arrow throws the chef, in floor tiles, and in how many seconds
 const POI = { body: [62, 46, 88] },
   IMP = { kind: 'demon', body: [222, 52, 66], head: [246, 170, 150] };
 const church = { p: {}, foes: [], shots: [], waves: [], cones: [], fx: [], npcs: [], stains: [] };
@@ -15991,6 +15993,14 @@ function churchHurt(src) {
     c.burns = [];
     churchBanner(S().churchDown, 2.2);
   }
+}
+function churchThrow(src, dx, dy) {
+  // a blow that also throws the chef back along (dx, dy); one that does not land (the cross turned it, or he was just hit), or that fells him, does not
+  const c = church,
+    was = c.hp,
+    d = Math.hypot(dx, dy) || 1;
+  churchHurt(src);
+  if (c.hp < was && c.down <= 0) c.p.kb = { t: 0, x: dx / d, y: dy / d };
 }
 function churchPoof(e, col) {
   church.fx.push({
@@ -17802,6 +17812,7 @@ function updateChurch(dt) {
     if (c.freeze <= 0) sfx(330, 0.4, 0.08, 'sine');
   }
   if (c.down > 0) {
+    p.kb = null;
     c.down -= dt;
     if (c.down <= 0) {
       save.hp = 1;
@@ -17824,7 +17835,17 @@ function updateChurch(dt) {
       d = Math.hypot(dx, dy),
       reach = e ? wReach() - 0.14 : 0.02;
     p.vx = p.vy = 0;
-    p.moving = d > reach;
+    p.moving = d > reach && !p.kb;
+    if (p.kb) {
+      const k = p.kb,
+        far = t => KB_D * (1 - (1 - t / KB_T) ** 2), // fast at first, then slowing to a stop
+        t1 = Math.min(KB_T, k.t + dt),
+        st = far(t1) - far(k.t);
+      p.x += k.x * st;
+      p.y += k.y * st;
+      k.t = t1;
+      if (t1 >= KB_T) p.kb = null;
+    } // thrown by a whirlwind or an arrow: he cannot walk until he has landed; walls, the torch and the rest stop him as ever
     if (!e && !p.exit && d < 0.2) p.arrived = true; // close enough counts as there, even with a whirlwind tugging at you
     if (p.moving) {
       const sp = p.exit ? 7 : 3.9 * (1 + stat('speed') / 100),
@@ -18118,7 +18139,10 @@ function updateChurch(dt) {
         step(e.ax, e.ay, 3.9);
         if (e.x <= Z[0] || e.x >= Z[1]) e.ax = -e.ax;
         if (e.y <= CY0 || e.y >= CY1) e.ay = -e.ay;
-        if (Math.hypot(p.x - e.x, p.y - e.y) < 0.95) churchHurt(e);
+        if (Math.hypot(p.x - e.x, p.y - e.y) < 0.95) {
+          const away = Math.hypot(p.x - e.x, p.y - e.y) > 0.05;
+          churchThrow(e, away ? p.x - e.x : e.ax, away ? p.y - e.y : e.ay); /* two tiles straight away from it (MELO 2026-12-13) */
+        }
         if (e.spin <= 0) e.cd = 2.6;
       } else if (e.wind > 0) {
         e.wind -= dt;
@@ -18200,7 +18224,7 @@ function updateChurch(dt) {
       {
         const was = [p.x, p.y];
         pull(p, churchXmin(), churchXmax());
-        if (!p.moving && !p.target) {
+        if (!p.moving && !p.target && !p.kb) {
           p.tx += p.x - was[0];
           p.ty += p.y - was[1];
         }
@@ -18268,7 +18292,7 @@ function updateChurch(dt) {
       } /* the great demon's arrow sets alight the whole line it passes over, for two seconds (MELO 2026-12-04) */
     if (Math.hypot(p.x - b.x, p.y - b.y) < 0.45) {
       b.d = 99;
-      churchHurt(b.src);
+      churchThrow(b.src, b.ax, b.ay); /* two tiles on, the way the arrow flew (MELO 2026-12-13) */
     }
   }
   c.beams = (c.beams || []).filter(b => b.d < (b.max || 4.6));
@@ -19361,7 +19385,7 @@ function drawChurch(t, dt) {
       ell(q[0], q[1], r, r * 0.577, [232, 44, 60], 0.5 * (1 - u));
     }
 
-  if (p.moving && !p.target && !past) {
+  if ((p.moving || (p.kb && !p.arrived)) && !p.target && !past) {
     const q = P(p.tx, p.ty);
     ell(q[0], q[1], s * 0.26, s * 0.13, [255, 240, 200], 0.4);
   } // where the chef is walking to (not in the story's church of years ago)
