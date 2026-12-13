@@ -8,7 +8,7 @@
 <title>汤勺骑士</title>
 <style>
 :root{--serif:"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei UI",sans-serif}
-html,body{margin:0;height:100%;background:#0e0c24;overflow:hidden;touch-action:none;font-family:var(--serif);font-weight:300;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;font-family:var(--serif);font-weight:300;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #top{position:fixed;top:calc(10px + max(env(safe-area-inset-top), var(--sat, 0px)));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:6}
 #top>*{pointer-events:auto}
@@ -21551,6 +21551,7 @@ function pillSky() {
   st.setProperty('--mo', css(mm([120, 90, 170], [255, 236, 170]), mm(0.16, 0.2)));
   st.setProperty('--mf', css(mm([58, 42, 88], [255, 233, 176])));
 }
+let openK = 1; // the game opens from black, as the apps' launch screen is, and the sky fades in whatever the hour (MELO 2026-12-13)
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
@@ -21658,6 +21659,11 @@ function frame(now) {
     ctx.fillStyle = css([14, 12, 36], clamp(fade));
     ctx.fillRect(0, 0, W, H);
     fade -= dt * 1.6;
+  }
+  if (openK > 0) {
+    ctx.fillStyle = css([0, 0, 0], ease(clamp(openK)));
+    ctx.fillRect(0, 0, W, H);
+    openK -= Math.min(dt, 1 / 30) / 0.8;
   }
   if (recallRing && (recallRing.t += dt) < RING_T) {
     const u = recallRing.t / RING_T,
