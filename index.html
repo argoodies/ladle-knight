@@ -1972,38 +1972,33 @@ function soundKind() {
   } catch (e) {} // iOS 16 and older, and every other browser: nothing to set
 }
 soundKind();
-const SNDSTAY = 3, // in the game the button is there while the sound is off; turned on again, it stays this many seconds more, then fades out over SNDFADE (MELO 2026-12-14)
-  SNDFADE = 1.2;
-let sndT = 99; // since it was last tapped
-// in the town and the rooms the sound button keeps out of the way while the chef walks, and comes back once he has stood still a while (MELO 2026-12-14).
-// Not in the church or the thicket. The backpack's button never fades, as in 0.2.6
-const TOPWAIT = 1, // how long he stands before it comes back
-  TOPIN = 0.4,
-  TOPOUT = 0.25;
-let topA = 0,
-  topStill = 0,
-  topWas = null; // [mode, x, y] on the frame before
+// what shows only while it is needed (the sound button while the sound is off, the hearts out of a fight while any is missing) stays as long as it is needed;
+// after that it waits until the chef walks, fades out and is gone (MELO 2026-12-14). The backpack's button never fades, as in 0.2.6
+const GOFADE = 0.8;
+let chefWas = null, // [mode, x, y] on the frame before
+  chefWalks = false;
 const chefSpot = () =>
-  ({ world: () => player, stall: () => stall.owner, bar: () => bar, lib: () => lib, alch: () => alc, tower: () => tw })[mode]?.();
-function topTick(dt) {
-  const c = chefSpot();
-  if (!c) {
-    topA = 1;
-    topWas = null;
-    return;
-  }
-  const w = topWas,
-    same = w && w[0] === mode;
-  if (!same || Math.hypot(c.x - w[1], c.y - w[2]) > 0.05 * dt) topStill = 0;
-  else topStill += dt;
-  topWas = [mode, c.x, c.y];
-  if (!same) topA = 0; // just come in: it waits here too
-  const on = bag.open || topStill >= TOPWAIT; // the backpack open: at once
-  topA = clamp(topA + (on ? dt / TOPIN : -dt / TOPOUT));
+  ({ world: () => player, stall: () => stall.owner, bar: () => bar, lib: () => lib, alch: () => alc, tower: () => tw, church: () => church.p })[mode]?.();
+function walkTick(dt) {
+  const c = chefSpot(),
+    w = chefWas;
+  chefWalks = !!(c && w && w[0] === mode && Math.hypot(c.x - w[1], c.y - w[2]) > 0.05 * dt);
+  chefWas = c ? [mode, c.x, c.y] : null;
 }
+const stayer = () => ({ a: 0, go: false }); // a: how much it shows; go: on its way out
+function stayTick(o, need, dt) {
+  if (need) {
+    o.a = 1;
+    o.go = false;
+  } else if (o.a > 0) {
+    if (chefWalks) o.go = true;
+    if (o.go) o.a = Math.max(0, o.a - dt / GOFADE);
+  }
+}
+const sndStay = stayer(),
+  hudStay = stayer();
 function setMuted(m) {
   soundOff = m;
-  sndT = 0;
   try {
     localStorage.setItem('ctramen_mute', m ? '1' : '0');
   } catch (e) {}
@@ -11352,11 +11347,7 @@ function hudTap(x, y) {
   else playDrink(h[2], h);
   return true;
 } // a drink by the hearts tapped, anywhere the hearts show
-let hudMode = null,
-  hudA = 0, // how much the hearts show outside the church: 1 while any is missing, fading to 0 a while after they are full
-  hudFullT = null; // when they were last seen full, the healing done
-const HUD_HOLD = 2500,
-  HUD_FADE = 800;
+let hudMode = null;
 const hpLow = () => clamp(save.hp ?? 6, 1, 6) < 6; /* a heart short, out of the fight: she sparkles behind the coffee house's counter; none over the house itself (MELO 2026-12-06) */
 const hpNow = () => (mode === 'church' ? church.hp : clamp(save.hp ?? 6, 1, 6)); // the hearts last from scene to scene (MELO 2026-11-28): a fall leaves one; a drink in the coffee house fills them all
 function barSip() {
@@ -21694,27 +21685,21 @@ function frame(now) {
   } /* out of the town: whatever he or the townsfolk were saying there is done with, not left to pop up over a head when he next walks out into it (MELO 2026-12-11) */
   if (mode !== hudMode) {
     hudMode = mode;
-    hudA = hpNow() < 6 ? 1 : 0;
-    hudFullT = null;
+    hudStay.a = 0;
   } // a new scene: the hearts show at once if not full, not at all if full
-  if (hpNow() < 6) {
-    hudA = 1;
-    hudFullT = null;
-  } else if (hudA > 0 && church.heal == null) {
-    if (hudFullT == null) hudFullT = last;
-    hudA = 1 - clamp((last - hudFullT - HUD_HOLD) / HUD_FADE);
-  } /* in the town and its houses the hearts show while any is missing; filled up, they redden in, stay a few seconds, then fade away. The church and the open backpack always show them (MELO 2026-12-01) */
+  walkTick(dt);
+  stayTick(hudStay, hpNow() < 6 || (hudStay.a > 0 && !hudStay.go && church.heal != null), dt); /* in the town and its houses the hearts stay while any is missing; filled up, they redden in, and fade once the chef walks (MELO 2026-12-14). The church and the open backpack always show them (MELO 2026-12-01) */
   if (
     !bag.open &&
     mode !== 'title' &&
-    (mode === 'church' || hudA > 0) &&
+    (mode === 'church' || hudStay.a > 0) &&
     !(mode === 'world' && zoomTarget > 0.5) &&
     !storyHook &&
     !(mode === 'church' && (church.fight || church.story || church.chapter || church.cut2)) &&
     !(mode === 'tower' && tw.view)
   ) {
     ctx.save();
-    if (mode !== 'church') ctx.globalAlpha *= hudA;
+    if (mode !== 'church') ctx.globalAlpha *= hudStay.a;
     drawHud(hpNow(), 6, false); // the hearts and the drink across the top (MELO 2026-11-28)
     ctx.restore();
   }
@@ -21769,14 +21754,14 @@ function frame(now) {
     ctx.stroke();
   } else recallRing = null; // the same ring as a drink's, over the darkening too
   {
-    topTick(dt);
     const show = mode === 'title' || (mode === 'world' && zoomTarget > 0.5),
       sb = $('snd');
     if (sb.classList.contains('mute') !== soundOff) sb.classList.toggle('mute', soundOff);
     if (!show) $('langMenu').classList.remove('open');
     const k = mode === 'title' ? ease(clamp(((titleT0 == null ? -1 : titleT0) - 1.55) / 0.7)) : 1; // on the title it fades in once the title has (MELO 2026-12-01)
-    sndT += dt;
-    const ks = show ? k : (soundOff ? 1 : 1 - ease(clamp((sndT - SNDSTAY) / SNDFADE))) * ease(topA);
+    if (show && !soundOff) sndStay.a = 0; // the sound on before the game is entered: no button in it
+    else stayTick(sndStay, soundOff, dt);
+    const ks = show ? k : ease(sndStay.a);
     for (const [b, a] of [
       [$('lang'), show ? k : 0],
       [sb, ks],

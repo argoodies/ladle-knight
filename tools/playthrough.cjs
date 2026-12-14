@@ -214,7 +214,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await shut(); await js(() => { church.fight = false; for (const id of window.__fill) delete save.cards[id]; });      /* the backpack as it was before it was filled */
     note(`backpack ${r0.loose}/8, chest ${r0.was}${r0.was !== r0.id ? ' -> ' + r0.id : ''}: fell beside it ${fell} ("${said}"); ruby lifted, floor tapped: ruby ${r.ruby}, ${r0.id} ${r.got}, on the floor ${r.floor.join(',')}`);
     return !r0.room && fell && r.ruby === 0 && r.got === 1 && r.floor.includes('ruby') && !r.floor.includes(r0.id); });
-  await step('acc_hud_rule', async note => {      // the hearts: in the town and the houses only while any is missing (filled up, they fade a few seconds later); always in the church and with the backpack open (MELO 2026-12-01)
+  await step('acc_hud_rule', async note => {      // the hearts: in the town and the houses only while any is missing (filled up, they stay until the chef walks, then fade); always in the church and with the backpack open (MELO 2026-12-01)
     const shown = () => js(() => last - hudDrinkT <= 120);
     const out = {};
     for (const [k, f, hp] of [['town_full', 'world', 6], ['town_hurt', 'world', 4], ['stall_full', 'stall', 6], ['bar_hurt', 'bar', 4], ['lib_full', 'lib', 6], ['tower_full', 'tower', 6], ['alch_full', 'alch', 6], ['church_full', 'church', 6]]) {
@@ -231,13 +231,22 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
         sips.push(`${await js(() => save.hp)}${(await shown()) ? '' : ' (hidden!)'}`);
       }
       out.bar_free_drinks = sips.join('>'); out.bar_full_just_now = (await js(() => save.hp)) === 6 && sips.length === 1 && (await shown());      /* one drink fills them all (MELO, ca57e8a) */
-      await tick(1.5); out.bar_full_2s = await shown(); await tick(3); out.bar_full_5s = await shown();
+      await tick(1.5); out.bar_full_2s = await shown(); await tick(3); out.bar_full_5s = await shown(); await js(() => { bar.x = 3.5; bar.y = 3.5; bar.path = []; barGo([1, 2], null); }); await tick(2.5); out.bar_full_walked = await shown();
       await js(() => document.getElementById('bag').click()); await tick(1); out.faded_then_bag = await shown(); await js(() => document.getElementById('bag').click()); await tick(1);
-      await js(() => { SHIP.wait = false; bag.open = bag.sell = true; }); await tick(1); out.faded_then_sell_box = await shown(); await shut(); await tick(1); out.sell_box_shut = await shown();      /* faded away, the backpack and the selling box still bring them back */      /* full: they stay a few seconds after reddening in, then fade (MELO 2026-12-01) */
+      await js(() => { SHIP.wait = false; bag.open = bag.sell = true; }); await tick(1); out.faded_then_sell_box = await shown(); await shut(); await tick(1); out.sell_box_shut = await shown();      /* faded away, the backpack and the selling box still bring them back */      /* full: they stay until the chef walks, then fade (MELO 2026-12-14) */
     }
     note(JSON.stringify(out));
-    const want = { town_full: false, town_hurt: true, stall_full: false, bar_hurt: true, lib_full: false, tower_full: false, alch_full: false, church_full: true, stall_full_bag: true, bar_full_just_now: true, bar_full_2s: true, bar_full_5s: false, faded_then_bag: true, faded_then_sell_box: true, sell_box_shut: false };
+    const want = { town_full: false, town_hurt: true, stall_full: false, bar_hurt: true, lib_full: false, tower_full: false, alch_full: false, church_full: true, stall_full_bag: true, bar_full_just_now: true, bar_full_2s: true, bar_full_5s: true, bar_full_walked: false, faded_then_bag: true, faded_then_sell_box: true, sell_box_shut: false };
     return Object.keys(want).every(k => out[k] === want[k]); });
+  await step('acc_sound_button', async note => {      // off: the button stays, walking or not; on again: it stays until the chef walks, then fades and is gone, in a room and in the church (MELO 2026-12-14)
+    const out = {}, snd = () => js(() => { const s = getComputedStyle(document.getElementById('snd')); return s.display !== 'none' && +s.opacity > .9; }), flip = () => js(() => document.getElementById('snd').click());
+    for (const [k, f, walk] of [['bar', () => enterBar(), () => { bar.x = 3.5; bar.y = 3.5; bar.path = []; barGo([1, 2], null); }], ['church', () => enterChurch(), () => { church.p.x += .4; }]]) {
+      await shut(); await js(() => { mode = 'title'; frame(last + 1); }); await goIn(f, k); out[k + '_on'] = await snd();
+      await flip(); await tick(.3); await js(walk); await tick(.3); out[k + '_muted_walk'] = await snd(); await tick(3);
+      await flip(); await tick(6); out[k + '_on_still'] = await snd(); await js(walk); await tick(2.5); out[k + '_on_walked'] = await snd(); await tick(2); out[k + '_on_after'] = await snd();
+    }
+    note(JSON.stringify(out));
+    return Object.keys(out).every(k => out[k] === /_(muted_walk|on_still)$/.test(k)); });
   await step('acc_bag_stops', async note => {      // the backpack opened while the chef walks, by its button or by a box or the furnace: he stops first (the step he is on finished), nothing done on arriving, in every place (MELO 2026-12-01)
     const P = { world: () => [player.x, player.y], stall: () => [stall.owner.x, stall.owner.y], bar: () => [bar.x, bar.y], lib: () => [lib.x, lib.y], alch: () => [alc.x, alc.y], tower: () => [tw.x, tw.y], church: () => [church.p.x, church.p.y] };
     const IN = { world: () => { zoomTarget = 0; }, stall: () => enterStall(), bar: () => enterBar(), lib: () => enterLib(), alch: () => enterAlch(), tower: () => enterTower(), church: () => enterChurch() };
