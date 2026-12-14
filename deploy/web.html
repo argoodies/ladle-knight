@@ -1975,9 +1975,9 @@ soundKind();
 const SNDSTAY = 3, // in the game the button is there while the sound is off; turned on again, it stays this many seconds more, then fades out over SNDFADE (MELO 2026-12-14)
   SNDFADE = 1.2;
 let sndT = 99; // since it was last tapped
-// in the town and the rooms the corner buttons keep out of the way while the chef walks, and come back once he has stood still a while (MELO 2026-12-14).
-// Not in the church or the thicket: in a fight the backpack must be at hand
-const TOPWAIT = 1, // how long he stands before they come back
+// in the town and the rooms the sound button keeps out of the way while the chef walks, and comes back once he has stood still a while (MELO 2026-12-14).
+// Not in the church or the thicket. The backpack's button never fades, as in 0.2.6
+const TOPWAIT = 1, // how long he stands before it comes back
   TOPIN = 0.4,
   TOPOUT = 0.25;
 let topA = 0,
@@ -1997,8 +1997,8 @@ function topTick(dt) {
   if (!same || Math.hypot(c.x - w[1], c.y - w[2]) > 0.05 * dt) topStill = 0;
   else topStill += dt;
   topWas = [mode, c.x, c.y];
-  if (!same) topA = 0; // just come in: they wait here too
-  const on = bag.open || topStill >= TOPWAIT || (topStill > 0 && $('bag').classList.contains('gain')); // the backpack open, or a new thing in it as he stands there: at once
+  if (!same) topA = 0; // just come in: it waits here too
+  const on = bag.open || topStill >= TOPWAIT; // the backpack open: at once
   topA = clamp(topA + (on ? dt / TOPIN : -dt / TOPOUT));
 }
 function setMuted(m) {
@@ -21822,12 +21822,6 @@ function frame(now) {
     } // the button stays: a tap opens the bubble, another closes it
     set('gear', can && !!save.dev && !bag.open && !skOpen && !dbgOpen, 'block'); // developer mode: its gear wherever the backpack's button is (MELO 2026-11-28)
     set('bclose', false, 'block');
-    const op = topA >= 1 ? '' : ease(topA).toFixed(3);
-    for (const b of [$('bag'), $('gear')])
-      if (b.style.opacity !== op) {
-        b.style.opacity = op;
-        b.style.pointerEvents = topA < 0.5 ? 'none' : '';
-      }
   } // with the backpack open the only button is a cross, and all it does is close the backpack
   pillSky();
   musicTick();
