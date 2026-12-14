@@ -49,7 +49,6 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
 #leave{display:none!important}
 #snd .off,#snd.mute .on{display:none}
 #snd.mute .off{display:inline}
-#langMenu.open~#snd{visibility:hidden}      /* under the language button (MELO 2026-12-14): the open menu takes its place */
 #langMenu{display:none;position:absolute;left:0;top:46px;z-index:5;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:var(--mb);border:1px solid var(--pd);backdrop-filter:blur(6px)}
 #langMenu.open{display:flex}
 #langMenu button{appearance:none;border:0;border-radius:11px;padding:9px 18px;font:300 15px var(--serif);letter-spacing:.08em;color:var(--mt);background:transparent;white-space:nowrap;text-align:left;cursor:pointer}
@@ -63,7 +62,6 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
   <div style="display:flex;gap:8px;position:relative">
     <button class="pill" id="lang" style="display:none;padding:8px 11px;line-height:0" aria-label="Language"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 2.2v2.3M2.6 5.6h9.8M10.4 5.6C9.3 9.6 6.9 12.2 3.2 13.8M5.6 7.6c1.5 2.7 3.7 4.8 6.6 6.1"/><path d="M13.2 21.6l4.3-10.4 4.3 10.4M14.8 17.9h5.4"/></svg></button>      <!-- 文A: the language button -->
     <div id="langMenu"><button data-l="hans">简体中文</button><button data-l="hant">繁體中文</button><button data-l="en">English</button><button data-l="auto">跟随系统</button></div>
-    <button class="pill" id="snd" style="display:none;position:absolute;left:0;top:44px;padding:8px 11px;line-height:0" aria-label="Sound"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.2v5.6h3.8L12 19.2V4.8L6.8 9.2z"/><path class="on" d="M15.6 9a4.2 4.2 0 0 1 0 6M18.4 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.4l5.2 5.2M21.2 9.4L16 14.6"/></svg></button>
     <button class="pill" id="leave" style="display:none">← 离开</button>
     <button class="pill" id="bclose" style="display:none;padding:8px 11px;line-height:0" aria-label="close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="pill" id="zoom" style="display:none;padding:8px 11px;line-height:0" aria-label="全景"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
@@ -72,6 +70,7 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
     </div>
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;position:relative">      <!-- top right: the coins, and the debug button under them (MELO 2026-11-18) -->
+    <button class="pill" id="snd" style="display:none;padding:8px 11px;line-height:0" aria-label="Sound"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.2v5.6h3.8L12 19.2V4.8L6.8 9.2z"/><path class="on" d="M15.6 9a4.2 4.2 0 0 1 0 6M18.4 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.4l5.2 5.2M21.2 9.4L16 14.6"/></svg></button>
     <button class="pill" id="coin" aria-label="coins"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M14.6 9.1c-.5-.8-1.5-1.3-2.6-1.3-1.5 0-2.6.8-2.6 1.9 0 2.6 5.3 1.5 5.3 4.2 0 1.2-1.2 2-2.7 2-1.2 0-2.2-.5-2.8-1.3M12 6.2v11.6" stroke-width="1.8"/></svg><span id="coinN">0</span></button>      <!-- the skill tree, a clear capsule in the top right, its mark four arrows as in Diablo II (MELO 2026-11-21); the debug gear goes under it (MELO 2026-11-21) -->
     <button class="pill" id="gear" style="display:none;padding:8px 11px;line-height:0" aria-label="debug"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
@@ -1960,7 +1959,7 @@ let AC = null,
   boilGain = null,
   mode = 'title';
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-// the sound, on or off: the button under the language one on the title, remembered (MELO 2026-12-14). On, an iPhone takes it for media, as a music player's, so the
+// the sound, on or off: the button at the title's top right, remembered (MELO 2026-12-14). On, an iPhone takes it for media, as a music player's, so the
 // side switch does not silence it, and other apps' music stops for it; off, it counts as a game's background sound again, so other apps' music plays on
 const VOL = 0.85;
 let soundOff = false;
@@ -2767,6 +2766,9 @@ let titleBox = null; // where the title's letters sit (and how far they have fad
 // the sun by day, by night a round moon the same size in the colour of autumn wood
 const ORBD = [255, 216, 150],
   ORBN = [236, 196, 132];
+const ORBR = 26,
+  ORBGAP = 30,
+  orbY = () => Math.max(H * 0.13, $('top').getBoundingClientRect().top + 36 + ORBGAP + ORBR); // its height over the town: clear of the corner buttons' row, which a phone's notch pushes down (MELO 2026-12-14)
 function drawOrb(x, y, r, n) {
   circ(x, y, r, mix(ORBD, ORBN, n));
 }
@@ -2859,7 +2861,8 @@ const CLOUDS = [
   [0.1, 0.38, 0.9, 1.1],
   [0.6, 0.44, 0.7, 0.9],
 ]; // x, y (of the screen), size, drift speed: none higher than the sun (at .13 of the screen; the first drifts right across it, and the clouds are drawn after the sun so they hide it), none below the middle
-function clouds(t, a) {
+function clouds(t, a, dy = 0) {
+  // dy: as far down as the sun was moved, so none drifts above it
   // little white clouds drifting slowly across the day sky
   if (a <= 0) return;
   const r0 = Math.min(W, H) * 0.045,
@@ -2867,15 +2870,15 @@ function clouds(t, a) {
   for (const [x, y, k, sp] of CLOUDS) {
     const r = r0 * k,
       cx = ((x * span + t * 5 * sp) % span) - r0 * 4,
-      cy = y * H;
+      cy = y * H + dy;
     ctx.beginPath();
-    for (const [dx, dy, m] of [
+    for (const [qx, qy, m] of [
       [-0.2, 0, 1],
       [-0.9, 0.25, 0.7],
       [0.95, 0.2, 0.75],
     ]) {
-      ctx.moveTo(cx + dx * r + r * m, cy + dy * r);
-      ctx.arc(cx + dx * r, cy + dy * r, r * m, 0, TAU);
+      ctx.moveTo(cx + qx * r + r * m, cy + qy * r);
+      ctx.arc(cx + qx * r, cy + qy * r, r * m, 0, TAU);
     }
     ctx.fillStyle = css([255, 234, 242], 0.92 * a);
     ctx.fill();
@@ -5314,7 +5317,7 @@ const titleFrame = () => {
   // first, then the title group moves up toward the moon, and only then does the island get smaller
   const pad = Math.max(32, H * 0.07);
   let s = s0,
-    top = H * 0.13 + 50,
+    top = orbY() + 50,
     gap = Math.max(26, H * 0.075);
   let over = top + lh + gap + 19.6 * s - (H - pad); // the spire's tip is 12.8 s above the island's centre, its lowest corner about 6.8 s below
   if (over > 0) { const d = Math.min(over, gap - 26); gap -= d; over -= d; }
@@ -5327,19 +5330,19 @@ function drawWorld(t, dt) {
   TINT = tod4(G.n, [40, 30, 96], [255, 128, 100], [24, 22, 70], [38, 26, 72]);
   TK = tod4n(G.n, 0.03, 0.16, 0.42, 0.4);
   SHADOW = tod4(G.n, [110, 70, 120], [120, 60, 110], [40, 30, 80], [46, 30, 80]); // dawn, where night meets first light: the night's blue, a breath warmer      // the light over the town: day clear, dusk a warm rose, night a deep blue, the lamps and windows the only warmth (MELO 2026-11-17)
-  moonAt = [W * 0.8, H * 0.13];
+  moonAt = [W * 0.8, orbY()];
   skyNow(t, storyRain ? 0.4 : 0, storyRain ? 0 : 1, false);
   moonAt = null;
   if (storySky) storySky(t);
   if (storyRain) rainField(wv, t, wv.s * 0.72, 'far'); // the rain that lands behind the island      // the story's shooting stars belong to the sky, behind everything
   const mx = W * 0.8,
-    my = H * 0.13,
+    my = orbY(),
     on = lerp(G.n, 1, G.w),
     sunc = mix(ORBD, ORBN, on);
   if (!storyRain) {
     glow(mx, my, 150, sunc, lerp(0.5, 0.1, on));
-    drawOrb(mx, my, 26, on);
-    /* at dawn it is still the moon, with the moon's faint glow (MELO 2026-11-20) */ clouds(t, (1 - G.n) * (1 - G.w));
+    drawOrb(mx, my, ORBR, on);
+    /* at dawn it is still the moon, with the moon's faint glow (MELO 2026-11-20) */ clouds(t, (1 - G.n) * (1 - G.w), my - H * 0.13);
   } // under the story's rain: no moon, no birds
   if (!storyRain)
     for (let i = 0; i < 3; i++) {
@@ -5620,7 +5623,7 @@ function drawWorld(t, dt) {
       if (!ok) frakReady(); // the blackletter: every language shows the English wordmark now (MELO 2026-12-10)
       y = TF.ty; // where the room for it is kept
       if (ok && (!titleArt || titleArt.key !== LANG + BIG + '/' + DPR)) titleArt = Object.assign(makeTitleArt(BIG), { key: LANG + BIG + '/' + DPR });
-      if (titleArt) y = (H * 0.13 + 26 + (TF.oY - 12.8 * TF.s)) / 2 - titleArt.cy; // its middle, as it is seen, halfway between the moon's lower edge and the spire's tip (MELO 2026-12-09)
+      if (titleArt) y = (orbY() + ORBR + (TF.oY - 12.8 * TF.s)) / 2 - titleArt.cy; // its middle, as it is seen, halfway between the moon's lower edge and the spire's tip (MELO 2026-12-09)
       const x = titleArt ? W / 2 - titleArt.cx : W / 2; // and as it is seen, centred across
       titleBox = { cx: W / 2, hw: titleArt ? titleArt.hw : lw / 2, y: titleArt ? y + titleArt.cy : y, fs: lh, u };
       if (u > 0 && ok) {
