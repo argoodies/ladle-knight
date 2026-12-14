@@ -49,6 +49,7 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
 #leave{display:none!important}
 #snd .off,#snd.mute .on{display:none}
 #snd.mute .off{display:inline}
+#langMenu.open~#snd{visibility:hidden}      /* under the language button (MELO 2026-12-14): the open menu takes its place */
 #langMenu{display:none;position:absolute;left:0;top:46px;z-index:5;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:var(--mb);border:1px solid var(--pd);backdrop-filter:blur(6px)}
 #langMenu.open{display:flex}
 #langMenu button{appearance:none;border:0;border-radius:11px;padding:9px 18px;font:300 15px var(--serif);letter-spacing:.08em;color:var(--mt);background:transparent;white-space:nowrap;text-align:left;cursor:pointer}
@@ -62,6 +63,7 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
   <div style="display:flex;gap:8px;position:relative">
     <button class="pill" id="lang" style="display:none;padding:8px 11px;line-height:0" aria-label="Language"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 2.2v2.3M2.6 5.6h9.8M10.4 5.6C9.3 9.6 6.9 12.2 3.2 13.8M5.6 7.6c1.5 2.7 3.7 4.8 6.6 6.1"/><path d="M13.2 21.6l4.3-10.4 4.3 10.4M14.8 17.9h5.4"/></svg></button>      <!-- 文A: the language button -->
     <div id="langMenu"><button data-l="hans">简体中文</button><button data-l="hant">繁體中文</button><button data-l="en">English</button><button data-l="auto">跟随系统</button></div>
+    <button class="pill" id="snd" style="display:none;position:absolute;left:0;top:44px;padding:8px 11px;line-height:0" aria-label="Sound"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.2v5.6h3.8L12 19.2V4.8L6.8 9.2z"/><path class="on" d="M15.6 9a4.2 4.2 0 0 1 0 6M18.4 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.4l5.2 5.2M21.2 9.4L16 14.6"/></svg></button>
     <button class="pill" id="leave" style="display:none">← 离开</button>
     <button class="pill" id="bclose" style="display:none;padding:8px 11px;line-height:0" aria-label="close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="pill" id="zoom" style="display:none;padding:8px 11px;line-height:0" aria-label="全景"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
@@ -70,7 +72,6 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
     </div>
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;position:relative">      <!-- top right: the coins, and the debug button under them (MELO 2026-11-18) -->
-    <button class="pill" id="snd" style="display:none;padding:8px 11px;line-height:0" aria-label="Sound"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.2v5.6h3.8L12 19.2V4.8L6.8 9.2z"/><path class="on" d="M15.6 9a4.2 4.2 0 0 1 0 6M18.4 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.4l5.2 5.2M21.2 9.4L16 14.6"/></svg></button>
     <button class="pill" id="coin" aria-label="coins"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M14.6 9.1c-.5-.8-1.5-1.3-2.6-1.3-1.5 0-2.6.8-2.6 1.9 0 2.6 5.3 1.5 5.3 4.2 0 1.2-1.2 2-2.7 2-1.2 0-2.2-.5-2.8-1.3M12 6.2v11.6" stroke-width="1.8"/></svg><span id="coinN">0</span></button>      <!-- the skill tree, a clear capsule in the top right, its mark four arrows as in Diablo II (MELO 2026-11-21); the debug gear goes under it (MELO 2026-11-21) -->
     <button class="pill" id="gear" style="display:none;padding:8px 11px;line-height:0" aria-label="debug"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
@@ -1959,7 +1960,7 @@ let AC = null,
   boilGain = null,
   mode = 'title';
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-// the sound, on or off: the button at the title's top right, remembered (MELO 2026-12-14). On, an iPhone takes it for media, as a music player's, so the
+// the sound, on or off: the button under the language one on the title, remembered (MELO 2026-12-14). On, an iPhone takes it for media, as a music player's, so the
 // side switch does not silence it, and other apps' music stops for it; off, it counts as a game's background sound again, so other apps' music plays on
 const VOL = 0.85;
 let soundOff = false;
