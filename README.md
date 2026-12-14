@@ -18,8 +18,6 @@ You may use, change and share the code under the AGPL. A version you publish nee
 - `tools/title/fonts/Frak.ttf`, also embedded in `index.html`: a renamed cut of UnifrakturMaguntia, © 2010 j. 'mach' wust, © 2009 Peter Wiegel ([license](tools/title/fonts/Frak-OFL.txt))
 - Chinese chapter lettering drawn from Chiron Sung HK: © Tamcy
 
-Blood on the Clocktower and its character names belong to their owners. This project is not affiliated with them.
-
 ## 许可
 
 **代码**采用 [GNU AGPL v3](LICENSE)，包括 `index.html` 里的绘图和声音代码。
