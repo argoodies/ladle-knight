@@ -5649,8 +5649,9 @@ function drawWorld(t, dt) {
       y = TF.ty; // where the room for it is kept
       if (ok && (!titleArt || titleArt.key !== LANG + BIG + '/' + DPR)) titleArt = Object.assign(makeTitleArt(BIG), { key: LANG + BIG + '/' + DPR });
       if (titleArt) y = (orbY() + ORBR + (TF.oY - 12.8 * TF.s)) / 2 - titleArt.cy; // its middle, as it is seen, halfway between the moon's lower edge and the spire's tip (MELO 2026-12-09)
-      const x = titleArt ? W / 2 - titleArt.cx : W / 2; // and as it is seen, centred across
-      titleBox = { cx: W / 2, hw: titleArt ? titleArt.hw : lw / 2, y: titleArt ? y + titleArt.cy : y, fs: lh, u };
+      const tcx = W / 2 - BIG * 0.115, // a little left of the middle (8px on a 390-wide phone): little Ladle reaches out to the left, so centred as a whole, big Knight and the Chinese name read as too far right over the spire (MELO 2026-12-14)
+        x = titleArt ? tcx - titleArt.cx : tcx;
+      titleBox = { cx: tcx, hw: titleArt ? titleArt.hw : lw / 2, y: titleArt ? y + titleArt.cy : y, fs: lh, u };
       if (u > 0 && ok) {
         const shine = 0.5 + 0.5 * Math.sin(tt * 3),
           A = titleArt,
