@@ -18,7 +18,7 @@ button.pill{cursor:pointer}
 button.pill:active{transform:scale(.96)}
 button.pill.hint{animation:pillpulse 1.2s ease-in-out infinite;border-color:rgba(255,236,170,.9)}
 @keyframes pillpulse{50%{box-shadow:0 0 0 5px rgba(255,236,170,.55)}}
-#bag.on{background:rgba(62,42,76,.9);color:rgb(255,226,170);box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}      /* the backpack open (or the selling one): its button pressed in (a shadow inside, it does not move: MELO 2026-11-18), filled with the trays' plum, the case in gold */
+#bag.on,#snd.mute{background:rgba(62,42,76,.9);color:rgb(255,226,170);box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}      /* the backpack open (or the selling one): its button pressed in (a shadow inside, it does not move: MELO 2026-11-18), filled with the trays' plum, the case in gold; the sound button the same while the sound is off (MELO 2026-12-14) */
 #bag.gain{animation:baggain 2.2s linear 1}
 @keyframes baggain{0%,55%{box-shadow:0 0 9px 2px rgba(255,236,170,.75),inset 0 0 6px rgba(255,236,170,.45);border-color:rgba(255,236,170,1)}100%{box-shadow:0 0 9px 2px rgba(255,236,170,0),inset 0 0 6px rgba(255,236,170,0)}}
 #coin{display:none;border-color:transparent;background:none!important;pointer-events:none;cursor:default;align-items:center;gap:6px;padding:7px 13px 7px 10px;font:400 15px var(--serif);letter-spacing:.04em;font-variant-numeric:tabular-nums;line-height:20px}      /* the coins you hold (MELO 2026-11-18): a capsule at the top left, in the ramen shop and the coffee house only */
@@ -1972,8 +1972,12 @@ function soundKind() {
   } catch (e) {} // iOS 16 and older, and every other browser: nothing to set
 }
 soundKind();
+const SNDSTAY = 3, // in the game the button is there while the sound is off; turned on again, it stays this many seconds more, then fades out over SNDFADE (MELO 2026-12-14)
+  SNDFADE = 1.2;
+let sndT = 99; // since it was last tapped
 function setMuted(m) {
   soundOff = m;
+  sndT = 0;
   try {
     localStorage.setItem('ctramen_mute', m ? '1' : '0');
   } catch (e) {}
@@ -21744,12 +21748,18 @@ function frame(now) {
     if (sb.classList.contains('mute') !== soundOff) sb.classList.toggle('mute', soundOff);
     if (!show) $('langMenu').classList.remove('open');
     const k = mode === 'title' ? ease(clamp(((titleT0 == null ? -1 : titleT0) - 1.55) / 0.7)) : 1; // on the title it fades in once the title has (MELO 2026-12-01)
-    const op = k >= 1 ? '' : String(k.toFixed(3));
-    for (const b of [$('lang'), sb]) {
-      if ((b.style.display !== 'none') !== show) b.style.display = show ? 'block' : 'none';
+    sndT += dt;
+    const ks = show ? k : soundOff ? 1 : 1 - ease(clamp((sndT - SNDSTAY) / SNDFADE));
+    for (const [b, a] of [
+      [$('lang'), show ? k : 0],
+      [sb, ks],
+    ]) {
+      const on = show || a > 0,
+        op = a >= 1 ? '' : String(a.toFixed(3));
+      if ((b.style.display !== 'none') !== on) b.style.display = on ? 'block' : 'none';
       if (b.style.opacity !== op) {
         b.style.opacity = op;
-        b.style.pointerEvents = k < 0.5 ? 'none' : '';
+        b.style.pointerEvents = a < 0.5 ? 'none' : '';
       }
     }
   }
