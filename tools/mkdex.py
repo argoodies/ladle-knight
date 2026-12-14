@@ -61,9 +61,9 @@ data = {'kind': D['kind'], 'acc': D['acc'], 'mats': MATS, 'items': D['items'], '
 CSS = '''<style id="dexcss">
 .dex{margin:12px 0 6px;background:rgba(255,255,255,.06);border-radius:16px;padding:14px}
 .dx-sel{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.dx-sel label{display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.85;transition:opacity .25s}
+.dx-sel label{min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px;opacity:.85;transition:opacity .25s}
 .dx-sel label.off{opacity:.35}
-.dx-sel select{appearance:none;-webkit-appearance:none;font:inherit;font-size:15px;color:#f4ecdc;background:rgba(20,18,50,.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23ffe6aa'/%3E%3C/svg%3E") no-repeat right 10px center;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:9px 28px 9px 10px}
+.dx-sel select{min-width:0;width:100%;box-sizing:border-box;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;font:inherit;font-size:15px;color:#f4ecdc;background:rgba(20,18,50,.7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23ffe6aa'/%3E%3C/svg%3E") no-repeat right 10px center;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:9px 28px 9px 10px}
 .dx-sel select:disabled{cursor:not-allowed}
 .dx-out{display:flex;gap:14px;align-items:center;margin-top:14px}
 .dx-out canvas{width:96px;height:96px;flex:none;background:radial-gradient(circle,rgba(255,255,255,.1),transparent 70%);border-radius:18px;transition:transform .25s}
