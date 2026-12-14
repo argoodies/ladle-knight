@@ -8,12 +8,12 @@
   6 the view from the top of the clock tower at night, the moment the shooting star crosses the sky
   7 ordinary play: the chef on the path in the town at night, close up, as in the game
 usage: tools/mkshots2.py [langs] [iphone|ipad|both]     e.g. tools/mkshots2.py hans iphone
-out: /dev/shm/botc/shots4/<locale>/iphone_N.png (1320x2868) and ipad_N.png (2048x2732)"""
+out: /dev/shm/ladle/shots4/<locale>/iphone_N.png (1320x2868) and ipad_N.png (2048x2732)"""
 import os, sys, subprocess
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HS = '/root/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell'
-OUT = os.environ.get('OUT', '/dev/shm/botc/shots7')
+OUT = os.environ.get('OUT', '/dev/shm/ladle/shots7')
 LOC = {'hans': 'zh-Hans', 'hant': 'zh-Hant', 'en': 'en-US'}
 COMMON = "if (innerWidth < 500) document.documentElement.style.setProperty('--sat', '62px'); window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; save.cards.recall = 1; }, 250);"  # 0.2.3: the iPhone's top safe area as on a 6.7" Dynamic Island phone (59pt, the status bar hidden but the island still there), so the backpack and hearts sit where they do on the device (MELO 2026-12-11; the iPad has none with the status bar hidden); 0.1.17: an iced coffee in the drink well in every shot (MELO 2026-11-30); 0.1.18: the recall stone is a backpack item, no equip slot; the hearts bar shows only where the game shows it (hidden at full health in town and shops)
 SCENES_ALL = {
@@ -58,7 +58,7 @@ def page(n, lang):
     src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     src = src.replace("  if (!storyRain)\n    for (let i = 0; i < 3; i++) {", "  if (!storyRain && !window.__noGeese)\n    for (let i = 0; i < 3; i++) {", 1)      # no birds across the title
     src = src.replace("const cookT = () =>", "let cookT = () =>", 1)
-    i = src.rfind('</body>'); p = f'/dev/shm/botc/shot{n}.html'
+    i = src.rfind('</body>'); p = f'/dev/shm/ladle/shot{n}.html'
     open(p, 'w', encoding='utf-8').write(src[:i] + '<script>' + COMMON + SCENES_ALL[n] + '</script>' + src[i:]); return p
 langs = (sys.argv[1] if len(sys.argv) > 1 else 'hans,hant,en').split(','); dev = sys.argv[2] if len(sys.argv) > 2 else 'both'
 for lg in langs:

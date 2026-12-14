@@ -58,7 +58,7 @@ for lc, lid in LOC.items():
         call('DELETE', f"/v1/appScreenshotSets/{s['id']}")
     for typ, pre in (('APP_IPHONE_67', 'iphone'), ('APP_IPAD_PRO_3GEN_129', 'ipad')):
         sid = call('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': typ}, 'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': lid}}}}})['data']['id']
-        for i in range(1, 6): upload(sid, f'/dev/shm/botc/shots/{pre}_{i}.png')
+        for i in range(1, 6): upload(sid, f'/dev/shm/ladle/shots/{pre}_{i}.png')
         print(lc, typ, 'uploaded 5')
 # 5. build + review notes
 call('PATCH', f'/v1/appStoreVersions/{VID}/relationships/build', {'data': {'type': 'builds', 'id': BUILD}})

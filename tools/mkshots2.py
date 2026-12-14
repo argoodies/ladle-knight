@@ -8,12 +8,12 @@
   6 the view from the top of the clock tower at night, the moment the shooting star crosses the sky
   7 ordinary play: the chef on the path in the town at night, close up, as in the game
 usage: tools/mkshots2.py [langs] [iphone|ipad|both]     e.g. tools/mkshots2.py hans iphone
-out: /dev/shm/botc/shots4/<locale>/iphone_N.png (1290x2796) and ipad_N.png (2048x2732)"""
+out: /dev/shm/ladle/shots4/<locale>/iphone_N.png (1290x2796) and ipad_N.png (2048x2732)"""
 import os, sys, subprocess
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HS = '/root/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell'
-OUT = '/dev/shm/botc/shots4'
+OUT = '/dev/shm/ladle/shots4'
 LOC = {'hans': 'zh-Hans', 'hant': 'zh-Hant', 'en': 'en-US'}
 COMMON = "window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true;"
 SCENES_ALL = {
@@ -44,7 +44,7 @@ def page(n, lang):
     src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
     src = src.replace("if (!storyRain) for (let i = 0; i < 3; i++) {", "if (!storyRain && !window.__noGeese) for (let i = 0; i < 3; i++) {", 1)
     src = src.replace("const cookT = () =>", "let cookT = () =>", 1)
-    i = src.rfind('</body>'); p = f'/dev/shm/botc/shot{n}.html'
+    i = src.rfind('</body>'); p = f'/dev/shm/ladle/shot{n}.html'
     open(p, 'w', encoding='utf-8').write(src[:i] + '<script>' + COMMON + SCENES_ALL[n] + '</script>' + src[i:]); return p
 langs = (sys.argv[1] if len(sys.argv) > 1 else 'hans,hant,en').split(','); dev = sys.argv[2] if len(sys.argv) > 2 else 'both'
 for lg in langs:

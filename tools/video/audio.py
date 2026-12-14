@@ -1,4 +1,4 @@
-# a 30 s soundtrack in the game's own synthesis (as botc-video/make.py): soft pad chords, a scattered pentatonic melody, a few event chimes, the tower bell on the title
+# a 30 s soundtrack in the game's own synthesis: soft pad chords, a scattered pentatonic melody, a few event chimes, the tower bell on the title
 import numpy as np, wave, math, random
 SR = 44100; T = 30.0; n = int(T * SR); L = np.zeros(n); R = np.zeros(n); TAU = 2 * math.pi
 mtof = lambda m: 440 * 2 ** ((m - 69) / 12); tt = lambda d: np.arange(int(d * SR)) / SR
