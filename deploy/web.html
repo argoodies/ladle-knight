@@ -47,6 +47,8 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
 #title .go{position:absolute;bottom:calc(9vh + env(safe-area-inset-bottom));padding:12px 30px;font-size:18px;letter-spacing:.3em;animation:breath 2s ease-in-out infinite}
 @keyframes breath{50%{opacity:.55}}
 #leave{display:none!important}
+#snd .off,#snd.mute .on{display:none}
+#snd.mute .off{display:inline}
 #langMenu{display:none;position:absolute;left:0;top:46px;z-index:5;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:var(--mb);border:1px solid var(--pd);backdrop-filter:blur(6px)}
 #langMenu.open{display:flex}
 #langMenu button{appearance:none;border:0;border-radius:11px;padding:9px 18px;font:300 15px var(--serif);letter-spacing:.08em;color:var(--mt);background:transparent;white-space:nowrap;text-align:left;cursor:pointer}
@@ -68,6 +70,7 @@ button.act.hint{animation:pulse 1.1s ease-in-out infinite}
     </div>
   </div>
   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;position:relative">      <!-- top right: the coins, and the debug button under them (MELO 2026-11-18) -->
+    <button class="pill" id="snd" style="display:none;padding:8px 11px;line-height:0" aria-label="Sound"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.2v5.6h3.8L12 19.2V4.8L6.8 9.2z"/><path class="on" d="M15.6 9a4.2 4.2 0 0 1 0 6M18.4 6.2a8.2 8.2 0 0 1 0 11.6"/><path class="off" d="M16 9.4l5.2 5.2M21.2 9.4L16 14.6"/></svg></button>
     <button class="pill" id="coin" aria-label="coins"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M14.6 9.1c-.5-.8-1.5-1.3-2.6-1.3-1.5 0-2.6.8-2.6 1.9 0 2.6 5.3 1.5 5.3 4.2 0 1.2-1.2 2-2.7 2-1.2 0-2.2-.5-2.8-1.3M12 6.2v11.6" stroke-width="1.8"/></svg><span id="coinN">0</span></button>      <!-- the skill tree, a clear capsule in the top right, its mark four arrows as in Diablo II (MELO 2026-11-21); the debug gear goes under it (MELO 2026-11-21) -->
     <button class="pill" id="gear" style="display:none;padding:8px 11px;line-height:0" aria-label="debug"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
@@ -1956,12 +1959,33 @@ let AC = null,
   boilGain = null,
   mode = 'title';
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+// the sound, on or off: the button at the title's top right, remembered (MELO 2026-12-14). On, an iPhone takes it for media, as a music player's, so the
+// side switch does not silence it, and other apps' music stops for it; off, it counts as a game's background sound again, so other apps' music plays on
+const VOL = 0.85;
+let soundOff = false;
+try {
+  soundOff = localStorage.getItem('ctramen_mute') === '1';
+} catch (e) {}
+function soundKind() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = soundOff ? 'ambient' : 'playback';
+  } catch (e) {} // iOS 16 and older, and every other browser: nothing to set
+}
+soundKind();
+function setMuted(m) {
+  soundOff = m;
+  try {
+    localStorage.setItem('ctramen_mute', m ? '1' : '0');
+  } catch (e) {}
+  soundKind();
+  unhush();
+}
 let initAudio = function () {
   if (AC) return;
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     master = AC.createGain();
-    master.gain.value = 0.85;
+    master.gain.value = soundOff ? 0 : VOL; // off: everything still runs, unheard, so it comes back at once and the checks that it is alive still hold
     master.connect(AC.destination);
     const conv = AC.createConvolver(),
       len = (AC.sampleRate * 3) | 0,
@@ -2148,7 +2172,7 @@ function unhush() {
     const t = AC.currentTime;
     try {
       master.gain.cancelScheduledValues(t);
-      master.gain.setTargetAtTime(0.85, t, 0.08);
+      master.gain.setTargetAtTime(soundOff ? 0 : VOL, t, soundOff ? 0.012 : 0.08);
     } catch (e) {}
   }
 }
@@ -21712,14 +21736,17 @@ function frame(now) {
   } else recallRing = null; // the same ring as a drink's, over the darkening too
   {
     const show = mode === 'title' || (mode === 'world' && zoomTarget > 0.5),
-      lb = $('lang');
-    if ((lb.style.display !== 'none') !== show) lb.style.display = show ? 'block' : 'none';
+      sb = $('snd');
+    if (sb.classList.contains('mute') !== soundOff) sb.classList.toggle('mute', soundOff);
     if (!show) $('langMenu').classList.remove('open');
     const k = mode === 'title' ? ease(clamp(((titleT0 == null ? -1 : titleT0) - 1.55) / 0.7)) : 1; // on the title it fades in once the title has (MELO 2026-12-01)
     const op = k >= 1 ? '' : String(k.toFixed(3));
-    if (lb.style.opacity !== op) {
-      lb.style.opacity = op;
-      lb.style.pointerEvents = k < 0.5 ? 'none' : '';
+    for (const b of [$('lang'), sb]) {
+      if ((b.style.display !== 'none') !== show) b.style.display = show ? 'block' : 'none';
+      if (b.style.opacity !== op) {
+        b.style.opacity = op;
+        b.style.pointerEvents = k < 0.5 ? 'none' : '';
+      }
     }
   }
   {
@@ -21875,6 +21902,10 @@ document.addEventListener(
 ); // [data-scroll]: a list that scrolls by touch (the Xiaohongshu board)
 for (const ev of ['contextmenu', 'selectstart', 'gesturestart', 'dblclick'])
   document.addEventListener(ev, e => e.preventDefault());
+$('snd').addEventListener('click', e => {
+  e.stopPropagation();
+  setMuted(!soundOff);
+});
 $('lang').addEventListener('click', e => {
   e.stopPropagation();
   $('langMenu').classList.toggle('open');
