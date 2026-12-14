@@ -80,7 +80,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await tap(to[0], to[1]); await tick(.5); const inBox = await js(() => sellHas()); await js(() => { bag.open = bag.sell = false; }); await tick(.8);      /* the ring was picked by the tap before: a tap on the box's place puts it in (MELO 2026-11-29: no dragging) */
     const k = await js(() => BARHIT.keeper); await tap(k[0], k[1]); await tick(2.5); const c1 = await js(() => save.coins); note(`in the box ${inBox}; coins ${c0} -> ${c1} (price ${pr})`); return inBox && c1 === c0 + pr; });
   await step('shop_again', async note => { await js(() => { leaveBar(); fade = 0; player.path = []; player.enter = false; }); await tick(1); await js(() => goDoor('stall')); const ok = await until(() => mode === 'stall', 30); await tick(2); note(ok ? 'back in the ramen shop' : 'never got in'); return ok; });
-  await step('backpack', async note => { await js(() => { bag.open = bag.sell = bag.store = false; leaveStall(); fade = 0; }); await tick(1); await js(() => document.getElementById('bag').click()); await tick(.8); return js(() => bag.open); });
+  await step('backpack', async note => { await js(() => { bag.open = bag.sell = bag.store = false; leaveStall(); fade = 0; }); await tick(1); const town = await js(() => getComputedStyle(document.getElementById('bag')).display); await js(() => { enterLib(); fade = 0; }); await tick(1); await js(() => document.getElementById('bag').click()); await tick(.8); note('button in the town: ' + town + '; opened in the library'); return town === 'none' && js(() => bag.open); });      // none in the town, a place to relax (MELO 2026-12-14)
 
   // the other places
   for (const [name, door, inMode] of [['library', 'lib', 'lib'], ['tower', 'tower', 'tower']])
@@ -252,7 +252,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     };
     const twice = h => async () => { const q = await js(h); if (!q) return false; await tap(q[0], q[1]); await tick(.2); if (!(await js(() => bag.open))) { await tap(q[0], q[1]); } return true; };      /* empty, a box or the furnace first says what it is; the next tap opens it */
     const OPEN = { button: async () => { await js(() => document.getElementById('bag').click()); return true; }, box: twice(() => SHIPHIT && [SHIPHIT[0], SHIPHIT[1]]), furnace: twice(() => AHIT.furnace && [AHIT.furnace[0], AHIT.furnace[1]]) };
-    const CASES = [['world', 'button'], ['stall', 'button'], ['bar', 'button'], ['lib', 'button'], ['alch', 'button'], ['tower', 'button'], ['church', 'button'], ['bar', 'box'], ['stall', 'box'], ['alch', 'furnace']];
+    const CASES = [['stall', 'button'], ['bar', 'button'], ['lib', 'button'], ['alch', 'button'], ['tower', 'button'], ['church', 'button'], ['bar', 'box'], ['stall', 'box'], ['alch', 'furnace']];
     const out = []; let ok = true;
     for (const [m, how] of CASES) {
       const pos = () => js(P[m]);

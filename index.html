@@ -5559,12 +5559,8 @@ function drawWorld(t, dt) {
           ]),
           apron: [220, 80, 80],
         });
-        if (bag.open) {
-          drawKit(p[0], p[1] - hop, K);
-          drawWorn(p[0], p[1] - hop, K);
-        }
       },
-    }); /* the backpack open: the weapon in his hand and what he wears beside him, as in the coffee house (MELO 2026-11-28) */
+    });
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   if (storyAfter) storyAfter(v, K, t, 'town');
   for (const n of npcs)
@@ -5655,11 +5651,10 @@ function drawWorld(t, dt) {
     ctx.restore();
     if (tt > 2.25) tapHint('tapStart', tt - 2.25); /* after the title and the language button, "tap anywhere to start", as every other tap hint (MELO 2026-12-08; there was none) */      // the fade is carried in the colours themselves, not globalAlpha, which Safari ignores for text drawn with a shadow      // the whole title fades in at once, where it stands; nothing moves or changes size
   }
-  if (mode === 'world' && zoomTarget > 0.5 && !bag.open) {
+  if (mode === 'world' && zoomTarget > 0.5) {
     if (zoomHintT0 == null) zoomHintT0 = t;
     tapHint('tapGo', t - zoomHintT0);
   } else zoomHintT0 = null; // the zoomed-out view of the town: a tap anywhere goes back in
-  if (mode === 'world' && bag.open) drawBag(t);
 }
 let worldHint = 6,
   nearDoor = null,
@@ -21766,7 +21761,7 @@ function frame(now) {
   {
     const can =
         mode !== 'title' &&
-        !(mode === 'world' && zoomTarget > 0.5) &&
+        mode !== 'world' /* the town is a place to relax: no backpack there (MELO 2026-12-14) */ &&
         !storyHook &&
         !(mode === 'tower' && tw.view) &&
         !(
@@ -21793,7 +21788,7 @@ function frame(now) {
         bb = $('bag');
       if (bb.classList.contains('on') !== on) bb.classList.toggle('on', on);
     } // the button stays: a tap opens the bubble, another closes it
-    set('gear', can && !!save.dev && !bag.open && !skOpen && !dbgOpen, 'block'); // developer mode: its gear wherever the backpack's button is (MELO 2026-11-28)
+    set('gear', (can || (mode === 'world' && zoomTarget <= 0.5 && !storyHook)) && !!save.dev && !bag.open && !skOpen && !dbgOpen, 'block'); // developer mode: its gear wherever the backpack's button is (MELO 2026-11-28), and in the town
     set('bclose', false, 'block');
   } // with the backpack open the only button is a cross, and all it does is close the backpack
   pillSky();
@@ -21865,13 +21860,7 @@ cv.addEventListener('pointerdown', e => {
     else churchTap(e.clientX, e.clientY);
     return;
   }
-  if (mode === 'world') {
-    if (bag.open) {
-      bagTap(e.clientX, e.clientY);
-      return;
-    }
-    worldTap(e.clientX, e.clientY);
-  }
+  if (mode === 'world') worldTap(e.clientX, e.clientY);
 });
 $('leave').addEventListener('click', () => (mode === 'stall' ? leaveStall() : leaveTower()));
 $('bag').addEventListener('click', () => {
