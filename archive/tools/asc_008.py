@@ -26,7 +26,7 @@ print('build on version', must('GET', f'/v1/appStoreVersions/{VID}/build?fields[
 NEW = {'en-US': "- Achievement board on the ramen shop wall: collect five wooden badges and arrange them however you like\n- The owner now walks over before putting a bowl down, throwing something away or looking at the board\n- Tap the stairs or the door to enter the clocktower\n- Ramen shop hints and sounds tidied up",
        'zh-Hant': "· 拉麵店牆上多了一塊成就木板：收集五枚木質徽章，想怎麼擺就怎麼擺\n· 老闆會先走過去，再放碗、丟東西或看木板\n· 點樓梯或門才會走進鐘樓\n· 整理了拉麵店裡的提示和音效",
        'zh-Hans': "· 拉面店墙上多了一块成就木板：收集五枚木质徽章，想怎么摆就怎么摆\n· 老板会先走过去，再放碗、丢东西或看木板\n· 点楼梯或门才会走进钟楼\n· 整理了拉面店里的提示和音效"}
-W = ['血染', '普卡', '水手', '异端', '異端', '说书人', '說書人', '恶魔', '惡魔', '镇民', '鎮民', '魔典', 'Pukka', 'Sailor', 'Heretic', 'Storyteller', 'Demon', 'ownsfolk', 'Grimoire', 'Blood']
+W = ['普卡', '水手', '异端', '異端', '说书人', '說書人', '恶魔', '惡魔', '镇民', '鎮民', '魔典', 'Pukka', 'Sailor', 'Heretic', 'Storyteller', 'Demon', 'ownsfolk', 'Grimoire']
 for l in must('GET', f'/v1/appStoreVersions/{VID}/appStoreVersionLocalizations')['data']:
     lc = l['attributes']['locale']
     must('PATCH', f"/v1/appStoreVersionLocalizations/{l['id']}", {'data': {'type': 'appStoreVersionLocalizations', 'id': l['id'], 'attributes': {'whatsNew': NEW[lc]}}})

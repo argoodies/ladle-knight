@@ -28,7 +28,7 @@ SWAP = {'en-US': [(' hosted by the Storyteller', ''), ('at the foot of a clockto
 NEW = {'en-US': "- Ramen shop: every step is pick up, then put down, with a hint ring on the rim of what to touch next; add chili and cilantro as many times as you like\n- Tower game: you nominate, votes are called clockwise, everyone answers out loud, and it opens straight into nightfall\n- Library: a proper bookshelf\n- Language button on the start screen",
        'zh-Hant': "· 拉麵店：每一步都是先拿起、再放下，下一步要碰的容器口沿會有提示光環；辣椒和香菜可以想加幾次加幾次\n· 高塔對局：由你提名，順時針唱票，每個人都會說出自己舉不舉手，開局直接入夜\n· 圖書館：書架重新畫過\n· 開始畫面也能切換語言",
        'zh-Hans': "· 拉面店：每一步都是先拿起、再放下，下一步要碰的容器口沿会有提示光环；辣椒和香菜可以想加几次加几次\n· 高塔对局：由你提名，顺时针唱票，每个人都会说出自己举不举手，开局直接入夜\n· 图书馆：书架重新画过\n· 开始画面也能切换语言"}
-W = ['血染', '普卡', '水手', '异端', '異端', '说书人', '說書人', '恶魔', '惡魔', '钟楼', '鐘樓', '镇民', '鎮民', '魔典', 'locktower', 'Pukka', 'Sailor', 'Heretic', 'Storyteller', 'Demon', 'ownsfolk', 'Grimoire']
+W = ['普卡', '水手', '异端', '異端', '说书人', '說書人', '恶魔', '惡魔', '钟楼', '鐘樓', '镇民', '鎮民', '魔典', 'locktower', 'Pukka', 'Sailor', 'Heretic', 'Storyteller', 'Demon', 'ownsfolk', 'Grimoire']
 for l in must('GET', f'/v1/appStoreVersions/{VID}/appStoreVersionLocalizations')['data']:
     lc, at = l['attributes']['locale'], l['attributes']; desc = at['description']
     for x, y in SWAP[lc]: assert x in desc, (lc, x); desc = desc.replace(x, y)
