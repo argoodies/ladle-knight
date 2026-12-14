@@ -1982,7 +1982,7 @@ const chefSpot = () =>
 function walkTick(dt) {
   const c = chefSpot(),
     w = chefWas;
-  chefWalks = !!(c && w && w[0] === mode && Math.hypot(c.x - w[1], c.y - w[2]) > 0.05 * dt);
+  chefWalks = !!(c && w && w[0] === mode && Math.hypot(c.x - w[1], c.y - w[2]) > 1 * dt); // a cell a second or more: his own steps, not the cat's nudge as she brushes past
   chefWas = c ? [mode, c.x, c.y] : null;
 }
 const stayer = () => ({ a: 0, go: false }); // a: how much it shows; go: on its way out
