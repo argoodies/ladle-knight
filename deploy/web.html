@@ -1975,6 +1975,32 @@ soundKind();
 const SNDSTAY = 3, // in the game the button is there while the sound is off; turned on again, it stays this many seconds more, then fades out over SNDFADE (MELO 2026-12-14)
   SNDFADE = 1.2;
 let sndT = 99; // since it was last tapped
+// in the town and the rooms the corner buttons keep out of the way while the chef walks, and come back once he has stood still a while (MELO 2026-12-14).
+// Not in the church or the thicket: in a fight the backpack must be at hand
+const TOPWAIT = 1, // how long he stands before they come back
+  TOPIN = 0.4,
+  TOPOUT = 0.25;
+let topA = 0,
+  topStill = 0,
+  topWas = null; // [mode, x, y] on the frame before
+const chefSpot = () =>
+  ({ world: () => player, stall: () => stall.owner, bar: () => bar, lib: () => lib, alch: () => alc, tower: () => tw })[mode]?.();
+function topTick(dt) {
+  const c = chefSpot();
+  if (!c) {
+    topA = 1;
+    topWas = null;
+    return;
+  }
+  const w = topWas,
+    same = w && w[0] === mode;
+  if (!same || Math.hypot(c.x - w[1], c.y - w[2]) > 0.05 * dt) topStill = 0;
+  else topStill += dt;
+  topWas = [mode, c.x, c.y];
+  if (!same) topA = 0; // just come in: they wait here too
+  const on = bag.open || topStill >= TOPWAIT || (topStill > 0 && $('bag').classList.contains('gain')); // the backpack open, or a new thing in it as he stands there: at once
+  topA = clamp(topA + (on ? dt / TOPIN : -dt / TOPOUT));
+}
 function setMuted(m) {
   soundOff = m;
   sndT = 0;
@@ -5559,8 +5585,12 @@ function drawWorld(t, dt) {
           ]),
           apron: [220, 80, 80],
         });
+        if (bag.open) {
+          drawKit(p[0], p[1] - hop, K);
+          drawWorn(p[0], p[1] - hop, K);
+        }
       },
-    });
+    }); /* the backpack open: the weapon in his hand and what he wears beside him, as in the coffee house (MELO 2026-11-28) */
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
   if (storyAfter) storyAfter(v, K, t, 'town');
   for (const n of npcs)
@@ -5651,10 +5681,11 @@ function drawWorld(t, dt) {
     ctx.restore();
     if (tt > 2.25) tapHint('tapStart', tt - 2.25); /* after the title and the language button, "tap anywhere to start", as every other tap hint (MELO 2026-12-08; there was none) */      // the fade is carried in the colours themselves, not globalAlpha, which Safari ignores for text drawn with a shadow      // the whole title fades in at once, where it stands; nothing moves or changes size
   }
-  if (mode === 'world' && zoomTarget > 0.5) {
+  if (mode === 'world' && zoomTarget > 0.5 && !bag.open) {
     if (zoomHintT0 == null) zoomHintT0 = t;
     tapHint('tapGo', t - zoomHintT0);
   } else zoomHintT0 = null; // the zoomed-out view of the town: a tap anywhere goes back in
+  if (mode === 'world' && bag.open) drawBag(t);
 }
 let worldHint = 6,
   nearDoor = null,
@@ -21738,13 +21769,14 @@ function frame(now) {
     ctx.stroke();
   } else recallRing = null; // the same ring as a drink's, over the darkening too
   {
+    topTick(dt);
     const show = mode === 'title' || (mode === 'world' && zoomTarget > 0.5),
       sb = $('snd');
     if (sb.classList.contains('mute') !== soundOff) sb.classList.toggle('mute', soundOff);
     if (!show) $('langMenu').classList.remove('open');
     const k = mode === 'title' ? ease(clamp(((titleT0 == null ? -1 : titleT0) - 1.55) / 0.7)) : 1; // on the title it fades in once the title has (MELO 2026-12-01)
     sndT += dt;
-    const ks = show ? k : soundOff ? 1 : 1 - ease(clamp((sndT - SNDSTAY) / SNDFADE));
+    const ks = show ? k : (soundOff ? 1 : 1 - ease(clamp((sndT - SNDSTAY) / SNDFADE))) * ease(topA);
     for (const [b, a] of [
       [$('lang'), show ? k : 0],
       [sb, ks],
@@ -21761,7 +21793,7 @@ function frame(now) {
   {
     const can =
         mode !== 'title' &&
-        mode !== 'world' /* the town is a place to relax: no backpack there (MELO 2026-12-14) */ &&
+        !(mode === 'world' && zoomTarget > 0.5) &&
         !storyHook &&
         !(mode === 'tower' && tw.view) &&
         !(
@@ -21788,8 +21820,14 @@ function frame(now) {
         bb = $('bag');
       if (bb.classList.contains('on') !== on) bb.classList.toggle('on', on);
     } // the button stays: a tap opens the bubble, another closes it
-    set('gear', (can || (mode === 'world' && zoomTarget <= 0.5 && !storyHook)) && !!save.dev && !bag.open && !skOpen && !dbgOpen, 'block'); // developer mode: its gear wherever the backpack's button is (MELO 2026-11-28), and in the town
+    set('gear', can && !!save.dev && !bag.open && !skOpen && !dbgOpen, 'block'); // developer mode: its gear wherever the backpack's button is (MELO 2026-11-28)
     set('bclose', false, 'block');
+    const op = topA >= 1 ? '' : ease(topA).toFixed(3);
+    for (const b of [$('bag'), $('gear')])
+      if (b.style.opacity !== op) {
+        b.style.opacity = op;
+        b.style.pointerEvents = topA < 0.5 ? 'none' : '';
+      }
   } // with the backpack open the only button is a cross, and all it does is close the backpack
   pillSky();
   musicTick();
@@ -21860,7 +21898,13 @@ cv.addEventListener('pointerdown', e => {
     else churchTap(e.clientX, e.clientY);
     return;
   }
-  if (mode === 'world') worldTap(e.clientX, e.clientY);
+  if (mode === 'world') {
+    if (bag.open) {
+      bagTap(e.clientX, e.clientY);
+      return;
+    }
+    worldTap(e.clientX, e.clientY);
+  }
 });
 $('leave').addEventListener('click', () => (mode === 'stall' ? leaveStall() : leaveTower()));
 $('bag').addEventListener('click', () => {
