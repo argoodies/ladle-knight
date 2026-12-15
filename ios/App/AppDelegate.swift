@@ -95,6 +95,13 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
         if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "rateDebug" {
             debugRating(); return
         }
+        // a chapter won: {t: 'score', id: 'sc.lb_<chapter>', n: runs} goes up to that chapter's leaderboard
+        if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "score" {
+            guard let id = body["id"] as? String, let n = (body["n"] as? NSNumber)?.intValue,
+                  GKLocalPlayer.local.isAuthenticated else { return }
+            GKLeaderboard.submitScore(n, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [id]) { _ in }
+            return
+        }
         guard message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "ach",
               let id = body["id"] as? String, GKLocalPlayer.local.isAuthenticated else { return }
         let achievement = GKAchievement(identifier: id)
