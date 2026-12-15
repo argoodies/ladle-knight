@@ -11131,7 +11131,13 @@ function drawHud(hp, max = 6, live = true) {
       } /* the same square capsule and place as the gear's, no longer a round well (MELO 2026-11-29) */
       if (!id || gearDrag(k)) drawGhost('coffee', dx, HCk, 26 * 0.28);
     }
-    if (!id || gearDrag(k)) continue; // empty: nothing over the hearts; its outline shows only in its well, the backpack open (MELO 2026-11-30)
+    if (!id || gearDrag(k)) {
+      if (!bag.open) {
+        drawGhost('coffee', dx, HCk, 9 * 0.93);
+        if (!gearDrag(k)) hudDrink.push([dx, HCk, k, true]);
+      } // tapped, the empty outline trembles as a full cup does when it can't be drunk (MELO 2026-12-15)
+      continue;
+    } // empty: a drink's faint outline in its place beside the hearts, the backpack closed too (MELO 2026-12-15; was nothing, 2026-11-30)
     if (k !== 'recall') glow(dx, HCk, 16, [255, 230, 170], pulse);
     if (hp === 1 && c.fight && k !== 'recall') {
       const t = performance.now() / 1000,
@@ -11344,6 +11350,11 @@ function hudTap(x, y) {
   } // the hearts only rattle, without a sound
   const h = hudDrink.find(h => Math.hypot(x - h[0], y - h[1]) < 22);
   if (!h) return false;
+  if (h[3]) {
+    hudDrinkWob = performance.now();
+    hudDrinkWobK = h[2];
+    return true;
+  } // an empty place: it only trembles
   if (h[2] === 'recall') recallHome(h);
   else playDrink(h[2], h);
   return true;
