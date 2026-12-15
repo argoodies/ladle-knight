@@ -384,9 +384,15 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
       if (!(await until(() => church.chest && church.chest.a >= 1 && church.chest.at, 12))) { fail = `no chest after round ${tier}`; break; }
       const before = await js(() => ({ c: save.coins, n: JSON.stringify(save.cards), g: GND.L.length, id: church.chest.id }));
       await js(() => { const c = church, p = c.p; p.x = p.tx = c.chest.x + 0.9; p.y = p.ty = c.chest.y; }); await tick(1.5);      /* walk up to it: the camera follows the chef, and the chest can be off the screen */
-      const q = await js(() => [church.chest.at[0], church.chest.at[1] - chv.s * 0.8 * 0.3]); await tap(q[0], q[1]); await tick(3.5);
-      const got = await js(b => save.coins !== b.c || JSON.stringify(save.cards) !== b.n || GND.L.length !== b.g, before);
-      log.push(`r${tier}: hearts ${hp}, chest ${before.id} ${got ? 'taken' : 'NOT taken'}`);
+      const q = await js(() => [church.chest.at[0], church.chest.at[1] - chv.s * 0.8 * 0.3]); await tap(q[0], q[1]); await tick(1.5); await p.waitForTimeout(400); await tick(.2);   /* its fall is timed on the real clock */
+      /* since 2026-12-15 what is in the chest falls beside it and is tapped up from the floor, as a demon's drop is */
+      const fell = await js(b => !!GND.L.find(g => g.id === b.id && g.at) && save.coins === b.c && JSON.stringify(save.cards) === b.n, before);
+      const at = await js(id => { const g = GND.L.find(g => g.id === id); return g && g.at && [g.at[0], g.at[1]]; }, before.id);
+      if (at) { await tap(at[0], at[1]); await tick(2.5); }
+      const full = await js(id => id !== 'coin' && !roomFor([id]) && GND.L.some(g => g.id === id), before.id);   /* a full backpack: it stays on the floor and he says so */
+      const got = full || await js(b => save.coins !== b.c || JSON.stringify(save.cards) !== b.n, before);
+      log.push(`r${tier}: hearts ${hp}, chest ${before.id} ${fell ? 'fell to the floor' : 'NOT on the floor'}, ${full ? 'backpack full, left there' : got ? 'picked up' : 'NOT picked up'}`);
+      if (!fell) { fail = `round ${tier}: the chest's ${before.id} did not fall to the floor`; break; }
       if (hp !== 6 || !got) { fail = `round ${tier}`; break; }
       if (tier < 5 && !(await until(() => !church.torchOn && !church.chest, 8) && await js(t => church.tier === t + 1, tier))) { fail = `round ${tier}: no rest after the chest`; break; }
     }
@@ -395,6 +401,11 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
       const nq = () => js(() => { const n = church.npcs[0]; return n && n.a > 0.7 && n.at && [n.at[0], n.at[1] - chv.s * 0.8 * 0.6]; });
       if (!(await until(() => church.npcs[0] && church.npcs[0].a > 0.7 && church.npcs[0].at, 8))) fail = 'no flower girl';
       else { await near(); await tick(1.5); let q = await nq(); await tap(q[0], q[1]); const s1 = await js(() => church.say && church.say.text); await until(() => church.ended, 8); await tick(.5);
+        { /* her longbow (chapter one): onto the floor beside her, then tapped up (MELO 2026-12-15) */
+          await p.waitForTimeout(400); await tick(.2);
+          const lb = await js(() => { const g = GND.L.find(g => g.id === 'longbow'); return g && g.at && [g.at[0], g.at[1]]; }), lb0 = await js(() => cardN('longbow'));
+          if (!lb) fail = 'her longbow did not fall to the floor';
+          else { await tap(lb[0], lb[1]); await tick(1.5); const full = await js(() => !roomFor(['longbow']) && GND.L.some(g => g.id === 'longbow')), up = full || await js(n => cardN('longbow') > n, lb0); log.push(`her longbow on the floor, ${full ? 'backpack full, left there' : up ? 'picked up' : 'NOT picked up'}`); if (!up) fail = 'her longbow not picked up'; } }
         q = await nq(); await tap(q[0], q[1]); const s2 = await js(() => church.say && church.say.text); await until(() => church.exitOpen, 6);
         const g = await js(() => church.gate && [church.gate[0], church.gate[1], CX1 - 1.2, CW / 2, Math.min(99, ...church.foes.filter(f => f.corpse).map(f => Math.hypot(f.x - church.gate[0], f.y - church.gate[1])))]); log.push(`she says "${s1}" then "${s2}"; circle home at ${g && g.slice(0, 2).map(v => +v.toFixed(2))}`);
         if (!g || Math.hypot(g[0] - g[2], g[1] - g[3]) > 3 || g[4] < 1.8) fail = 'circle home not by the door, or on the body'; /* by the door, or the nearest spot clear of the fallen whirlwind (MELO 2026-12-05) */
@@ -434,9 +445,15 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
       if (!(await until(() => church.chest && church.chest.a >= 1 && church.chest.at, 12))) { fail = `no chest after round ${tier}`; break; }
       const before = await js(() => ({ c: save.coins, n: JSON.stringify(save.cards), g: GND.L.length, id: church.chest.id }));
       await js(() => { const c = church, p = c.p; p.x = p.tx = c.chest.x + 0.9; p.y = p.ty = c.chest.y; }); await tick(1.5);
-      const q = await js(() => [church.chest.at[0], church.chest.at[1] - chv.s * 0.8 * 0.3]); await tap(q[0], q[1]); await tick(3.5);
-      const got = await js(b => save.coins !== b.c || JSON.stringify(save.cards) !== b.n || GND.L.length !== b.g, before);
-      log.push(`r${tier}: hearts ${hp}, chest ${before.id} ${got ? 'taken' : 'NOT taken'}`);
+      const q = await js(() => [church.chest.at[0], church.chest.at[1] - chv.s * 0.8 * 0.3]); await tap(q[0], q[1]); await tick(1.5); await p.waitForTimeout(400); await tick(.2);   /* its fall is timed on the real clock */
+      /* since 2026-12-15 what is in the chest falls beside it and is tapped up from the floor, as a demon's drop is */
+      const fell = await js(b => !!GND.L.find(g => g.id === b.id && g.at) && save.coins === b.c && JSON.stringify(save.cards) === b.n, before);
+      const at = await js(id => { const g = GND.L.find(g => g.id === id); return g && g.at && [g.at[0], g.at[1]]; }, before.id);
+      if (at) { await tap(at[0], at[1]); await tick(2.5); }
+      const full = await js(id => id !== 'coin' && !roomFor([id]) && GND.L.some(g => g.id === id), before.id);   /* a full backpack: it stays on the floor and he says so */
+      const got = full || await js(b => save.coins !== b.c || JSON.stringify(save.cards) !== b.n, before);
+      log.push(`r${tier}: hearts ${hp}, chest ${before.id} ${fell ? 'fell to the floor' : 'NOT on the floor'}, ${full ? 'backpack full, left there' : got ? 'picked up' : 'NOT picked up'}`);
+      if (!fell) { fail = `round ${tier}: the chest's ${before.id} did not fall to the floor`; break; }
       if (hp !== 6 || !got) { fail = `round ${tier}`; break; }
       if (tier < 5 && !(await until(() => !church.torchOn && !church.chest, 8) && await js(t => church.tier === t + 1, tier))) { fail = `round ${tier}: no rest after the chest`; break; }
     }

@@ -17407,7 +17407,7 @@ function clearOfBody(spots, kind, also) {
         if (Math.hypot(TORCH[0] - x, TORCH[1] - y) > 1.2 && !(church.ch2 ? TOWERS : CANDLES).some(q => Math.hypot(q[0] - x, q[1] - y) < 1.1)) C.push([x, y]);
     return C.sort((a, b) => Math.hypot(a[0] - spots[0][0], a[1] - spots[0][1]) - Math.hypot(b[0] - spots[0][0], b[1] - spots[0][1])).find(ok);
   }; /* none of its own spots free (the pillar can stand before them all): the nearest open ground that is (MELO 2026-12-05) */
-  return spots.find(ok) || (church.fire && more()) || spots[0];
+  return spots.find(ok) || more() || spots[0]; /* in the church too: the whirlwind falling before them all put the chest on its body (MELO 2026-12-15; was only with the thicket's pillar) */
 }
 function healUp(to, n = to) {
   // hearts won back, as a drink does it (MELO 2026-11-29): the new ones start as light and slowly redden
@@ -17724,18 +17724,17 @@ function churchTalk(n) {
   c.say = { n, text: last ? S().congrats(save.runs || 1) : S().thanks, t: last ? 3.4 : 2.4, bye: !last, end: last }; /* both chapters end with her congratulations (MELO 2026-12-05; the thicket's was thank you) */
   chime(n.who === 'saint' ? 74 : 78, 0, 0.12);
   if (last && !c.ch2) {
-    // chapter one cleared: as the flower girl says her congratulations she hands the chef a longbow (MELO 2026-12-10). It flies
-    // from her to him, as a thing out of the chest does, and goes into the backpack; with no room it drops beside her at once
-    if (roomFor(['longbow'])) {
-      c.fly = { id: 'longbow', n, t: 0, girl: true };
-      chime(72, 0, 0.12);
-      chime(79, 0.1, 0.12);
-    } else girlGift('longbow', n);
+    // chapter one cleared: as the flower girl says her congratulations she hands the chef a longbow (MELO 2026-12-10). It falls
+    // on the floor beside her, as a thing out of the chest does, and is tapped up from there
+    girlGift('longbow', n, true); /* onto the floor beside her, to be tapped up (MELO 2026-12-15; it used to fly into the backpack) */
   }
 }
-function girlGift(id, n) {
-  // the flower girl's longbow arrives: into the backpack, or onto the floor beside her when there is no room
-  if (roomFor([id]) && give(id)) {
+function girlGift(id, n, floor = false) {
+  // the flower girl's longbow arrives: onto the floor beside her (floor), or into the backpack, or onto the floor when there is no room
+  if (floor) {
+    const p = groundNear('church', n.x, n.y, 0, 0.9);
+    groundPut('church', id, p[0], p[1], 0.25);
+  } else if (roomFor([id]) && give(id)) {
     churchBanner(S().got(S().items[id][0]), 3);
     bagGlow();
   } else {
@@ -17747,37 +17746,18 @@ function girlGift(id, n) {
   [74, 78, 81, 86].forEach((m, i) => chime(m, 0.3 + 0.12 * i, 0.14));
 } // whoever appears has one thing to say; when it is said, the church goes quiet and dark again
 function churchOpen() {
-  // the chest before the cross: one thing you do not have yet, picked at random
+  // the chest before the cross: one thing you do not have yet, picked at random. Whatever is in it, coins too, falls out beside it
+  // and lies there till it is tapped, as a demon's drop does (MELO 2026-12-15; it used to fly into the backpack)
   const c = church,
     ch = c.chest;
   if (!ch || ch.open || ch.a < 1) return;
   ch.open = true;
-  if (!roomFor([ch.id])) {
-    const p = groundNear('church', ch.x, ch.y, 0, 0.9);
-    groundPut('church', ch.id, p[0], p[1], 0.25);
-    noise(0.2, 0.3, 400, 1200);
-    chime(72, 0, 0.12);
-    return churchGift(ch.id, true);
-  } // no room in the backpack or on the chef: it falls out beside the chest (MELO 2026-11-28)
-  if (ch.id === 'coin') {
-    noise(0.2, 0.3, 400, 1200);
-    chime(72, 0, 0.12);
-    const a = ch.at ? [ch.at[0], ch.at[1] - (chv.s || 30) * 0.8] : heroPt(),
-      n = ch.n || 8,
-      m = coinRoom() ? Math.min(n, COINMAX - (save.coins || 0)) : 0; /* no place for coins in the backpack: they all fall beside the chest (MELO 2026-12-06) */
-    ch.got = m; /* what he says he got */
-    if (n - m > 0) {
-      const p = groundNear('church', ch.x, ch.y, 0, 0.9);
-      groundPut('church', 'coin', p[0], p[1], 0.25, n - m);
-    } /* what would take him past 500 falls out beside the chest, as a thing with no room does (MELO 2026-12-06: it was lost) */
-    if (m > 0) coinRain(m, a, () => churchGift('coin'));
-    else churchGift('coin', coinRoom() ? 'full' : 'bag');
-    return;
-  } // a chest of coins: they stream out of it onto the chef, as coins picked up do (MELO 2026-11-29)
-  c.fly = { id: ch.id, n: ch, t: 0 };
+  const p = groundNear('church', ch.x, ch.y, 0, 0.9);
+  groundPut('church', ch.id, p[0], p[1], 0.25, ch.n || lootN(ch.id));
   noise(0.2, 0.3, 400, 1200);
   chime(72, 0, 0.12);
   chime(79, 0.1, 0.12);
+  return churchGift(ch.id, 'ground');
 }
 function bagGlow() {
   // a new thing in the backpack: its button glows as the chef says he has it (MELO 2026-11-17); if the button is hidden, there is no glow
@@ -17792,7 +17772,9 @@ $('bag').addEventListener('animationend', e => {
 });
 function churchGift(id, fell) {
   // out of the chest and into the backpack; it goes straight on only if nothing is in that place. fell: there was no room, it lies beside the chest
-  if (id === 'coin')
+  if (fell === 'ground') {
+    /* it lies beside the chest: nothing said, nothing in the backpack yet (MELO 2026-12-15) */
+  } else if (id === 'coin')
     churchBanner(fell ? (fell === 'bag' ? S().bagFull : S().coinFull) : S().gotCoins((church.chest && (church.chest.got ?? church.chest.n)) || 8), 3); // a chest of coins: already counted as they streamed onto the chef; he says how many
   else if (fell) churchBanner(S().bagFull, 3);
   else if (give(id)) churchBanner(S().got(S().items[id][0]), 3);
@@ -17803,7 +17785,7 @@ function churchGift(id, fell) {
     churchBanner(S().bagFull, 3);
   }
   saveNow();
-  if (have(id)) bagGlow();
+  if (have(id) && fell !== 'ground') bagGlow();
   [74, 78, 81, 86].forEach((m, i) => chime(m, 0.12 * i, 0.14));
   if (church.tier < TIERS) {
     church.restT = 2.4;
