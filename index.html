@@ -4286,8 +4286,11 @@ function cafeTap(x, y) {
     sfx(760, 0.12, 0.12, 'triangle');
     sfx(980, 0.2, 0.1, 'triangle', 0.08);
     sfx(700, 0.22, 0.07, 'triangle', 0.22);
+    save.cats = (save.cats || 0) + 1;
+    saveNow();
+    catLb();
     return;
-  } // stroking the cat: a meow
+  } // stroking the cat: a meow, and one more for the leaderboard
   for (const cp of bar.cups)
     if (hit('cup' + bar.cups.indexOf(cp))) {
       if (cp.full) {
@@ -6029,17 +6032,22 @@ function scAch(id) {
     window.webkit.messageHandlers.gc.postMessage({ t: 'ach', id: 'sc.' + id });
   } catch (e) {}
 }
-function scScore() {
-  /* the two Game Center leaderboards (MELO 2026-12-15): how many times each chapter has been won; iOS app only. Through them MELO can see who has cleared which chapter */
-  for (const [id, n] of [['sc.lb_whirlwind', save.runs], ['sc.lb_thicket', save.runs2]])
-    if (n > 0)
+let catLbT = 0;
+function catLb(now = false) {
+  /* the Game Center leaderboard of cat strokes (MELO 2026-12-15): the total goes up a moment after the stroking stops, not on every tap; iOS app only */
+  clearTimeout(catLbT);
+  const go = () => {
+    if (save.cats > 0)
       try {
-        window.webkit.messageHandlers.gc.postMessage({ t: 'score', id, n });
+        window.webkit.messageHandlers.gc.postMessage({ t: 'score', id: 'sc.lb_cat', n: save.cats });
       } catch (e) {}
+  };
+  if (now) go();
+  else catLbT = setTimeout(go, 1500);
 }
 window.__scSync = () => {
   for (const id of Object.keys(SCA)) if (!id.startsWith('prophecy')) scAch(id);
-  scScore(); /* runs won before the leaderboards came go up too */
+  catLb(true); /* and once more at sign-in, for strokes made while signed out */
 }; // the two prophecy achievements were dropped (2026-11-07)
 function unlockBadge(id) {
   return false;
@@ -15302,7 +15310,6 @@ function cut2End() {
     save.runs2 = (save.runs2 || 0) + 1;
     saveNow(); /* chapter two won: where the fire burns, and how many runs (as save.ch1 and save.runs for the church) */
     scAch('thicket_story'); /* Game Center (MELO 2026-12-05) */
-    scScore();
     if (save.runs2 >= 2 && !SCA.thicket_story2) {
       scAch('thicket_story2');
       churchBanner(S().ach2b, 3.5);
@@ -17254,7 +17261,6 @@ function storyEnd() {
     save.ch1 = g ? { x: g.x, y: g.y } : { x: 5.5, y: CW / 2 };
     save.runs = (save.runs || 0) + 1;
     saveNow();
-    scScore();
     if (save.runs >= 2 && !SCA.whirlwind_story2) {
       scAch('whirlwind_story2');
       churchBanner(S().ach2, 3.5);
