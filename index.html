@@ -19096,7 +19096,7 @@ function drawChurch(t, dt) {
     }
   }; // what the torch cannot reach (the tops of the walls, the slab's sides and the rock under it, the steps outside) is lit only a little when the torch burns: about halfway from its light to the dark church's colour (MELO 2026-11-18)      // the church has only night: its dark parts as dark as the ramen shop's at night, at any hour (MELO 2026-11-18); once the torch is lit it takes the torch's warm colour      // in play the church is always dark and "lit" (LIT) only means the windows on the left are lit; only in the story of years ago, when it was still a living church, are its lamps lit (LAMP): warm and bright      // once the torch is lit the church takes its colour: a warm dark, firelit, not the cold blue (MELO 2026-11-18)
   skyClear(); /* both chapters: the sky goes in behind once the scene's dark is on (skyBehind) */
-  const s = clamp(Math.min(W, H) / 11, 26, 52) * (c.zk || 1),
+  const s = clamp(Math.min(W, H) / 8.8, 26, 65) * (c.zk || 1) /* a quarter nearer than the old /11 (MELO 2026-12-15: the hero and the demons read small on a phone) */,
     v = chv,
     P = v.P.bind(v),
     tn = tint,
