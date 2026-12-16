@@ -11119,7 +11119,8 @@ function drawHud(hp, max = 6, live = true) {
   hudDrink = [];
   hudDrinkT = last;
   bag.drinkAt = {};
-  const pulse = live ? 0.5 + 0.2 * Math.sin(performance.now() / 300) : 0,
+  const fighting = mode === 'church' && c.fight && c.foes.some(f => f.hp > 0) /* foes on their feet: not between waves or rounds, not in the town (MELO 2026-12-16) */,
+    pulse = live && fighting ? 0.5 + 0.2 * Math.sin(performance.now() / 300) : 0,
     dg = bag.open && bag.drag && bag.drag.moved ? bag.drag : null;
   for (const [k, sg] of [
     ['drink', -1],
@@ -11166,7 +11167,7 @@ function drawHud(hp, max = 6, live = true) {
       continue;
     } // empty: a drink's faint outline in its place beside the hearts, the backpack closed too (MELO 2026-12-15; was nothing, 2026-11-30)
     if (k !== 'recall') glow(dx, HCk, 16, [255, 230, 170], pulse);
-    if (hp === 1 && c.fight && k !== 'recall') {
+    if (hp === 1 && fighting && k !== 'recall') {
       const t = performance.now() / 1000,
         beat = 0.5 + 0.5 * Math.sin(t * 7),
         ring = (t * 1.4) % 1;
