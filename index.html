@@ -4623,7 +4623,7 @@ function drawBar(t) {
             }
         } // the coffee steams
         BARHIT['cup' + n] = [c[0], c[1] - s * 0.1, s * 0.32];
-        if (cp.full && hpLow()) {
+        if (cp.full && hpLow() && mode === 'bar') {
           /* a heart short: the sparkle moves from her to the drink she set down, until it is drunk (MELO 2026-12-06) */
           const y = c[1] - s * 0.62 - Math.abs(Math.sin(t * 3)) * s * 0.12,
             r = s * 0.11;
@@ -4730,7 +4730,8 @@ function drawBar(t) {
       alpha(clamp(1 - nn * 2), () => server(tn([46, 42, 54]), tn([86, 150, 110]))); // the barista, all in black, a green apron
       BARHIT.keeper = [q[0], q[1] - K * 0.8, K * 0.7];
       bar.keeperAt = q;
-      if (hpLow() ? !bar.cups.some(c => c.full) : sellHas() && !(bag.open && bag.sell)) {
+      if (mode === 'bar' && (hpLow() ? !bar.cups.some(c => c.full) : sellHas() && !(bag.open && bag.sell))) {
+        /* only in the coffee house itself, never in the story's memory of it (MELO 2026-12-16: the coffee sparkled in the story) */
         /* a heart short comes first (MELO 2026-12-06): over her until she sets a drink down, then over the drink instead, even with something in the selling box; full again, back to the box's sparkle */
         const y = q[1] - K * 1.45 - Math.abs(Math.sin(t * 3)) * s * 0.12,
           r = s * 0.11;
