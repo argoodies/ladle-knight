@@ -6044,6 +6044,7 @@ function catLb(now = false) {
      so what goes up is today's count, not the all-time one): a moment after the stroking stops, not on every tap; iOS app only */
   clearTimeout(catLbT);
   const go = () => {
+    console.log('cat strokes today', save.catsToday || 0, 'day', save.catDay, 'now', catDay());
     if (save.catDay === catDay() && save.catsToday > 0)
       try {
         window.webkit.messageHandlers.gc.postMessage({ t: 'score', id: 'sc.lb_cat_day', n: save.catsToday });
