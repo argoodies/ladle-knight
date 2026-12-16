@@ -191,8 +191,8 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await openBag(); const c = await cellOf('recall'); await tap(c[0], c[1]); await tick(.3); const a = await js(() => recallAim());
     if (!a || !a.ok) { note('no blue ring: ' + JSON.stringify(a)); return false; }
     const hp1 = await js(() => church.hp); await tap(a.fx, a.fy - a.K * 0.8); const home = await until(() => mode === 'world' && !recallFx, 6); await tick(1);
-    const r = await js(() => ({ mode, x: player.x, y: player.y, hp: save.hp, bag: bag.open }));
-    note(`fight ${fight}; blue ring ${a.ok}; tapped the chef: mode ${r.mode} at (${r.x}, ${r.y}), hearts ${hp1} when tapped -> ${r.hp} in town (no healing)`); return fight && home && r.x === -2.5 && r.y === 3.5 && r.hp <= hp1 && !r.bag; });
+    const r = await js(() => ({ mode, x: player.x, y: player.y, hr: HOMERING.slice(), hp: save.hp, bag: bag.open }));
+    note(`fight ${fight}; blue ring ${a.ok}; tapped the chef: mode ${r.mode} at (${r.x}, ${r.y}), hearts ${hp1} when tapped -> ${r.hp} in town (no healing)`); return fight && home && r.x === r.hr[0] && r.y === r.hr[1] && r.hp <= hp1 && !r.bag; });
   // more acceptance (MELO 2026-12-01: 5–10 minutes is fine)
   await step('acc_floor_swap', async note => {      // as it happens in play: the backpack full, a round won, the chest's thing falls beside it; a thing lifted from the backpack swaps with it
     await goIn(() => enterChurch(), 'church'); await js(() => churchIgnite()); await tick(1);

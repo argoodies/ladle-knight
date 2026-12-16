@@ -11281,6 +11281,7 @@ function drawRecallFx(dt) {
 }
 const recallHid = () => !!recallFx && recallFx.t > 0.05; // gone into the puff
 const RECALLC = [255, 255, 255]; /* every puff he goes up in is white: the recall stone's, home and back, the circle home's and the tower circle's (MELO 2026-12-05) */
+const HOMERING = [3.5, 3.5]; /* the ring at home: two cells on from the clock tower's steps, by the little stall (MELO 2026-12-16) */
 let resumeAt = null; /* the recall stone used in a chapter (MELO 2026-12-05): its rounds won kept, and a ring where he lands at home leads back; for this session only, gone once the tower's circle is lit again */
 function recallGo() {
   if (mode === 'church') {
@@ -11292,8 +11293,8 @@ function recallGo() {
             ch: c.ch2 ? 2 : 1,
             st,
             cleared: c.cleared || 0,
-            x: 3.5,
-            y: 1.5 /* the ring at home on the flagstones in front of the clock tower's steps (MELO 2026-12-16; was where he lands, -2.5, 3.5) */,
+            x: HOMERING[0],
+            y: HOMERING[1],
             px: c.p.x,
             py: c.p.y,
             exitOpen: !!c.exitOpen,
@@ -11313,8 +11314,8 @@ function recallGo() {
   } else ({ stall: leaveStall, bar: leaveBar, tower: leaveTower, lib: leaveLib, alch: leaveAlch })[mode]?.();
   mode = 'world';
   hideChef = false;
-  player.x = -2.5;
-  player.y = 3.5;
+  player.x = HOMERING[0];
+  player.y = HOMERING[1]; /* he lands on the ring: it joins where he leaves from and where he comes back (MELO 2026-12-16; was -2.5, 3.5) */
   player.path = [];
   player.enter = false;
   fade = 1;
@@ -11344,7 +11345,7 @@ function resumeGo() {
 function resumeRing(v) {
   if (!resumeAt) return null;
   const q = v.P(wx(resumeAt.x, resumeAt.y), resumeAt.y, wz(resumeAt.x, resumeAt.y)),
-    rx = v.s * 0.62; /* inside its one tile (MELO 2026-12-16: it spilled over) */
+    rx = Math.max(4, v.s * 0.62); /* inside its one tile (MELO 2026-12-16: it spilled over) */
   return { fx: q[0], fy: q[1], rx, ry: rx * 0.5 };
 }
 function drawResumeRing(v) {
@@ -15009,6 +15010,18 @@ function churchFit(o) {
   } /* out of the middle to the nearer edge, so walking at it slides along */
   return o;
 }
+function foeFit(o, Z) {
+  /* where a foe can be: its zone, and in the church the far end either side of the altar as well, as the chef can (MELO 2026-12-16) */
+  const my = CW / 2,
+    H = 2.35;
+  o.y = clamp(o.y, CY0, CY1);
+  o.x = clamp(o.x, church.ch2 ? Z[0] : CHFAR(), Z[1]);
+  if (o.x < Z[0] && Math.abs(o.y - my) < H) {
+    if (Z[0] - o.x <= H - Math.abs(o.y - my)) o.x = Z[0];
+    else o.y = my + (o.y < my ? -H : H);
+  }
+  return o;
+}
 const zoneOf = () => (church.ch2 ? [CX0, CX1] : [3, CX1]); // the foes keep off the steps of the cross (the thicket has none)
 const KB_D = 2,
   KB_T = 0.25; // how far a whirlwind's blow or an arrow throws the chef, in floor tiles, and in how many seconds
@@ -17635,8 +17648,9 @@ function churchStrike(e, parry) {
       ? 0
       : 0.22; /* a parry throws every foe, the boss too, back .5 of a cell (MELO 2026-11-22); nothing worn adds to it (MELO 2026-12-08) */
   if (!e.tower) {
-    e.x = clamp(e.x + ((e.x - p.x) / d) * kb, Z[0], Z[1]);
-    e.y = clamp(e.y + ((e.y - p.y) / d) * kb, CY0, CY1);
+    e.x += ((e.x - p.x) / d) * kb;
+    e.y += ((e.y - p.y) / d) * kb;
+    foeFit(e, Z);
   } /* up on her tower she stays put */
   // caught in the very act of attacking: the knife bites deeper, three times a plain cut, whatever the blade (MELO 2026-11-22)
   if (parry) {
@@ -18022,8 +18036,7 @@ function updateChurch(dt) {
           e.y += (wy / wd) * 0.6 * dt;
         }
       }
-      e.x = clamp(e.x, Z[0], Z[1]);
-      e.y = clamp(e.y, CY0, CY1);
+      foeFit(e, Z);
       churchBump(e);
       } /* up on a tower it stays put (MELO 2026-12-04) */
       if ((e.cast -= dt) <= 0) {
@@ -18072,16 +18085,16 @@ function updateChurch(dt) {
     }
     if (e.kind === 'archer' || e.kind === 'bigdemon') {
       archerAI(e, dx, dy, d, dt);
-      e.x = clamp(e.x, Z[0], Z[1]);
-      e.y = clamp(e.y, CY0, CY1);
+      foeFit(e, Z);
       churchBump(e);
       continue;
     }
     const charge = (speed, rest) => {
       // run the chosen line; slide along a wall, stop only when squarely against one
       const st = speed * dt,
-        nx = clamp(e.x + e.ax * st, Z[0], Z[1]),
-        ny = clamp(e.y + e.ay * st, CY0, CY1),
+        nq = foeFit({ x: e.x + e.ax * st, y: e.y + e.ay * st }, Z),
+        nx = nq.x,
+        ny = nq.y,
         moved = Math.hypot(nx - e.x, ny - e.y);
       e.x = nx;
       e.y = ny;
@@ -18265,8 +18278,7 @@ function updateChurch(dt) {
       else wander();
       if (e.cd <= 0 && d < 7.5) e.wind = 0.7;
     }
-    e.x = clamp(e.x, Z[0], Z[1]);
-    e.y = clamp(e.y, CY0, CY1);
+    foeFit(e, Z);
     churchBump(e);
   }
   {
@@ -18292,8 +18304,7 @@ function updateChurch(dt) {
         b.y += Math.sin(q) * m;
       }
     for (const f of live) {
-      f.x = clamp(f.x, Z[0], Z[1]);
-      f.y = clamp(f.y, CY0, CY1);
+      foeFit(f, Z);
     }
   }
   for (const e of c.foes)
