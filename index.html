@@ -9721,6 +9721,11 @@ function drawLib(t) {
       }
     },
     behind = lib.x < 3.1 && lib.y < 3.1 && lib.y > 0.9; // the chef on its far side: the table stands in front of him
+  if (lib.path.length) {
+    const c = lib.path[lib.path.length - 1],
+      p = P(c[0] + 0.5, c[1] + 0.5);
+    ell(p[0], p[1], s * 0.3, s * 0.15, [255, 240, 200], 0.35);
+  } /* where he is walking to, on the floor before the table goes up: behind it, the table hides it (MELO 2026-12-16: it lay on the blue book) */
   if (!behind) table();
   LHIT.stone = null;
   if (lib.stone) {
@@ -9747,11 +9752,6 @@ function drawLib(t) {
       hi.push(p);
     }
     LHIT.shelf = lo.slice(0, -1).concat(hi.slice(0, -1));
-  }
-  if (lib.path.length) {
-    const c = lib.path[lib.path.length - 1],
-      p = P(c[0] + 0.5, c[1] + 0.5);
-    ell(p[0], p[1], s * 0.3, s * 0.15, [255, 240, 200], 0.35);
   }
   // you
   const K = s * 1.1,
@@ -12138,7 +12138,7 @@ const WPN = {
   shortsword: { form: 'sword', cd: 0.3, len: 0.78 },
   sword: { form: 'sword', cd: 0.36 },
   twinsword: { form: 'sword', cd: 0.55, twin: 1, len: 0.9 } /* the greatsword made a pair of swords (MELO 2026-11-28) */,
-  greatsword: { form: 'sword', cd: 0.36, cut: 1.4, parry: 2, len: 1.3, wid: 1.4, col: [210, 220, 238] }, // the sleeve sword made a greatsword (MELO 2026-11-30): long and broad, the long sword's speed, harder
+  greatsword: { form: 'sword', cd: 0.42, cut: 2.4, parry: 2, len: 1.3, wid: 1.4, col: [210, 220, 238] }, /* the broadsword (MELO 2026-12-16: was the greatsword): attack speed 10, damage 12 */ // the sleeve sword made a greatsword (MELO 2026-11-30): long and broad, the long sword's speed, harder
   staff: { form: 'staff', cd: 0.48, cut: 2.2 },
   greatstaff: { form: 'staff', cd: 0.48, cut: 2.6, heavy: 1, col: [150, 156, 172] }, // staves, blunt (MELO 2026-11-30): a knife's reach, a little harder than a knife and slower, quicker and softer than a hammer; the axes between the staves and the hammers, in hit and in speed (MELO 2026-11-30): staves 11-13 / 9-8, axes 15-18 / 7-6, hammers 20-24 / 5-4; no weapon knocks back further (MELO 2026-11-30)
   ironaxe: { form: 'axe', cd: 0.6, cut: 3, col: [168, 174, 190] },
@@ -12172,7 +12172,7 @@ const WNAME = {
     shortsword: '短剑',
     sword: '长剑',
     twinsword: '双剑',
-    greatsword: '巨剑',
+    greatsword: '阔剑',
     staff: '长棍',
     greatstaff: '巨棍',
     ironaxe: '铁斧',
@@ -12200,7 +12200,7 @@ const WNAME = {
     shortsword: '短劍',
     sword: '長劍',
     twinsword: '雙劍',
-    greatsword: '巨劍',
+    greatsword: '闊劍',
     staff: '長棍',
     greatstaff: '巨棍',
     ironaxe: '鐵斧',
@@ -12228,7 +12228,7 @@ const WNAME = {
     shortsword: 'Short Sword',
     sword: 'Long Sword',
     twinsword: 'Twin Swords',
-    greatsword: 'Greatsword',
+    greatsword: 'Broadsword',
     staff: 'Long Staff',
     greatstaff: 'Great Staff',
     ironaxe: 'Iron Axe',
