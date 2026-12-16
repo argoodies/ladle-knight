@@ -11292,8 +11292,8 @@ function recallGo() {
             ch: c.ch2 ? 2 : 1,
             st,
             cleared: c.cleared || 0,
-            x: -2.5,
-            y: 3.5,
+            x: 3.5,
+            y: 1.5 /* the ring at home on the flagstones in front of the clock tower's steps (MELO 2026-12-16; was where he lands, -2.5, 3.5) */,
             px: c.p.x,
             py: c.p.y,
             exitOpen: !!c.exitOpen,
@@ -11344,7 +11344,7 @@ function resumeGo() {
 function resumeRing(v) {
   if (!resumeAt) return null;
   const q = v.P(wx(resumeAt.x, resumeAt.y), resumeAt.y, wz(resumeAt.x, resumeAt.y)),
-    rx = Math.max(30, v.s * 0.72 * 0.8);
+    rx = v.s * 0.62; /* inside its one tile (MELO 2026-12-16: it spilled over) */
   return { fx: q[0], fy: q[1], rx, ry: rx * 0.5 };
 }
 function drawResumeRing(v) {
@@ -14996,6 +14996,19 @@ function churchBump(o) {
     }
   }
 } // pushed back out, and a little round it on the side away from the wall, so walking straight at one slides past
+const CHFAR = () => (church.ch2 ? churchXmin() : 0.8); /* how near the far end's wall the chef can go; the thicket's far end is all pines, not walked among (MELO 2026-12-16) */
+function churchFit(o) {
+  /* where the chef can stand: the clear rectangle, and in the church the room either side of the altar at the far end, no unseen wall there (MELO 2026-12-16) */
+  const my = CW / 2,
+    H = 2.35; /* half the width of the altar's steps, and his own girth */
+  o.y = clamp(o.y, CY0, CY1);
+  o.x = clamp(o.x, CHFAR(), churchXmax());
+  if (o.x < churchXmin() && Math.abs(o.y - my) < H) {
+    if (churchXmin() - o.x <= H - Math.abs(o.y - my)) o.x = churchXmin();
+    else o.y = my + (o.y < my ? -H : H);
+  } /* out of the middle to the nearer edge, so walking at it slides along */
+  return o;
+}
 const zoneOf = () => (church.ch2 ? [CX0, CX1] : [3, CX1]); // the foes keep off the steps of the cross (the thicket has none)
 const KB_D = 2,
   KB_T = 0.25; // how far a whirlwind's blow or an arrow throws the chef, in floor tiles, and in how many seconds
@@ -17552,7 +17565,7 @@ function churchKill(e) {
 function churchDamage(e, n) {
   const c = church,
     p = c.p;
-  if (e.inv || e.hp <= 0 || e.spin > 0 || e.app > 0) return; // nothing bites on a whirlwind, or on one that is still taking shape
+  if (e.inv || e.hp <= 0 || e.spin > 0) return; // nothing bites on a whirlwind; one still taking shape can be hit (MELO 2026-12-16)
   if (shielded(e)) {
     c.fx.push({ k: 'hat', x: e.x, y: e.y, t: 0, T: 0.6 });
     {
@@ -17931,11 +17944,10 @@ function updateChurch(dt) {
       p.face = dy - dx;
       p.hopT = (p.hopT || 0) + dt;
     }
-    p.x = clamp(p.x, churchXmin(), churchXmax());
-    p.y = clamp(p.y, CY0, CY1);
+    churchFit(p);
     churchBump(p);
     for (const f of c.foes) {
-      if (f.hp <= 0 || f.app > 0 || f.spin > 0 || f.inv || f.tower) continue;
+      if (f.hp <= 0 || f.spin > 0 || f.inv || f.tower) continue; /* one still taking shape is solid too (MELO 2026-12-16) */
       const dx = p.x - f.x,
         dy = p.y - f.y,
         dd = Math.hypot(dx, dy),
@@ -17946,8 +17958,7 @@ function updateChurch(dt) {
         p.y = f.y + (k ? dy * k : 0);
       }
     } // the chef cannot walk through a foe: he is pushed back out round it
-    p.x = clamp(p.x, churchXmin(), churchXmax());
-    p.y = clamp(p.y, CY0, CY1);
+    churchFit(p);
     if (e && Math.hypot(e.x - p.x, e.y - p.y) <= (e.dash > 0 ? Math.max(1.5, wReach()) : wReach()) && p.cd <= 0)
       e.tower && !bowOn() ? ((p.cd = 1.2), churchBanner(S().ch2Reach, 1.6)) : churchHit(e); /* a tower witch: he locks on and walks up, but without a bow he does not strike; he says he cannot hit her (MELO 2026-12-04) */ // a spear or a bow strikes from further off (MELO 2026-11-28)      // a charging foe can be met a little further out
     if (p.pend === 'torch' && (!p.moving || Math.hypot(p.x - TORCH[0], p.y - TORCH[1]) < 0.7)) {
@@ -18261,10 +18272,10 @@ function updateChurch(dt) {
   {
     // foes keep out of one another (MELO 2026-12-10: the two Advocates of chapter one's last round, both backing away from the chef,
     // ended up standing in one spot): any two walking foes closer than FR are pushed apart, half each, along the line between them.
-    // Left out: the fallen, those still appearing, frozen, dashing, spinning or up on a tower; they neither push nor get pushed
+    // Left out: the fallen, frozen, dashing, spinning or up on a tower; they neither push nor get pushed
     const FR = 0.7,
       Z = zoneOf(),
-      live = c.foes.filter(f => f.hp > 0 && !(f.app > 0) && !(f.frz > 0) && !(f.dash > 0) && !(f.spin > 0) && !f.tower && !f.inv);
+      live = c.foes.filter(f => f.hp > 0 && !(f.frz > 0) && !(f.dash > 0) && !(f.spin > 0) && !f.tower && !f.inv); /* those still taking shape among them (MELO 2026-12-16) */
     for (let i = 0; i < live.length; i++)
       for (let j = i + 1; j < live.length; j++) {
         const a = live[i],
@@ -18301,7 +18312,8 @@ function updateChurch(dt) {
         }; // drawn in while it stands; once it whirls up, thrown outward instead
       {
         const was = [p.x, p.y];
-        pull(p, churchXmin(), churchXmax());
+        pull(p, CHFAR(), churchXmax());
+        churchFit(p);
         if (!p.moving && !p.target && !p.kb) {
           p.tx += p.x - was[0];
           p.ty += p.y - was[1];
@@ -18967,7 +18979,7 @@ function churchTap(sx, sy) {
   let best = null,
     bd = K * 1.05;
   for (const e of c.foes)
-    if (e.hp > 0 && !(e.app > 0)) {
+    if (e.hp > 0) {
       const q = v.P(e.x, e.y, e.z || 0),
         d = Math.hypot(sx - q[0], sy - (q[1] - K * 0.6));
       if (d < bd) {
@@ -19008,8 +19020,11 @@ function churchTap(sx, sy) {
   const [x, y] = v.inv(sx, sy);
   p.target = null;
   p.arrived = false;
-  p.tx = clamp(x, churchXmin(), churchXmax());
-  p.ty = clamp(y, CY0, CY1);
+  {
+    const q = churchFit({ x, y });
+    p.tx = q.x;
+    p.ty = q.y;
+  }
   chime(69, 0, 0.05, 0.6);
   {
     const g = c.exitOpen && c.gate;
@@ -19470,7 +19485,7 @@ function drawChurch(t, dt) {
   } // where the chef is walking to (not in the story's church of years ago)
   {
     const e = p.target;
-    if (e && e.hp > 0 && !(e.app > 0) && !past) {
+    if (e && e.hp > 0 && !past) {
       const q = P(e.x, e.y),
         k = e.boss ? 1.6 : 1.25;
       ell(q[0], q[1], s * 0.26 * k, s * 0.13 * k, [255, 240, 200], 0.4);
@@ -20208,7 +20223,7 @@ function drawChurch(t, dt) {
               r = k * 0.14;
             star4(sx, sy, r, 1, [190, 130, 255], [236, 214, 255]);
           } // dizzy: three little purple stars wheel round its head (amethyst's, MELO 2026-12-02)
-        if (e.hp > 0 && !(e.app > 0) && e.max > MINHP && (big || e.hp < e.max)) {
+        if (e.hp > 0 && e.max > MINHP && (big || e.hp < e.max)) {
           const bw = k * (big ? 0.9 : 0.6),
             bh = Math.max(3, k * 0.08),
             bx = x - bw / 2,
