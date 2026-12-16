@@ -6038,9 +6038,9 @@ function scAch(id) {
   } catch (e) {}
 }
 let catLbT = 0;
-const catDay = () => Math.floor((Date.now() + 8 * 3600e3) / 864e5); // the day as the leaderboard counts it: from midnight Beijing time (UTC+8), when the daily board starts over
+const catDay = () => Math.floor(Date.now() / 864e5); // the day as the leaderboard counts it: from midnight UTC, when Game Center starts the daily board over (MELO 2026-12-16)
 function catLb(now = false) {
-  /* the Game Center leaderboard of cat strokes, today's only (MELO 2026-12-16; it starts over every day at midnight Beijing time,
+  /* the Game Center leaderboard of cat strokes, today's only (MELO 2026-12-16; it starts over every day at midnight UTC,
      so what goes up is today's count, not the all-time one): a moment after the stroking stops, not on every tap; iOS app only */
   clearTimeout(catLbT);
   const go = () => {
