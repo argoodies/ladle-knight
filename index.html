@@ -14998,31 +14998,30 @@ function churchBump(o) {
     }
   }
 } // pushed back out, and a little round it on the side away from the wall, so walking straight at one slides past
-const CHFAR = () => (church.ch2 ? churchXmin() : 0.8); /* how near the far end's wall the chef can go; the thicket's far end is all pines, not walked among (MELO 2026-12-16) */
 function churchFit(o) {
-  /* where the chef can stand: the clear rectangle, and in the church the room either side of the altar at the far end, no unseen wall there (MELO 2026-12-16) */
-  const my = CW / 2,
-    H = 2.35; /* half the width of the altar's steps, and his own girth */
+  /* where the chef can stand: the clear rectangle (MELO 2026-12-16: the room beside the altar tried and put back; candles stand there instead) */
   o.y = clamp(o.y, CY0, CY1);
-  o.x = clamp(o.x, CHFAR(), churchXmax());
-  if (o.x < churchXmin() && Math.abs(o.y - my) < H) {
-    if (churchXmin() - o.x <= H - Math.abs(o.y - my)) o.x = churchXmin();
-    else o.y = my + (o.y < my ? -H : H);
-  } /* out of the middle to the nearer edge, so walking at it slides along */
+  o.x = clamp(o.x, churchXmin(), churchXmax());
   return o;
 }
-const FOEH = 2.35, /* half the altar's steps and a body: nearer the middle than this, the far end is the altar */
-  foeLo = (o, Z) => (!church.ch2 && Math.abs(o.y - CW / 2) >= FOEH ? CHFAR() : Z[0]); /* how far back a foe can go at its row */
-function foeFit(o, Z) {
-  /* where a foe can be: its zone, and in the church the far end either side of the altar as well, as the chef can (MELO 2026-12-16) */
+let votives = null;
+function churchVotives() {
+  /* the white candles beside the altar, the church's only (MELO 2026-12-16): two rows of three on each side, between the altar's steps and the side walls */
+  if (church.ch2) return [];
+  if (votives && votives.cw === CW) return votives.L;
   const my = CW / 2,
-    H = FOEH;
+    L = [];
+  for (const [y0, y1] of [[0.6, my - 2.5], [my + 2.5, CW - 0.6]])
+    for (const x of [0.7, 1.6])
+      for (let k = 0; k < 3; k++) L.push([x, y0 + ((y1 - y0) * k) / 2]);
+  votives = { cw: CW, L };
+  return L;
+}
+const foeLo = (o, Z) => Z[0]; /* how far back a foe can go */
+function foeFit(o, Z) {
+  /* where a foe can be: its zone */
   o.y = clamp(o.y, CY0, CY1);
-  o.x = clamp(o.x, church.ch2 ? Z[0] : CHFAR(), Z[1]);
-  if (o.x < Z[0] && Math.abs(o.y - my) < H) {
-    if (Z[0] - o.x <= H - Math.abs(o.y - my)) o.x = Z[0];
-    else o.y = my + (o.y < my ? -H : H);
-  }
+  o.x = clamp(o.x, Z[0], Z[1]);
   return o;
 }
 const zoneOf = () => (church.ch2 ? [CX0, CX1] : [3, CX1]); // the foes keep off the steps of the cross (the thicket has none)
@@ -17993,8 +17992,8 @@ function updateChurch(dt) {
     c.shots.push({
       x0: e.x,
       y0: e.y,
-      x1: churchFit({ x: tx, y: ty }).x /* wherever he can stand, the room beside the altar too (MELO 2026-12-16) */,
-      y1: churchFit({ x: tx, y: ty }).y,
+      x1: clamp(tx, churchXmin(), churchXmax()),
+      y1: clamp(ty, CY0, CY1),
       t: 0,
       T,
       src: e,
@@ -18246,7 +18245,6 @@ function updateChurch(dt) {
         else if (e.x >= Z[1]) e.ax = -Math.abs(e.ax);
         if (e.y <= CY0) e.ay = Math.abs(e.ay);
         else if (e.y >= CY1) e.ay = -Math.abs(e.ay);
-        else if (e.x < Z[0] && !church.ch2 && Math.abs(e.y - CW / 2) <= FOEH + 0.01) e.ay = Math.sign(e.y - CW / 2) * Math.abs(e.ay); /* off the altar's side, back into the room beside it (MELO 2026-12-16: it bounced off the old edge and never went in) */
         if (Math.hypot(p.x - e.x, p.y - e.y) < 0.95) {
           const away = Math.hypot(p.x - e.x, p.y - e.y) > 0.05;
           churchThrow(e, away ? p.x - e.x : e.ax, away ? p.y - e.y : e.ay); /* two tiles straight away from it (MELO 2026-12-13) */
@@ -18329,8 +18327,7 @@ function updateChurch(dt) {
         }; // drawn in while it stands; once it whirls up, thrown outward instead
       {
         const was = [p.x, p.y];
-        pull(p, CHFAR(), churchXmax());
-        churchFit(p);
+        pull(p, churchXmin(), churchXmax());
         if (!p.moving && !p.target && !p.kb) {
           p.tx += p.x - was[0];
           p.ty += p.y - was[1];
@@ -18382,7 +18379,7 @@ function updateChurch(dt) {
       churchHurt(w.src);
     }
     const Z = zoneOf(w.wave);
-    if (w.x < (church.ch2 ? Z[0] : CHFAR()) - 0.8 || w.x > Z[1] + 0.8 || w.y < CY0 - 0.6 || w.y > CY1 + 0.6) w.t = 99; /* on into the room beside the altar (MELO 2026-12-16) */
+    if (w.x < Z[0] - 0.8 || w.x > Z[1] + 0.8 || w.y < CY0 - 0.6 || w.y > CY1 + 0.6) w.t = 99;
   }
   c.waves = c.waves.filter(w => w.t < 9);
   for (const b of c.beams || []) {
@@ -19765,6 +19762,19 @@ function drawChurch(t, dt) {
         }
       },
     }); // tall candlesticks in the corners: unlit in play, lit by the story's lamps
+  for (const [x, y] of churchVotives())
+    objs.push({
+      k: x + y,
+      d: () => {
+        footSq(v, x, y, 0, 0.05);
+        v.box(x - 0.05, y - 0.05, 0, 0.1, 0.1, 0.7, [250, 244, 232]);
+        if (FLAME > 0) {
+          const q = P(x, y, 0.82);
+          glow(q[0], q[1], s * (0.8 + 0.08 * Math.sin(t * 9 + x + y)), [255, 214, 140], 0.85 * FLAME);
+          circ(q[0], q[1], s * 0.055, [255, 240, 190], FLAME);
+        }
+      },
+    }); /* white candles either side of the altar, as the two by the cross: unlit in play, lit by the story's lamps; no way through there (MELO 2026-12-16) */
   const halo = (x, hy, hr) => {
     ctx.beginPath();
     ctx.ellipse(x, hy - hr * 1.5, hr * 1.05, hr * 0.36, 0, 0, TAU);
