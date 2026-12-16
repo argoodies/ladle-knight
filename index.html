@@ -4287,6 +4287,11 @@ function cafeTap(x, y) {
     sfx(980, 0.2, 0.1, 'triangle', 0.08);
     sfx(700, 0.22, 0.07, 'triangle', 0.22);
     save.cats = (save.cats || 0) + 1;
+    if (save.catDay !== catDay()) {
+      save.catDay = catDay();
+      save.catsToday = 0;
+    }
+    save.catsToday++; /* today's strokes, for the daily board */
     saveNow();
     catLb();
     return;
@@ -6033,13 +6038,15 @@ function scAch(id) {
   } catch (e) {}
 }
 let catLbT = 0;
+const catDay = () => Math.floor((Date.now() + 8 * 3600e3) / 864e5); // the day as the leaderboard counts it: from midnight Beijing time (UTC+8), when the daily board starts over
 function catLb(now = false) {
-  /* the Game Center leaderboard of cat strokes (MELO 2026-12-15): the total goes up a moment after the stroking stops, not on every tap; iOS app only */
+  /* the Game Center leaderboard of cat strokes, today's only (MELO 2026-12-16; it starts over every day at midnight Beijing time,
+     so what goes up is today's count, not the all-time one): a moment after the stroking stops, not on every tap; iOS app only */
   clearTimeout(catLbT);
   const go = () => {
-    if (save.cats > 0)
+    if (save.catDay === catDay() && save.catsToday > 0)
       try {
-        window.webkit.messageHandlers.gc.postMessage({ t: 'score', id: 'sc.lb_cat', n: save.cats });
+        window.webkit.messageHandlers.gc.postMessage({ t: 'score', id: 'sc.lb_cat_day', n: save.catsToday });
       } catch (e) {}
   };
   if (now) go();
