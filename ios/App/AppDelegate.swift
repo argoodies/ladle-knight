@@ -77,24 +77,13 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
 
     // Game Center: sign in once at launch, then send up whatever was earned before sign-in
     private func signIn() {
-        GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, error in
+        GKLocalPlayer.local.authenticateHandler = { [weak self] viewController, _ in
             guard let self = self else { return }
             if let viewController = viewController {
                 self.present(viewController, animated: true)
             } else if GKLocalPlayer.local.isAuthenticated {
-                self.log("gc signed in")
                 self.webView?.evaluateJavaScript("window.__scSync && window.__scSync()", completionHandler: nil)
-            } else {
-                self.log("gc not signed in" + (error.map { ": \($0.localizedDescription)" } ?? ""))
             }
-        }
-    }
-
-    // a line into the game's own log (the developer panel's "copy the log")
-    private func log(_ s: String) {
-        DispatchQueue.main.async { [weak self] in
-            let q = s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'").replacingOccurrences(of: "\n", with: " ")
-            self?.webView?.evaluateJavaScript("console.log('\(q)')", completionHandler: nil)
         }
     }
 
@@ -108,22 +97,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
         }
         // a leaderboard score: {t: 'score', id: 'sc.lb_<name>', n: total} (the cat strokes, MELO 2026-12-15)
         if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "score" {
-            guard let id = body["id"] as? String, let n = (body["n"] as? NSNumber)?.intValue else { return }
-            guard GKLocalPlayer.local.isAuthenticated else { log("gc score \(id) \(n): not signed in to Game Center"); return }
-            GKLeaderboard.submitScore(n, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [id]) { [weak self] err in
-                self?.log("gc score \(id) \(n): " + (err.map { "error \($0.localizedDescription)" } ?? "sent"))
-                // then read the board back, so the developer log shows whether it took (MELO 2026-12-16: nothing showed up)
-                GKLeaderboard.loadLeaderboards(IDs: [id]) { boards, err in
-                    guard let board = boards?.first else {
-                        self?.log("gc board \(id): " + (err.map { "error \($0.localizedDescription)" } ?? "not found")); return
-                    }
-                    let occ = board.startDate.map { "occurrence from \($0)" } ?? "no active occurrence"
-                    board.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: 10)) { me, _, total, err in
-                        self?.log("gc board \(id): \(occ), \(total) players, me " + (me.map { "\($0.score) #\($0.rank)" } ?? "none")
-                                  + (err.map { ", error \($0.localizedDescription)" } ?? ""))
-                    }
-                }
-            }
+            guard let id = body["id"] as? String, let n = (body["n"] as? NSNumber)?.intValue,
+                  GKLocalPlayer.local.isAuthenticated else { return }
+            GKLeaderboard.submitScore(n, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [id]) { _ in }
             return
         }
         guard message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "ach",
