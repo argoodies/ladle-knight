@@ -15248,7 +15248,7 @@ const C2_DARK = 2.5 /* the great demon down: a while as it is, then down to blac
   cut2Black = u => (u < C2_ON ? clamp((u - C2_DARK) / 1.5) : 1 - clamp((u - C2_ON) / 1.8)),
   cut2Pull = u => ease(clamp((u - C2_UP - 0.6) / 8)) /* the fire up, the camera draws back over eight seconds, as the church story's last scene does (MELO 2026-12-04; was 4.5 and eased again on top) */,
   cut2Zoom = u => 1 - 0.32 * cut2Pull(u),
-  cut2Card = q => q.t - (C2_UP + 8.4); /* then over the still picture the chapter's title slowly comes up */
+  cut2Card = q => q.t - (C2_UP + 8.6 - CARD_UP); /* the chapter's title comes up in the last of the drawing back, all the way up as the camera comes to rest (MELO 2026-12-16; it came up over the still picture) */
 function cut2Step(dt) {
   /* the thicket's ending (MELO 2026-12-04): the great demon falls; a while, then down to black; out of the black on its body, a small flame slowly starting;
      it grows and grows, then all at once shoots up into the sky; the camera slowly draws back; the chapter's title; down to black again, and back, as after the church's story: the chest */
@@ -15286,7 +15286,8 @@ function cut2Step(dt) {
   }
   if (q.out != null && (q.out += dt / 0.9) >= 1) cut2End(); /* the title stays up until a tap, then down to black and on to the chest, as the church's closing card (MELO 2026-12-06; was gone by itself after 7.6 s) */
 }
-const C2_HOLD = 2.4; /* the title all the way up: from here a tap takes it away */
+const CARD_UP = 3 /* a closing card's fade up, both chapters (MELO 2026-12-16; was 1.8) */,
+  C2_HOLD = CARD_UP + 0.6; /* the title all the way up: from here a tap takes it away */
 const cut2Skips = q => ((save.runs2 || 0) >= 1 || !!(q && q.dev)) && q.t >= C2_SKIP && cut2Card(q) < 0; /* and only once the screen has gone all black into it (MELO 2026-12-06) */ /* the first time it must be watched; from the second on (and replays from the developer panel) it can be tapped away (MELO 2026-12-04) */
 function cut2Dev() {
   /* the developer panel's replay (MELO 2026-12-04): from inside the thicket, out of a fight; the pillar where it burns comes back as it was, nothing saved */
@@ -17233,7 +17234,7 @@ function drawStory(t) {
   if (st.card) {
     const cd = st.card,
       sh = ctx.createRadialGradient(W / 2, H * 0.44, 0, W / 2, H * 0.44, W * 0.62);
-    sh.addColorStop(0, css([6, 4, 16], 0.55 * clamp(cd.t / 1.8)));
+    sh.addColorStop(0, css([6, 4, 16], 0.55 * clamp(cd.t / CARD_UP)));
     sh.addColorStop(1, css([6, 4, 16], 0));
     ctx.save();
     ctx.translate(0, H * 0.44);
@@ -17242,8 +17243,8 @@ function drawStory(t) {
     ctx.fillStyle = sh;
     ctx.fillRect(0, 0, W, H * 2);
     ctx.restore();
-    drawChapter(t, (cd.t * 0.8) / 1.8, true); /* fading up over 1.8 s, as the thicket's closing card does (MELO 2026-12-10; it took 0.8 s) */
-    if (cd.t > 2.4) tapHint('tapGo', cd.t - 2.4); // over the rain and the drawing back: a soft shade so it reads over the town, the chapter's card, then "tap anywhere to continue"
+    drawChapter(t, (cd.t * 0.8) / CARD_UP, true); /* fading up over CARD_UP s, as the thicket's closing card does (MELO 2026-12-16: 1.8 s was too quick) */
+    if (cd.t > C2_HOLD) tapHint('tapGo', cd.t - C2_HOLD); // over the rain and the drawing back: a soft shade so it reads over the town, the chapter's card, then "tap anywhere to continue"
     if (cd.out != null) {
       ctx.fillStyle = css([6, 4, 16], clamp(cd.out));
       ctx.fillRect(0, 0, W, H);
@@ -17292,15 +17293,15 @@ function storyStep(dt) {
   }
   if (st.card) {
     st.card.t += dt;
+    st.t = Math.min(st.t + dt, STORY[st.i].d); /* the last scene plays on under the card, the camera finishing its draw back */
     if (st.card.out != null && (st.card.out += dt / 0.9) >= 1) storyEnd();
     return;
   }
   st.t += dt;
-  if (st.i === STORY.length - 1 && st.t >= STORY[st.i].d) {
-    st.t = STORY[st.i].d;
+  if (st.i === STORY.length - 1 && st.t >= STORY_STILL - CARD_UP) {
     st.card = { t: 0 };
     return;
-  } // the card comes up in silence: only the rain
+  } // the card comes up in silence: only the rain; it starts in the last of the camera's drawing back and is all the way up as the camera comes to rest (MELO 2026-12-16)
   const D = st.i < 0 ? 1.8 : STORY[st.i].d + STORY_HOLD;
   if (st.t >= D) {
     st.i++;
@@ -17363,6 +17364,7 @@ function drawChapter(t, u = church.chapter.t, hold = false, ci = 0) {
   ctx.restore();
 }
 const CHAPTER_T = 5;
+const STORY_STILL = (0.15 + 0.8) * 10; /* when the last scene's camera comes to rest: its zoom done at u .95 of its 10 s */
 const STORY_HOLD = 1.4; // each scene holds this long on its last word; taps do nothing while the story plays
 const CHEST_SPOTS = my => [
     [CX0 + 0.9, my],
@@ -18948,7 +18950,7 @@ function churchTap(sx, sy) {
     K = v.s * 0.8;
   if (c.story) {
     const cd = c.story.card;
-    if (cd && cd.t > 1.6 && cd.out == null) {
+    if (cd && cd.t > CARD_UP - 0.2 && cd.out == null) {
       cd.out = 0;
     } else if (c.story.skip == null && storySkips(c.story)) c.story.skip = 0;
     return;
@@ -20746,10 +20748,10 @@ function drawChurch(t, dt) {
   if (c.fight) drawHud(c.hp, c.bonus ? 7 : 6); // only while there is a fight on
   if (c.cut2 && cut2Card(c.cut2) > 0) {
     const u = cut2Card(c.cut2),
-      a = clamp(u / 1.8);
+      a = clamp(u / CARD_UP);
     ctx.fillStyle = css([6, 6, 18], 0.35 * a);
     ctx.fillRect(0, 0, W, H);
-    drawChapter(t, (u * 0.8) / 1.8, true, 1);
+    drawChapter(t, (u * 0.8) / CARD_UP, true, 1);
   }
  /* the ending closes on the chapter's title, 丛林的萤火, slowly coming up over the still picture (MELO 2026-12-04) */
   for (const a of c.foes)
