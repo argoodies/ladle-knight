@@ -16317,24 +16317,20 @@ const SHE_K = 0.9,
 const STORY = [
   {
     at: 'town',
-    d: 15,
+    d: 9.9,
     n: 1,
     cam: [3.4, -2.4],
-    reveal: { pair: [0.6, 2], town: [5, 2.5] },
-    cast: u => {
-      const T = u * 15,
-        w = Math.sin((Math.PI / 2) * clamp(T / 9.5));
-      return [
-        { who: 'he', x: lerp(4.7, 1.8, w), y: -2.3 },
-        { who: 'she', x: lerp(4.85, 1.95, w), y: -2.75 },
-      ];
-    },
+    reveal: { pair: [0, 2.5], town: [0, 2.5] } /* the two of them and the town fade in together (MELO 2026-12-16) */,
+    cast: u => [
+      { who: 'he', x: 1.8, y: -2.3 },
+      { who: 'she', x: 1.95, y: -2.75 },
+    ] /* standing still by the library door from the start: no walking (MELO 2026-12-16) */,
     lines: [
-      ['she', 0.69, 0.82],
-      ['he', 0.83, 0.98],
+      ['she', 5.25 / 9.9, 7.2 / 9.9],
+      ['he', 7.35 / 9.9, 9.6 / 9.9],
     ],
-    meteor: 8.6 / 15,
-  }, // the story begins in the dark: the two of them fade in together, walking; then the town comes in round them, by the library door; they slow, and the shooting star; they stop and speak under it
+    meteor: 3.5 / 9.9,
+  }, // the story begins with the two of them standing in the town by the library door, fading in out of the dark; a while, the shooting star; they speak under it
   {
     at: 'bar',
     d: 6,
