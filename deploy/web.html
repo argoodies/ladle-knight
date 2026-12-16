@@ -17349,7 +17349,7 @@ function drawChapter(t, u = church.chapter.t, hold = false, ci = 0) {
   const a = hold ? clamp(u / 0.8) : clamp(Math.min(u / 0.8, (CHAPTER_T - u) / 0.8)),
     y = H * 0.44,
     ic = chapterIcon(ci),
-    sc = 1 /* no growing in: it only fades up (MELO 2026-12-07; was 0.96 -> 1 over the first 1.1 s) */,
+    sc = 0.95 + 0.05 * ease(clamp(u / 0.8)) /* a faint growing in as it fades up, 0.95 -> 1 over the fade (MELO 2026-12-16; none since 12-07) */,
     shine = 0.5 + 0.5 * Math.sin(t * 3);
   glow(W / 2, y, 120, [255, 226, 160], (0.22 + 0.1 * shine) * a); // a soft gold light behind it, breathing
   ctx.save();
