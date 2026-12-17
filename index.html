@@ -9054,11 +9054,11 @@ function warpPanel() {
     st.textContent =
       '@keyframes warpIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}' +
       '@keyframes warpOut{to{opacity:0;transform:scale(.96)}}' +
-      '@keyframes warpNo{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}' +
+      '@keyframes warpNo{0%,100%{transform:none}11%{transform:translateX(2.7px)}21%{transform:translateX(-2.4px)}32%{transform:translateX(2.0px)}43%{transform:translateX(-1.7px)}53%{transform:translateX(1.4px)}64%{transform:translateX(-1.1px)}74%{transform:translateX(0.8px)}85%{transform:translateX(-0.4px)}96%{transform:translateX(0.1px)}}' +
       '@keyframes warpGlow{0%,100%{filter:drop-shadow(0 0 6px rgba(255,214,100,.45))}50%{filter:drop-shadow(0 0 14px rgba(255,214,100,.8))}}' +
       '#warp canvas{position:static;inset:auto;display:block;-webkit-tap-highlight-color:transparent;cursor:pointer}' + /* the page's own canvas rule would stretch it over the screen */
       '#warp canvas.todo{animation:warpGlow 2.4s ease-in-out infinite}#warp canvas.gold{filter:drop-shadow(0 0 8px rgba(255,200,110,.5))}' +
-      '#warp canvas.no{animation:warpNo .42s ease}';
+      '#warp canvas.no{animation:warpNo .65s linear}';
     document.head.appendChild(st);
   }
   const d = document.createElement('div');
@@ -10356,7 +10356,7 @@ const chefJ = (p, s) => {
   const e = performance.now() - chefWobT;
   if (e > 650) return p;
   p = p.slice();
-  p[0] += 0.16 * clamp(1 - e / 650) * Math.sin(e / 22) * s;
+  p[0] += 0.035 * clamp(1 - e / 650) * Math.sin(e / 22) * s * 1.6; // as the coffee house clerk trembles (jig wobKeep)
   return p;
 }; // the backpack open and the chef tapped (MELO 2026-12-17): he shakes, a hint he isn't steered from here
 function chefHit(x, y) {
