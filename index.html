@@ -15262,7 +15262,8 @@ function ch2Spawn(full) {
   c.bossOut = true;
   bell(110, 0.14);
   noise(1.6, 0.2, 300, 1200);
-  if (tier !== 1) churchBanner(S().waveSay(tier), 3); /* round 1's lone demon: nothing said (MELO 2026-12-17; was 恶魔显现了。) */
+  if (tier === 1) churchBannerLater(S().demon1, 3, 1.5); /* 1.5 s after the demon shows (MELO 2026-12-05) */
+  else churchBanner(S().waveSay(tier), 3);
 }
 function archerAI(e, dx, dy, d, dt) {
   /* the red-tailed archer (MELO 2026-12-04): its reach a heavy bow's (4); it draws (no aim shown on the floor; only the eye in its bow brightens), looses a red beam as fast as an assassin's lunge, then now and then moves to another spot before it shoots again */
@@ -15562,7 +15563,8 @@ function churchSpawn(tier = 1, bosses = false) {
     c.bossOut = true;
     bell(110, 0.14);
     noise(1.6, 0.2, 300, 1200);
-    if (tier !== 1) churchBanner(S().waveSay(tier), 3); /* round 1's lone demon: nothing said (MELO 2026-12-17) */
+    if (tier === 1) churchBannerLater(S().demon1, 3, 1.5); /* 1.5 s after the demon shows (MELO 2026-12-05) */
+    else churchBanner(S().waveSay(tier), 3);
     return;
   } // the chef says which wave it is as the whirlwind appears (MELO 2026-11-23)
   else {
@@ -16140,7 +16142,7 @@ function churchHurt(src) {
   if (src && src.boss && Math.random() < statP('block')) {
     c.guardT = 0.5; /* the same half second in which nothing else lands, but no red flash: the blow never reached him (MELO 2026-12-10; it used the hurt timer, so he flashed red) */
     c.fx.push({ k: 'shield', x: p.x, y: p.y, t: 0, T: 0.6 });
-    /* nothing said: the shield and its chime are enough (MELO 2026-12-17; was 十字架替我挡住了！) */
+    churchBanner(S().guardSave, 2);
     sfx(880, 0.3, 0.14, 'triangle');
     sfx(1320, 0.4, 0.1, 'sine', 0.04);
     noise(0.15, 0.3, 1500, 3000);
@@ -17641,11 +17643,15 @@ function churchKill(e) {
 function churchDamage(e, n) {
   const c = church,
     p = c.p;
-  if (e.inv || e.hp <= 0 || e.spin > 0) return; // nothing bites on a whirlwind; one still taking shape can be hit (MELO 2026-12-16)
+  if (e.inv || e.hp <= 0 || e.spin > 0 || e.app > 0) return; // nothing bites on a whirlwind, or on one still taking shape (MELO 2026-12-17: back as it was; it stays solid)
   if (shielded(e)) {
     c.fx.push({ k: 'hat', x: e.x, y: e.y, t: 0, T: 0.6 });
     {
-      /* the Advocate says nothing as his shield turns the blow (MELO 2026-12-17; was 你的攻击被我保护了。) */
+      const a = e.shieldBy;
+      if (a && a.hp > 0) {
+        a.say = S().advSay;
+        a.sayT = 2;
+      }
     }
     sfx(880, 0.2, 0.1, 'triangle');
     sfx(1320, 0.25, 0.06, 'sine', 0.03);
@@ -18584,7 +18590,8 @@ function playDrink(k = 'drink', at = null) {
   c.heal = 0;
   c.healAt = at ? [at[0], at[1]] : null;
   useUp(k);
-  /* nothing said: the hearts filling back up show it (MELO 2026-12-17; was 恢复了生命。) */
+  if (inC) churchBanner(S().useSay[id], 2.4);
+  else toastSay(S().useSay[id]);
 }
 
 function devMenu() {
@@ -19049,7 +19056,7 @@ function churchTap(sx, sy) {
   let best = null,
     bd = K * 1.05;
   for (const e of c.foes)
-    if (e.hp > 0) {
+    if (e.hp > 0 && !(e.app > 0)) {
       const q = v.P(e.x, e.y, e.z || 0),
         d = Math.hypot(sx - q[0], sy - (q[1] - K * 0.6));
       if (d < bd) {
@@ -19593,7 +19600,7 @@ function drawChurch(t, dt) {
   } // where the chef is walking to (not in the story's church of years ago)
   {
     const e = p.target;
-    if (e && e.hp > 0 && !past) {
+    if (e && e.hp > 0 && !(e.app > 0) && !past) {
       const q = P(e.x, e.y),
         k = e.boss ? 1.6 : 1.25;
       ell(q[0], q[1], s * 0.26 * k, s * 0.13 * k, [255, 240, 200], 0.4);
@@ -20350,7 +20357,7 @@ function drawChurch(t, dt) {
               r = k * 0.14;
             star4(sx, sy, r, 1, [190, 130, 255], [236, 214, 255]);
           } // dizzy: three little purple stars wheel round its head (amethyst's, MELO 2026-12-02)
-        if (e.hp > 0 && e.max > MINHP && (big || e.hp < e.max)) {
+        if (e.hp > 0 && !(e.app > 0) && e.max > MINHP && (big || e.hp < e.max)) { /* no bar while it is still taking shape (MELO 2026-12-17) */
           const bw = k * (big ? 0.9 : 0.6),
             bh = Math.max(3, k * 0.08),
             bx = x - bw / 2,

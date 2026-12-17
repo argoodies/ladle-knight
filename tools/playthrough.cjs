@@ -503,7 +503,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const same = (x, y) => JSON.stringify(Object.entries(x).sort()) === JSON.stringify(Object.entries(y).sort());
     let ok = true;
     for (const o of r.out) {
-      const w = W[o.ch + '.' + o.t], good = same(o.a, w[0]) && (!w[1] || same(o.b, w[1])) && (o.t !== 1 || o.ban !== r.d1) /* round 1's demon comes unannounced (MELO 2026-12-17) */;
+      const w = W[o.ch + '.' + o.t], good = same(o.a, w[0]) && (!w[1] || same(o.b, w[1])) && (o.t !== 1 || o.ban === r.d1);
       if (!good) ok = false;
       note(`ch${o.ch} r${o.t} ${JSON.stringify(o.a)}${o.b ? ' then ' + JSON.stringify(o.b) + ' "' + o.ban + '"' : ''}${good ? '' : ' ✗'}`);
     }
