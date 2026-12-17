@@ -4984,7 +4984,7 @@ function drawBar(t) {
     objs.push({
       k: bar.x + bar.y,
       d: () => {
-        const q = P(bar.x, bar.y),
+        const q = chefJ(P(bar.x, bar.y), s),
           hop = bar.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
         bar.lit = lerp(bar.lit || 0, clamp((1.1 - Math.hypot(bar.x, bar.y - 1.5)) / 0.3 + 0.5), 0.18); // as in the library (MELO 2026-11-14): in the room's own shade, lit by the light from the door only when standing at it
         const up = 1 - LIFT.bar * (1 - nn),
@@ -5578,7 +5578,7 @@ function drawWorld(t, dt) {
     objs.push({
       k: player.x + player.y + 0.01,
       d: () => {
-        const p = v.P(wx(player.x, player.y), player.y, wz(player.x, player.y)),
+        const p = chefJ(v.P(wx(player.x, player.y), player.y, wz(player.x, player.y)), s),
           hop = player.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.1 : 0;
         glow(p[0], p[1] - K * 0.6, K * 1.3, [255, 240, 200], 0.35);
         fig(p[0], p[1] - hop, K, {
@@ -7698,7 +7698,7 @@ function drawStall(t) {
   }
   groundObjs('stall', null, (x, y) => P(x, y), s * 1.15, [st.owner.x, st.owner.y]); // things dropped here lie at his feet, behind the table or not (MELO 2026-11-28: every scene)
   // the owner (always behind the prep table)
-  const op = P(st.owner.x, st.owner.y),
+  const op = chefJ(P(st.owner.x, st.owner.y), s),
     moving = Math.hypot(st.owner.tx - st.owner.x, st.owner.ty - st.owner.y) > 0.05;
   chefPt = [op[0], op[1] - s * 0.9];
   if (bag.open) drawWorn(op[0], op[1], K); // where coins fly to; with the backpack open, where the worn things show beside him
@@ -9246,7 +9246,7 @@ function drawTowerRoom(t) {
   objs.push({
     k: tw.x + tw.y + 0.01,
     d: () => {
-      const q = P(tw.x, tw.y),
+      const q = chefJ(P(tw.x, tw.y), s),
         hop = tw.moving ? Math.abs(Math.sin(tw.hopT * 11)) * s * 0.08 : 0,
         lit = (tw.lit = lerp(tw.lit || 0, clamp((1.1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1])) / 0.3 + 0.5), 0.18)) * (1 - dk),
         c = col => mix(chefLit(col, lit), mix(tn(col), col, 0.35), dk); /* not a dark room: lit beside the torch, shaded elsewhere, but milder than the library's (MELO 2026-12-06); the circle lit and the torch out, he darkens as the storyteller does (MELO 2026-12-06) */
@@ -9758,7 +9758,7 @@ function drawLib(t) {
   }
   // you
   const K = s * 1.1,
-    op = P(lib.x, lib.y),
+    op = chefJ(P(lib.x, lib.y), s),
     hop = lib.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
   {
     const u = (lib.x - 0.2) / 2.4,
@@ -10351,6 +10351,18 @@ const gearDrag = k =>
   ((bag.drag && bag.drag.moved && bag.drag.from === k) ||
     (bag.pick && bag.pick.from === k) ||
     landing(k)); /* or picked up by a tap (MELO 2026-11-29) */ // the thing worn in that place is in your hand just now
+let chefWobT = 0;
+const chefJ = (p, s) => {
+  const e = performance.now() - chefWobT;
+  if (e > 650) return p;
+  p = p.slice();
+  p[0] += 0.16 * clamp(1 - e / 650) * Math.sin(e / 22) * s;
+  return p;
+}; // the backpack open and the chef tapped (MELO 2026-12-17): he shakes, a hint he isn't steered from here
+function chefHit(x, y) {
+  const c = bag.open && bag.chefAt;
+  return !!c && Math.abs(x - c[0]) < c[2] * 0.6 && y > c[1] - c[2] * 1.8 && y < c[1] + c[2] * 0.3;
+} // on the chef or the weapon in his hand
 function drawWorn(x, y, K) {
   bag.chefAt = [x, y, K];
 } // with the backpack open (MELO 2026-11-18): where the chef stands, for the column of what he wears beside him (drawGear, laid over the room)
@@ -14042,6 +14054,11 @@ function bagTap(x, y) {
       return;
     }
   } // the recall stone held up and the chef tapped: home from the church; anywhere else he says why not
+  if (!bag.pick && !pickAt(x, y) && !(bag.hits || []).some(h => x > h[0] && x < h[0] + (h[4] || bag.cell || 56) && y > h[1] && y < h[1] + (h[4] || bag.cell || 56)) && chefHit(x, y)) {
+    chefWobT = performance.now();
+    chime(57, 0, 0.08, 0.6);
+    return;
+  } // the backpack open and the chef (or his weapon) tapped: he shakes, and the backpack stays open
   let unpick = false;
   if (bag.pick && (pickAt(x, y) || {}).place === bag.pick.from) {
     bag.pick = null;
@@ -20289,7 +20306,7 @@ function drawChurch(t, dt) {
     objs.push({
       k: p.x + p.y + 0.01,
       d: () => {
-        const q = P(p.x, p.y),
+        const q = chefJ(P(p.x, p.y), s),
           down = c.down > 0,
           hop = p.moving ? Math.abs(Math.sin((p.hopT || 0) * 11)) * s * 0.09 : 0,
           hurt = c.hurt > 0 && !down,
@@ -21542,7 +21559,7 @@ function drawAlch(t) {
   objs.push({
     k: alc.x + alc.y,
     d: (alc.me = over => {
-      const op = P(alc.x, alc.y),
+      const op = chefJ(P(alc.x, alc.y), s),
         hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
       if (!over) {
         alc.litF = lerp(alc.litF || 0, clamp((1.1 - Math.hypot(alc.x - 2.95, alc.y - 1.75)) / 0.3 + 0.5), 0.18); /* by the furnace: not lit by it (MELO 2026-12-06), but drawn again over its glow so it does not wash him out */
