@@ -15262,8 +15262,7 @@ function ch2Spawn(full) {
   c.bossOut = true;
   bell(110, 0.14);
   noise(1.6, 0.2, 300, 1200);
-  if (tier === 1) churchBannerLater(S().demon1, 3, 1.5); /* 1.5 s after the demon shows (MELO 2026-12-05) */
-  else churchBanner(S().waveSay(tier), 3);
+  if (tier !== 1) churchBanner(S().waveSay(tier), 3); /* round 1's lone demon: nothing said (MELO 2026-12-17; was 恶魔显现了。) */
 }
 function archerAI(e, dx, dy, d, dt) {
   /* the red-tailed archer (MELO 2026-12-04): its reach a heavy bow's (4); it draws (no aim shown on the floor; only the eye in its bow brightens), looses a red beam as fast as an assassin's lunge, then now and then moves to another spot before it shoots again */
@@ -15563,8 +15562,7 @@ function churchSpawn(tier = 1, bosses = false) {
     c.bossOut = true;
     bell(110, 0.14);
     noise(1.6, 0.2, 300, 1200);
-    if (tier === 1) churchBannerLater(S().demon1, 3, 1.5); /* 1.5 s after the demon shows (MELO 2026-12-05) */
-    else churchBanner(S().waveSay(tier), 3);
+    if (tier !== 1) churchBanner(S().waveSay(tier), 3); /* round 1's lone demon: nothing said (MELO 2026-12-17) */
     return;
   } // the chef says which wave it is as the whirlwind appears (MELO 2026-11-23)
   else {
@@ -16142,7 +16140,7 @@ function churchHurt(src) {
   if (src && src.boss && Math.random() < statP('block')) {
     c.guardT = 0.5; /* the same half second in which nothing else lands, but no red flash: the blow never reached him (MELO 2026-12-10; it used the hurt timer, so he flashed red) */
     c.fx.push({ k: 'shield', x: p.x, y: p.y, t: 0, T: 0.6 });
-    churchBanner(S().guardSave, 2);
+    /* nothing said: the shield and its chime are enough (MELO 2026-12-17; was 十字架替我挡住了！) */
     sfx(880, 0.3, 0.14, 'triangle');
     sfx(1320, 0.4, 0.1, 'sine', 0.04);
     noise(0.15, 0.3, 1500, 3000);
@@ -17647,11 +17645,7 @@ function churchDamage(e, n) {
   if (shielded(e)) {
     c.fx.push({ k: 'hat', x: e.x, y: e.y, t: 0, T: 0.6 });
     {
-      const a = e.shieldBy;
-      if (a && a.hp > 0) {
-        a.say = S().advSay;
-        a.sayT = 2;
-      }
+      /* the Advocate says nothing as his shield turns the blow (MELO 2026-12-17; was 你的攻击被我保护了。) */
     }
     sfx(880, 0.2, 0.1, 'triangle');
     sfx(1320, 0.25, 0.06, 'sine', 0.03);
@@ -18590,8 +18584,7 @@ function playDrink(k = 'drink', at = null) {
   c.heal = 0;
   c.healAt = at ? [at[0], at[1]] : null;
   useUp(k);
-  if (inC) churchBanner(S().useSay[id], 2.4);
-  else toastSay(S().useSay[id]);
+  /* nothing said: the hearts filling back up show it (MELO 2026-12-17; was 恢复了生命。) */
 }
 
 function devMenu() {
