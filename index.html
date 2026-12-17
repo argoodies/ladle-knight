@@ -1505,7 +1505,7 @@ function fig(x, y, k, o = {}) {
     shade = [70, 50, 110];
   if (a <= 0 || k <= 0) return;
   if (!o.lay && a * ctx.globalAlpha < 0.999)
-    return figLayer(x, y, k, ctx.globalAlpha * a, () => fig(x, y, k, Object.assign({}, o, { a: 1, lay: true })), 2, 3, 1); // see-through (fading in or out, a ghost, a blink): drawn whole at full strength on a small layer of its own, then laid down at that alpha, so its hat, head and coat don't show through each other (MELO 2026-12-17)
+    return figLayer(x, y, k, ctx.globalAlpha * a, () => fig(x, y, k, Object.assign({}, o, { a: 1, lay: true })), 1.3, 2.3, 0.5); // see-through (fading in or out, a ghost, a blink): drawn whole at full strength on a small layer of its own, then laid down at that alpha, so its hat, head and coat don't show through each other (MELO 2026-12-17)
   if (!o.noShadow && !figNoShadow) {
     if (o.floor) floorClip(o.floor);
     ell(x, y, 0.36 * k, 0.1 * k, [20, 12, 40], 0.3 * a);
@@ -4368,9 +4368,10 @@ function cafeTap(x, y) {
   if (hit('keeper')) {
     const night = G.n > 0.5; // the server says nothing: a tap brings a drink, unless you have one in front of you already
     if (!bar.cups.some(c => c.full)) {
-      const cy =
-        Math.max(clamp(Math.floor(bar.y), 0, 3), 1) +
-        0.5; /* three places, one in the middle of each row's stretch of counter; the far row, the other customer's, is served at the next (a fourth place there was tried and dropped); the iced coffee to take away stands further in, behind the near one (MELO 2026-11-19) */
+      const fr = clamp(Math.floor(bar.y), 0, 3),
+        cy =
+          (fr === 0 ? 1 : fr === 1 ? 2 : fr) +
+          0.5; /* the row by the door is served at the middle place, with the row before it (MELO 2026-12-17; was at the far place, with the far row); the story's two coffees keep their own places */ /* three places, one in the middle of each row's stretch of counter; the far row, the other customer's, is served at the next (a fourth place there was tried and dropped); the iced coffee to take away stands further in, behind the near one (MELO 2026-11-19) */
       bar.cups = bar.cups.filter(c => Math.abs(c.y - cy) > 0.3);
       bar.cups.push({ y: cy, night, col: [240, 196, 70], full: true, slide: 0, from: bar.keeperY || 2 });
       if (bar.cups.length > 3) bar.cups.shift();
@@ -19147,10 +19148,10 @@ function foeLayerOpen(x, y, k) {
   const c0 = ctx,
     m = c0.getTransform(),
     cs = [
-      [x - 2.6 * k, y - 3.6 * k],
-      [x + 2.6 * k, y - 3.6 * k],
-      [x - 2.6 * k, y + 1.2 * k],
-      [x + 2.6 * k, y + 1.2 * k],
+      [x - 1.25 * k, y - 2.1 * k],
+      [x + 1.25 * k, y - 2.1 * k],
+      [x - 1.25 * k, y + 0.45 * k],
+      [x + 1.25 * k, y + 0.45 * k],
     ].map(([px, py]) => m.transformPoint(new DOMPoint(px, py))),
     rx = Math.floor(Math.min(...cs.map(p => p.x))),
     ry = Math.floor(Math.min(...cs.map(p => p.y))),
@@ -20015,6 +20016,7 @@ function drawChurch(t, dt) {
         const frzOn = e.frz > 0 && e.hp > 0,
           ctx0 = ctx;
         if (fadeL && e.app > 0) glow(x, y - k * 0.7, k * (1.2 + (1.6 * e.app) / 2.4), [200, 226, 236], 0.8 * Math.min(1, e.app)); // taking shape out of the dark (under the layer)
+        if (fadeL && (dying || heir)) glow(x, y - k * 0.6, k * (1 + 1.4 * Math.max(dying, heir)), [255, 60, 70], 0.9); // its glows stay off the layer: they are wider than it
         let fadeLay = null;
         if (fadeL) fadeLay = foeLayerOpen(x, y, k);
         else if (frzOn)
@@ -20023,7 +20025,7 @@ function drawChurch(t, dt) {
               ctx0,
             ); /* frozen (the Frost skill or the frost ring): the whole figure goes blue, scarf, blade, face and all (MELO 2026-11-22) — drawn apart, then tinted as one */
         if (e.app > 0 && !fadeL) glow(x, y - k * 0.7, k * (1.2 + (1.6 * e.app) / 2.4), [200, 226, 236], 0.8 * Math.min(1, e.app)); // taking shape out of the dark
-        if (dying || heir) glow(x, y - k * 0.6, k * (1 + 1.4 * Math.max(dying, heir)), [255, 60, 70], 0.9);
+        if ((dying || heir) && !fadeL) glow(x, y - k * 0.6, k * (1 + 1.4 * Math.max(dying, heir)), [255, 60, 70], 0.9);
         let top = 1.72; // how tall it stands, in k: the glint and the health bar sit above that
         if (e.kind === 'imp') {
           fig(x, y, k, {
