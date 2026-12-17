@@ -2,4 +2,5 @@ FROM nginx:1.27-alpine
 # ladle-knight.fly.dev: support, privacy and the download pages; nothing at the root, no game
 RUN rm -f /usr/share/nginx/html/index.html /usr/share/nginx/html/50x.html
 COPY site.conf /etc/nginx/conf.d/default.conf
-COPY android.html ios.html privacy.html support.html icon.png testflight.png title_hans.webp title_hant.webp title_en.webp ladle-knight.apk /usr/share/nginx/html/
+# a site-ownership check file at the root (MELO 2026-12-17)
+COPY 0eae014b17d38edff8d8b9f0bac60557.txt android.html ios.html privacy.html support.html icon.png testflight.png title_hans.webp title_hant.webp title_en.webp ladle-knight.apk /usr/share/nginx/html/
