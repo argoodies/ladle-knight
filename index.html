@@ -1448,6 +1448,48 @@ function chefWear() {
   };
   return { hat: g('hat'), body: g('body') };
 }
+let figLayCv = null;
+function figLayer(x, y, k, ga, draw, wx, up, dn) {
+  // draw() at full strength on a small layer around (x, y) (wx k either side, up k above, dn k below), then lay it down at alpha ga
+  const c0 = ctx,
+    m = c0.getTransform(),
+    cs = [
+      [x - wx * k, y - up * k],
+      [x + wx * k, y - up * k],
+      [x - wx * k, y + dn * k],
+      [x + wx * k, y + dn * k],
+    ].map(([px, py]) => m.transformPoint(new DOMPoint(px, py))),
+    rx = Math.floor(Math.min(...cs.map(p => p.x))),
+    ry = Math.floor(Math.min(...cs.map(p => p.y))),
+    rw = Math.ceil(Math.max(...cs.map(p => p.x))) - rx,
+    rh = Math.ceil(Math.max(...cs.map(p => p.y))) - ry;
+  if (rw < 1 || rh < 1 || rw > 4096 || rh > 4096) return;
+  const lc = figLayCv && !figLayCv.busy ? figLayCv : document.createElement('canvas');
+  if (!figLayCv) figLayCv = lc;
+  if (lc.width < rw || lc.height < rh) {
+    lc.width = Math.max(lc.width, rw);
+    lc.height = Math.max(lc.height, rh);
+  }
+  const g = lc.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, rw, rh);
+  g.setTransform(new DOMMatrix([1, 0, 0, 1, -rx, -ry]).multiply(m));
+  ctx = g;
+  lc.busy = true;
+  try {
+    draw();
+  } finally {
+    ctx = c0;
+    lc.busy = false;
+  }
+  c0.save();
+  c0.setTransform(1, 0, 0, 1, 0, 0);
+  c0.globalAlpha = ga;
+  c0.drawImage(lc, 0, 0, rw, rh, rx, ry, rw, rh);
+  c0.restore();
+}
 function fig(x, y, k, o = {}) {
   if (o.kind === 'chef' && recallHid()) return;
   const cw = null,
@@ -1462,6 +1504,8 @@ function fig(x, y, k, o = {}) {
     lean = (o.lean || 0) + (o.kind === 'drunk' ? 0.13 * Math.sin(performance.now() / 420) : 0),
     shade = [70, 50, 110];
   if (a <= 0 || k <= 0) return;
+  if (!o.lay && a * ctx.globalAlpha < 0.999)
+    return figLayer(x, y, k, ctx.globalAlpha * a, () => fig(x, y, k, Object.assign({}, o, { a: 1, lay: true })), 2, 3, 1); // see-through (fading in or out, a ghost, a blink): drawn whole at full strength on a small layer of its own, then laid down at that alpha, so its hat, head and coat don't show through each other (MELO 2026-12-17)
   if (!o.noShadow && !figNoShadow) {
     if (o.floor) floorClip(o.floor);
     ell(x, y, 0.36 * k, 0.1 * k, [20, 12, 40], 0.3 * a);
@@ -19097,6 +19141,44 @@ function frzPaste(c0) {
   c0.drawImage(frzCv, 0, 0);
   c0.restore();
 }
+let foeLayCv = null;
+function foeLayerOpen(x, y, k) {
+  // a foe fading in or out: drawn whole on a small layer around it (weapons, crowns and scales too), laid down at one alpha by foeLayerClose
+  const c0 = ctx,
+    m = c0.getTransform(),
+    cs = [
+      [x - 2.6 * k, y - 3.6 * k],
+      [x + 2.6 * k, y - 3.6 * k],
+      [x - 2.6 * k, y + 1.2 * k],
+      [x + 2.6 * k, y + 1.2 * k],
+    ].map(([px, py]) => m.transformPoint(new DOMPoint(px, py))),
+    rx = Math.floor(Math.min(...cs.map(p => p.x))),
+    ry = Math.floor(Math.min(...cs.map(p => p.y))),
+    rw = Math.min(4096, Math.ceil(Math.max(...cs.map(p => p.x))) - rx),
+    rh = Math.min(4096, Math.ceil(Math.max(...cs.map(p => p.y))) - ry);
+  if (rw < 1 || rh < 1) return null;
+  const lc = foeLayCv || (foeLayCv = document.createElement('canvas'));
+  if (lc.width < rw || lc.height < rh) {
+    lc.width = Math.max(lc.width, rw);
+    lc.height = Math.max(lc.height, rh);
+  }
+  const g = lc.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, rw, rh);
+  g.setTransform(new DOMMatrix([1, 0, 0, 1, -rx, -ry]).multiply(m));
+  ctx = g;
+  return { c0, rx, ry, rw, rh };
+}
+function foeLayerClose(L, al) {
+  ctx = L.c0;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = al;
+  ctx.drawImage(foeLayCv, 0, 0, L.rw, L.rh, L.rx, L.ry, L.rw, L.rh);
+  ctx.restore();
+}
 function drawChurch(t, dt) {
   if (church.story && !church.storyIn) {
     drawStory(t);
@@ -19899,7 +19981,9 @@ function drawChurch(t, dt) {
       k: e.tower && e.twr ? e.twr[0] + e.twr[1] + (e.x + e.y < e.twr[0] + e.twr[1] - 0.01 ? 0.503 : 0.507) : e.x + e.y + (e.tower ? 0.51 : 0), /* up on a tower: over its deck, under its near rails; before the low fire in the far corner, after it in the near */
       d: () => {
         const q = P(e.x, e.y, e.z || 0),
-          a = e.hp > 0 ? (e.app > 0 ? ease(1 - e.app / (e.boss ? 2.4 : 0.8)) : 1) : e.corpse ? 1 : clamp(e.dead / 0.4),
+          aRaw = e.hp > 0 ? (e.app > 0 ? ease(1 - e.app / (e.boss ? 2.4 : 0.8)) : 1) : e.corpse ? 1 : clamp(e.dead / 0.4),
+          fadeL = aRaw < 0.999 && !(e.frz > 0 && e.hp > 0), // fading in or out: drawn whole on a layer, then laid down at that alpha, so its parts don't show through each other (MELO 2026-12-17)
+          a = fadeL ? 1 : aRaw,
           big = e.boss,
           k = K * (e.kind === 'imp' ? 1.12 : e.kind === 'pukka' ? 1.35 : e.kind === 'whirl' ? 1.2 : 1),
           ps = c.pass,
@@ -19930,12 +20014,15 @@ function drawChurch(t, dt) {
         }
         const frzOn = e.frz > 0 && e.hp > 0,
           ctx0 = ctx;
-        if (frzOn)
+        if (fadeL && e.app > 0) glow(x, y - k * 0.7, k * (1.2 + (1.6 * e.app) / 2.4), [200, 226, 236], 0.8 * Math.min(1, e.app)); // taking shape out of the dark (under the layer)
+        let fadeLay = null;
+        if (fadeL) fadeLay = foeLayerOpen(x, y, k);
+        else if (frzOn)
           ctx =
             frzLayer(
               ctx0,
             ); /* frozen (the Frost skill or the frost ring): the whole figure goes blue, scarf, blade, face and all (MELO 2026-11-22) — drawn apart, then tinted as one */
-        if (e.app > 0) glow(x, y - k * 0.7, k * (1.2 + (1.6 * e.app) / 2.4), [200, 226, 236], 0.8 * Math.min(1, e.app)); // taking shape out of the dark
+        if (e.app > 0 && !fadeL) glow(x, y - k * 0.7, k * (1.2 + (1.6 * e.app) / 2.4), [200, 226, 236], 0.8 * Math.min(1, e.app)); // taking shape out of the dark
         if (dying || heir) glow(x, y - k * 0.6, k * (1 + 1.4 * Math.max(dying, heir)), [255, 60, 70], 0.9);
         let top = 1.72; // how tall it stands, in k: the glint and the health bar sit above that
         if (e.kind === 'imp') {
@@ -20253,7 +20340,7 @@ function drawChurch(t, dt) {
         if (frzOn) {
           ctx = ctx0;
           frzPaste(ctx0);
-        }
+        } else if (fadeLay) foeLayerClose(fadeLay, aRaw);
         if (shielded(e)) {
           const by = y - k * (top + 0.55) - Math.sin(t * 3) * k * 0.04;
           glow(x, by, k * 0.45, [236, 200, 120], 0.5);
