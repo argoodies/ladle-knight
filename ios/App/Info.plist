@@ -12,6 +12,7 @@
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
   <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+  <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>meloalright.ramen-ya</string><key>CFBundleURLSchemes</key><array><string>ladleknight</string></array></dict></array>
   <key>LSRequiresIPhoneOS</key><true/>
   <key>ITSAppUsesNonExemptEncryption</key><false/>
   <key>UILaunchScreen</key><dict><key>UIColorName</key><string>Launch</string></dict>
