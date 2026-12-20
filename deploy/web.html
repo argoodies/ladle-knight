@@ -5870,7 +5870,7 @@ function worldTap(sx, sy) {
       return;
     }
   }
-  // a building is entered only by tapping its door (or the cell in front of it); a tap anywhere else on it goes through to the ground behind
+  // a building is entered by tapping its door, the cell in front of it, or (the four little ones) anywhere on its walls and roof
   const doorAt = {
     stall: v.F('L', [-4.3, 2.9, 0], 0, 0.4),
     lib: v.F('L', [2.85, -3.62, 0], 0, 0.28),
@@ -5885,6 +5885,52 @@ function worldTap(sx, sy) {
       chime(62, 0, 0.12);
       return;
     }
+  }
+  {
+    /* the other three little buildings too (MELO 2026-12-20): a tap anywhere on the walls or the roof goes in at the door, as the coffee house; the outline is the hull of each one's corners on screen */
+    const box = (x0, y0, x1, y1, z0, z1) => [x0, x1].flatMap(x => [y0, y1].flatMap(y => [z0, z1].map(z => v.P(x, y, z)))),
+      hull = Q => {
+        const p = Q.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+          X = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
+          half = arr => {
+            const h = [];
+            for (const q of arr) {
+              while (h.length > 1 && X(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop();
+              h.push(q);
+            }
+            h.pop();
+            return h;
+          };
+        return [...half(p), ...half(p.slice().reverse())];
+      },
+      inside = (H, x, y) => H.every((a, i) => {
+        const b = H[(i + 1) % H.length];
+        return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0;
+      }) || H.every((a, i) => {
+        const b = H[(i + 1) % H.length];
+        return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) <= 0;
+      });
+    const SX0 = -4.92, SY0 = 1.4, SW = 1.5, SH = 1.42, SOV = 0.16, SCX = SX0 + 1.13, SCY = SY0 + SW / 2 - 0.4,
+      SZR = SH + 0.08 + 1.5 * (1 - (SCX - SX0 - SW / 2) / (SW / 2 + SOV)), // as drawHouse: the chimney's foot on the slope
+      lc = v.P(2.85, -4.27, 2.4),
+      LR = 0.6 * v.s * 1.2247,
+      ring = z => Array.from({ length: 16 }, (_, i) => v.P(ACX + 0.66 * Math.cos((i * TAU) / 16), ACY + 0.66 * Math.sin((i * TAU) / 16), z));
+    const SHAPE = {
+      stall: [
+        ...box(SX0, SY0, SX0 + SW, SY0 + SW, 0, SH),
+        ...box(SX0 - SOV, SY0 - SOV, SX0 + SW + SOV, SY0 + SW + SOV, SH, SH + 0.08),
+        v.P(SX0 + SW / 2, SY0 + SW / 2, SH + 0.08 + 1.5),
+        ...box(SCX, SCY, SCX + 0.28, SCY + 0.28, SZR, SZR + 0.34),
+      ],
+      lib: [...box(2.2, -4.92, 3.5, -3.62, 0, 2.4), [lc[0] - LR, lc[1]], [lc[0] + LR, lc[1]], [lc[0], lc[1] - LR], [lc[0] - LR * 0.71, lc[1] - LR * 0.71], [lc[0] + LR * 0.71, lc[1] - LR * 0.71]],
+      alch: [...ring(0), ...ring(1.5)],
+    };
+    for (const k in SHAPE)
+      if (inside(hull(SHAPE[k]), sx, sy)) {
+        goDoor(k);
+        chime(k === 'stall' ? 74 : k === 'lib' ? 69 : 62, 0, 0.12);
+        return;
+      }
   }
   for (const k in doorAt) {
     const d = doorAt[k];
