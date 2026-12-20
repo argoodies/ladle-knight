@@ -5872,17 +5872,7 @@ function worldTap(sx, sy) {
   }
   // the four little buildings are entered by a tap anywhere on their walls and roof, and nowhere else: not the ground around them nor the cell before the door (MELO 2026-12-20); the clock tower only by its door and its steps
   {
-    const Q = [1.05, 2.35].flatMap(x => [3.66, 4.96].flatMap(y => [0, 1.75].map(z => v.P(x, y, z)))),
-      xs = Q.map(q => q[0]),
-      ys = Q.map(q => q[1]); // the coffee house's door is round the back: a tap anywhere on the little house goes in (MELO 2026-11-28: as easy as the other doors)
-    if (sx > Math.min(...xs) && sx < Math.max(...xs) && sy > Math.min(...ys) && sy < Math.max(...ys)) {
-      goDoor('bar');
-      chime(62, 0, 0.12);
-      return;
-    }
-  }
-  {
-    /* the other three little buildings too (MELO 2026-12-20): a tap anywhere on the walls or the roof goes in at the door, as the coffee house; the outline is the hull of each one's corners on screen */
+    /* the four little buildings (MELO 2026-12-20): a tap anywhere on the walls or the roof goes in at the door, and only there; the outline is the hull of each one's corners on screen */
     const box = (x0, y0, x1, y1, z0, z1) => [x0, x1].flatMap(x => [y0, y1].flatMap(y => [z0, z1].map(z => v.P(x, y, z)))),
       hull = Q => {
         const p = Q.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]),
@@ -5919,6 +5909,11 @@ function worldTap(sx, sy) {
       ],
       lib: [...box(2.2, -4.92, 3.5, -3.62, 0, 2.4), [lc[0] - LR, lc[1]], [lc[0] + LR, lc[1]], [lc[0], lc[1] - LR], [lc[0] - LR * 0.71, lc[1] - LR * 0.71], [lc[0] + LR * 0.71, lc[1] - LR * 0.71]],
       alch: [...ring(0), ...ring(1.5)],
+      bar: [
+        ...box(1.05, 3.66, 2.35, 4.96, 0, 1.35),
+        ...box(1.01, 3.62, 2.39, 5.0, 1.35, 1.51),
+        ...[0.9, 1.17].flatMap(z => [v.P(2.55, 4.31 - 0.46, z), v.P(2.55, 4.31 + 0.46, z), v.P(1.7 - 0.46, 5.16, z), v.P(1.7 + 0.46, 5.16, z)]),
+      ] /* the coffee house: walls, parapet and its two awnings, nothing more (its door round the back is reached this way only) */,
       tower: [...box(1, -0.35, 1, 0.35, 1.2, 2.45), ...box(1, -0.6, 2.7, 0.6, 1.2, 1.2), ...[0, 1, 2].flatMap(i => box(1.5 + 0.4 * i, -0.6, 1.9 + 0.4 * i, 0.6, 0, 1.2 - 0.4 * i))] /* the clock tower: only its door and the steps up to it (MELO 2026-12-20) */,
     };
     for (const k in SHAPE)
@@ -5940,31 +5935,6 @@ function worldTap(sx, sy) {
     }
   } // a tap on the lower ground by the church is read at that ground's height
   let to = [Math.floor(x), Math.floor(y)];
-  for (const k of ['bar']) {
-    const d = DOORS[k];
-    if (to[0] === d[0] && to[1] === d[1]) {
-      goDoor(k);
-      chime(67, 0, 0.12);
-      return;
-    }
-  } // the cell in front of a door: in you go (the coffee house's door is round the back, so this is the only way in there)
-  {
-    const [gx, gy] = v.inv(sx, sy),
-      c = [Math.floor(gx), Math.floor(gy)],
-      on = cells => cells.some(q => q[0] === c[0] && q[1] === c[1]); // the ground a building stands on: tapping one of its own cells goes in too
-    const FOOT = {
-      bar: [
-        [1, 4],
-        [0, 4],
-      ],
-    };
-    for (const k in FOOT)
-      if (on(FOOT[k])) {
-        goDoor(k);
-        chime(67, 0, 0.12);
-        return;
-      }
-  }
   if (!walkable(to[0], to[1])) to = nearestWalkable(x, y);
   const p = bfs(cellOf(player), to);
   if (p) {
