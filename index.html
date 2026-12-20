@@ -5914,11 +5914,12 @@ function worldTap(sx, sy) {
         ...box(1.01, 3.62, 2.39, 5.0, 1.35, 1.51),
         ...[0.9, 1.17].flatMap(z => [v.P(2.55, 4.31 - 0.46, z), v.P(2.55, 4.31 + 0.46, z), v.P(1.7 - 0.46, 5.16, z), v.P(1.7 + 0.46, 5.16, z)]),
       ] /* the coffee house: walls, parapet and its two awnings, nothing more (its door round the back is reached this way only) */,
-      tower: [...box(1, -0.35, 1, 0.35, 1.2, 2.45), ...box(1, -0.6, 2.7, 0.6, 1.2, 1.2), ...[0, 1, 2].flatMap(i => box(1.5 + 0.4 * i, -0.6, 1.9 + 0.4 * i, 0.6, 0, 1.2 - 0.4 * i))] /* the clock tower: only its door and the steps up to it (MELO 2026-12-20) */,
+      tower: [...box(1, -0.35, 1, 0.35, 1.2, 2.45), ...box(1, -0.6, 2.7, 0.6, 1.2, 1.2), ...[0, 1, 2].flatMap(i => box(1.5 + 0.4 * i, -0.6, 1.9 + 0.4 * i, 0.6, 0, 1.2 - 0.4 * i))] /* the clock tower: its door and the steps up to it (MELO 2026-12-20) */,
+      tower2: box(-1.5, -1.5, 1.5, 1.5, 0, 1.2) /* ... and the stone plinth it stands on, down to the ground, but not the tower above (MELO 2026-12-20) */,
     };
     for (const k in SHAPE)
-      if (inside(hull(SHAPE[k]), sx, sy)) {
-        goDoor(k);
+      if (inside(hull(SHAPE[k]), sx, sy) && !(k === 'tower2' && inside(hull(box(-1, -1, 1, 1, 1.2, 6.2)), sx, sy))) /* the plinth's top is hidden behind the tower's walls: those don't count */ {
+        goDoor(k === 'tower2' ? 'tower' : k);
         chime(k === 'stall' ? 74 : k === 'lib' ? 69 : 62, 0, 0.12);
         return;
       }
