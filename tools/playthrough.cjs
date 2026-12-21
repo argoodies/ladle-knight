@@ -61,7 +61,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
   await step('coin_left', async note => { const ok = await until(() => stall.coins.some(Boolean), 20); await tick(1); note(ok ? 'a coin on the counter' : 'no coin (customer unhappy?)'); return ok; });
   await step('coin_taken', async note => {
     const at = await js(() => { const c = stall.coins.find(c => c && c.at); return c && c.at; }); if (!at) { note('no coin to tap'); return false; }
-    const c0 = await js(() => save.coins); await tap(at[0], at[1]); await tick(1.5); const c1 = await js(() => save.coins); const pay = await js(() => BOWLPAY); note(`coins ${c0} -> ${c1}`); return c1 === c0 + pay || c1 === c0 + pay + 2; });
+    const c0 = await js(() => save.coins); await tap(at[0], at[1]); await tick(1.5); const c1 = await js(() => save.coins); const pay = await js(() => BOWLPAY); note(`coins ${c0} -> ${c1}`); return c1 === c0 + pay || c1 === c0 + 2 * pay; });
   await step('backpack_in_shop', async note => { await tick(.3); const v = await js(() => getComputedStyle(document.getElementById('bag')).display); note('bag button ' + v); return v !== 'none'; });      // the backpack is in the ramen shop: things are sold there (MELO 2026-11-28)
   await step('ramen_shop_night', async () => { await js(() => { G.n = 1; nWant = () => 1; }); await tick(1.5); });
 
@@ -367,7 +367,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const onBar = await js(() => { if (stall.hold && stall.hold !== 'bowl') setHold(null); if (!stall.hold) grab('bowl'); return barTap() && !!stall.myBowl; });      /* the bowl lifted, as a tap on it does, then onto the bar */ await tick(.5);
     await js(() => barTap()); await until(() => stall.done, 8); const r = await js(() => ({ done: stall.done, ach: !!SCA.own_ramen, coins: save.coins, next: stall.sinceSelf }));
     note(`${log.join('; ')}; coins ${c0} -> ${r.coins}; the chef: "${hungry}"; own bowl on the bar ${onBar}; eaten ${r.done}; achievement ${r.ach}`);
-    return log.length === 3 && !!hungry && onBar && r.done && r.coins - c0 >= 15 && r.coins - c0 <= 17; });      // five coins each; the third may leave two more as a tip (2026-12-21)
+    return log.length === 3 && !!hungry && onBar && r.done && (r.coins - c0 === 15 || r.coins - c0 === 20); });      // five coins each; the third may tip, doubling hers (2026-12-21)
   await step('acc_church_run', async note => {      // a whole run: five rounds, a chest after each, the hearts filled when a round is won, the story, the flower girl, the circle home by the door
     await goIn(() => enterChurch(), 'church'); await js(() => { save.hp = 6; }); const runs0 = await js(() => save.runs || 0);
     const log = []; let fail = '';
