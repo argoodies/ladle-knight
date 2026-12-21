@@ -4247,8 +4247,7 @@ function cafeTap(x, y) {
     const h = BARHIT[k];
     return h && Math.hypot(x - h[0], y - h[1]) < h[2];
   };
-  const onChef = bar.at && bar.atK && Math.abs(x - bar.at[0]) < bar.atK * 0.36 && y > bar.at[1] - bar.atK * 1.65 && y < bar.at[1] + bar.atK * 0.1; /* his own figure, narrow, so the doorway beside him still takes a tap */ // the chef standing just inside, in front of the doorway: a tap on him is not a tap on the door (MELO 2026-12-21)
-  if (!onChef && (BARHIT.exit && BARHIT.exit[3] ? inConvex(BARHIT.exit[3], x, y) : hit('exit'))) return barGo([0, 1], 'exit');
+  if (BARHIT.exit && BARHIT.exit[3] ? inConvex(BARHIT.exit[3], x, y) : hit('exit')) /* the whole doorway, the chef standing in front of it too (MELO 2026-12-21) */ return barGo([0, 1], 'exit');
   if (hit('take')) {
     const per = Math.floor(G.t / HALF),
       id = 'coffee';
@@ -5048,7 +5047,6 @@ function drawBar(t) {
           head: lit(SKIN),
         });
         bar.at = q;
-        bar.atK = K;
         chefPt = [q[0], q[1] - K * 0.8];
         if (bag.open) {
           drawKit(q[0], q[1] - hop, K);
