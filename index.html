@@ -4247,7 +4247,8 @@ function cafeTap(x, y) {
     const h = BARHIT[k];
     return h && Math.hypot(x - h[0], y - h[1]) < h[2];
   };
-  if (hit('exit')) return barGo([0, 1], 'exit');
+  const onChef = bar.at && bar.atK && Math.abs(x - bar.at[0]) < bar.atK * 0.36 && y > bar.at[1] - bar.atK * 1.65 && y < bar.at[1] + bar.atK * 0.1; /* his own figure, narrow, so the doorway beside him still takes a tap */ // the chef standing just inside, in front of the doorway: a tap on him is not a tap on the door (MELO 2026-12-21)
+  if (!onChef && (BARHIT.exit && BARHIT.exit[3] ? inConvex(BARHIT.exit[3], x, y) : hit('exit'))) return barGo([0, 1], 'exit');
   if (hit('take')) {
     const per = Math.floor(G.t / HALF),
       id = 'coffee';
@@ -4499,7 +4500,7 @@ function drawBar(t) {
     );
     ctx.restore(); // the opening is darkened by just as much as the daytime lift (roomLift) will brighten it, so it ends up the library window's colour, not white
     const ep = v.F('R', o, 0, 0.5);
-    BARHIT.exit = [ep[0], ep[1], s * 0.9];
+    BARHIT.exit = [ep[0], ep[1], s * 0.9, rim]; // rim: the doorway itself, the only place a tap goes out (MELO 2026-12-21)
   } // the door, in the upper-left wall
   v.box(0.6, 0.02, 1.7, 2.8, 0.32, 0.08, [96, 66, 54]);
   v.box(0.6, 0.02, 2.4, 2.8, 0.32, 0.08, [96, 66, 54]); // the back shelf
@@ -5047,6 +5048,7 @@ function drawBar(t) {
           head: lit(SKIN),
         });
         bar.at = q;
+        bar.atK = K;
         chefPt = [q[0], q[1] - K * 0.8];
         if (bag.open) {
           drawKit(q[0], q[1] - hop, K);
@@ -6565,6 +6567,34 @@ function shopPath(from, to) {
 }
 const SHOP_DOOR = [1.5, SHOPY - 0.25],
   SHOP_IN = [1.5, SHOPY - 0.5]; // CIR: the magic circle to the church, on the floor in the far left corner (MELO 2026-11-27)      // the steps out are in front of the bottom row's second tile (MELO 2026-11-14; were in the middle of the front edge)
+// the outline of a thing on screen, for taps that should land on the thing itself and not the floor around it (MELO 2026-12-21)
+function boxPts(P, x, y, z, w, d, h) {
+  const o = [];
+  for (const a of [x, x + w]) for (const b of [y, y + d]) for (const c of [z, z + h]) o.push(P(a, b, c));
+  return o;
+}
+function convexHull(Q) {
+  const p = Q.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+    X = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
+    half = arr => {
+      const h = [];
+      for (const q of arr) {
+        while (h.length > 1 && X(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop();
+        h.push(q);
+      }
+      h.pop();
+      return h;
+    };
+  return [...half(p), ...half(p.slice().reverse())];
+}
+function inConvex(Q, x, y) {
+  const H = convexHull(Q),
+    side = (a, i) => {
+      const b = H[(i + 1) % H.length];
+      return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    };
+  return H.length > 2 && (H.every((a, i) => side(a, i) >= 0) || H.every((a, i) => side(a, i) <= 0));
+}
 // tap an object in the shop
 const HIT = {};
 function stallPick(x, y) {
@@ -6572,9 +6602,16 @@ function stallPick(x, y) {
     bd = 1e9;
   for (const k in HIT) {
     if (k === 'own') continue;
-    const h = HIT[k],
-      d = Math.hypot(x - h[0], y - h[1]) / h[2];
-    if (d < 1.25 && d < bd) {
+    const h = HIT[k];
+    if (k === 'exit' && h[3]) {
+      if (inConvex(h[3], x, y) && bd > 0) {
+        bd = 0;
+        best = k;
+      }
+      continue;
+    } // the way out: the steps themselves, not the floor beside them (MELO 2026-12-21)
+    const d = Math.hypot(x - h[0], y - h[1]) / h[2];
+    if (d < 1 && d < bd) /* each thing's own circle, no wider (MELO 2026-12-21; was 1.25 of it) */ {
       bd = d;
       best = k;
     }
@@ -7453,6 +7490,7 @@ function drawStall(t) {
     TK = 0;
     TINT = tint0;
     hit('exit', ex + ew / 2, Y + 0.35, -0.35, 0.85);
+    HIT.exit[3] = [0, 1, 2].flatMap(k => boxPts(P, ex, Y + k * 0.32, -1.1, ew, 0.32, 1.1 - 0.26 * k));
   }
   // counter under the window, with the bowls already served
   // the hint is a pulsing ring lying on the rim of the thing to touch next. Each ring is drawn straight after its own thing, so whatever stands in front of that thing (the soup ladle before the noodle pot, the owner before a bowl) also stands in front of its ring
@@ -8908,21 +8946,6 @@ function towerTap(sx, sy) {
   const H = tw.HIT,
     near = (h, r) => h && Math.hypot(sx - h[0], sy - h[1]) < r;
   if (tw.msay && tw.msay.go) return;
-  if (!tw.circle && near(H.circle, twv.s * 1.1)) {
-    tw.circle = true;
-    resumeAt = null; /* the tower's circle lit again: the kept progress and the ring at home are let go (MELO 2026-12-05) */
-    noise(0.4, 0.25, 900, 200); // the torch puffs out
-    tw.say = { text: S().circleShown, t: 2.6 };
-    [72, 79, 84].forEach((m, i) => chime(m, 0.12 * i, 0.12));
-    return;
-  } // the faint trace of a circle in the middle of the floor: a tap lights it
-  if (tw.circle && near(H.circle, twv.s * 1.1)) {
-    tw.pend = 'warp';
-    tw.tx = TCIR[0];
-    tw.ty = TCIR[1];
-    chime(69, 0, 0.07, 0.8);
-    return;
-  } // the lit circle: the chef walks into its middle, and there the panel of places it can take him rises (MELO 2026-12-03)
   if (near(H.man, twv.s * 0.9)) {
     tw.pend = 'talk';
     tw.tx = TMAN[0] + 0.75;
@@ -8930,7 +8953,23 @@ function towerTap(sx, sy) {
     chime(69, 0, 0.07, 0.8);
     return;
   }
-  if (near(H.exit, twv.s * 1.0)) {
+  const onRune = H.circle && ((sx - H.circle[0]) / (TRUNE * twv.s * 1.2247)) ** 2 + ((sy - H.circle[1]) / (TRUNE * twv.s * 0.7071)) ** 2 < 1; // the circle as it lies on the floor, flat, not a round patch over the chef standing by it (MELO 2026-12-21)
+  if (!tw.circle && onRune) {
+    tw.circle = true;
+    resumeAt = null; /* the tower's circle lit again: the kept progress and the ring at home are let go (MELO 2026-12-05) */
+    noise(0.4, 0.25, 900, 200); // the torch puffs out
+    tw.say = { text: S().circleShown, t: 2.6 };
+    [72, 79, 84].forEach((m, i) => chime(m, 0.12 * i, 0.12));
+    return;
+  } // the faint trace of a circle in the middle of the floor: a tap lights it
+  if (tw.circle && onRune) {
+    tw.pend = 'warp';
+    tw.tx = TCIR[0];
+    tw.ty = TCIR[1];
+    chime(69, 0, 0.07, 0.8);
+    return;
+  } // the lit circle: the chef walks into its middle, and there the panel of places it can take him rises (MELO 2026-12-03)
+  if (H.exitPts ? inConvex(H.exitPts, sx, sy) : near(H.exit, twv.s * 1.0)) /* the steps themselves (MELO 2026-12-21) */ {
     tw.pend = 'exit';
     tw.tx = TEXIT[0];
     tw.ty = TEXIT[1];
@@ -9195,6 +9234,7 @@ function drawTowerRoom(t) {
   {
     const e = P(N + 0.4, N - 0.9, -0.3);
     tw.HIT.exit = [e[0], e[1]];
+    tw.HIT.exitPts = [0, 1, 2].flatMap(k => boxPts(P, N + k * 0.32, N - 1.4, -0.5 - 0.26 * k, 0.32, 1.0, 0.5)); // the steps' outline: the only place a tap goes out (MELO 2026-12-21)
   }
   if (tw.moving && !tw.pend) {
     const q = P(tw.tx, tw.ty);
@@ -9513,7 +9553,7 @@ function libTap(x, y) {
     }
   } // the books: a tap rocks them, without a sound
   const e = LHIT.exit;
-  if (e && Math.hypot(x - e[0], y - e[1]) < e[2]) {
+  if (e && (e[3] ? inConvex(e[3], x, y) : Math.hypot(x - e[0], y - e[1]) < e[2])) {
     libGo([1, 3], 'exit');
     return;
   }
@@ -9646,7 +9686,7 @@ function drawLib(t) {
     poly([P(N, 0, 0), P(N, N, 0), P(N, N, -0.34), P(N, 0, -0.34)], tn([132, 98, 82]));
     for (let k = 0; k < 3; k++) v.box(ex, N + k * 0.32, -1.1, ew, 0.32, 1.1 - 0.26 * k, [200, 164, 134]);
     const ep = P(ex + ew / 2, N + 0.35, -0.35);
-    LHIT.exit = [ep[0], ep[1], s * 0.85];
+    LHIT.exit = [ep[0], ep[1], s * 0.85, [0, 1, 2].flatMap(k => boxPts(P, ex, N + k * 0.32, -1.1, ew, 0.32, 1.1 - 0.26 * k))]; // [3]: the steps' outline, the only place a tap goes out (MELO 2026-12-21)
   }
   // bookshelves along the back wall
   v.box(0.5, 0.05, 0, 3.3, 0.6, 2.5, [140, 98, 84]);
@@ -21277,7 +21317,7 @@ function alchTap(x, y) {
     const h = AHIT[k];
     return h && Math.hypot(x - h[0], y - h[1]) < h[2];
   };
-  if (hit('exit')) {
+  if (AHIT.exit && AHIT.exit[3] ? inConvex(AHIT.exit[3], x, y) : hit('exit')) {
     alcGo([1, 3], 'exit');
     return;
   }
@@ -21384,7 +21424,7 @@ function drawAlch(t) {
     for (let k = 0; k < 3; k++) v.box(ex, N + k * 0.32, -0.5 - 0.26 * k, ew, 0.32, 0.5, [150, 126, 142]);
     const ep = P(ex + ew / 2, N + 0.4, -0.3);
     /* on the left again, made as the tower's: each step a slab a little lower than the last, hung off the floor (MELO 2026-11-27) */ AHIT.exit =
-      [ep[0], ep[1], s * 0.85];
+      [ep[0], ep[1], s * 0.85, [0, 1, 2].flatMap(k => boxPts(P, ex, N + k * 0.32, -0.5 - 0.26 * k, ew, 0.32, 0.5))]; // [3]: the steps' outline (MELO 2026-12-21)
   }
   {
     const gp = P(2.95, 1.6, 0);
