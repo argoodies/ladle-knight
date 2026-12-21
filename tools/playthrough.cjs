@@ -334,14 +334,14 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
   await step('acc_prices', async note => {
     const r = await js(() => { const u = q => newUq('sword', q, []); const o = { shard: sellPrice('ruby'), block: sellPrice('ruby1'), large: sellPrice('ruby2'), plain: sellPrice('sword'), blue: sellPrice(u(1)), gold: sellPrice(u(2)), green: sellPrice(u(3)), charm: sellPrice('ring'), flower: sellPrice('flower'), recall: sellable('recall') }; return o; });
     note(JSON.stringify(r)); return r.shard === 5 && r.block === 10 && r.large === 20 && r.plain === 10 && r.blue === 20 && r.gold === 40 && r.green === 80 && r.charm === 10 && r.flower === 10 && r.recall === false; });
-  await step('acc_drop_odds', async note => {      // chests and vortices: a weapon 15%, a charm 15%, an ore shard 45%, coins 25% (2026-12-21); coins 8 to 12; all plain
+  await step('acc_drop_odds', async note => {      // chests and vortices: a weapon 15%, a charm 15%, an ore shard 35%, coins 35% (2026-12-21); coins 8 to 12; all plain
     const r = await js(() => { const k = { weapon: 0, acc: 0, mat: 0, coin: 0, other: 0 }, bad = new Set(); let lo = 99, hi = 0; const N = 4000;
       for (let i = 0; i < N; i++) { const id = chestPick(), t = id === 'coin' ? 'coin' : ITEMS[id]; if (t in k) k[t]++; else { k.other++; bad.add(id); }
         if (id === 'coin') { const n = lootN(id); lo = Math.min(lo, n); hi = Math.max(hi, n); }
         if (/^u\d/.test(id) || id === 'flower' || (t === 'mat' && matTier(id)[1] !== 0)) bad.add(id); }
       for (const t in k) k[t] = +(k[t] / N).toFixed(3); return { k, lo, hi, bad: [...bad] }; });
     note(`shares ${JSON.stringify(r.k)}; coins ${r.lo}–${r.hi}; odd ${r.bad.join(',') || 'none'}`);
-    const W = { weapon: .15, acc: .15, mat: .45, coin: .25 }; return ['weapon', 'acc', 'mat', 'coin'].every(t => Math.abs(r.k[t] - W[t]) < .04) && r.lo === 8 && r.hi === 12 && !r.bad.length; });
+    const W = { weapon: .15, acc: .15, mat: .35, coin: .35 }; return ['weapon', 'acc', 'mat', 'coin'].every(t => Math.abs(r.k[t] - W[t]) < .04) && r.lo === 8 && r.hi === 12 && !r.bad.length; });
   await step('acc_ore_merge', async note => {      // four ruby shards in the furnace always make a ruby block
     const ok = await goIn(() => enterAlch(), 'alch'); if (!ok) { note('not in the alchemist'); return false; }
     await js(() => { save.cards.ruby = 4; delete save.cards.ruby1; save.coins = Math.max(save.coins, 200); save.forge = null; save.fslots = []; furnaceOpen(); }); await tick(.8);
