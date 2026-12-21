@@ -12363,10 +12363,10 @@ const ORES = ['stone'],
   MATP = { stone: 1, topaz: 3, sapph: 4, ruby: 4, diam: 6 }, // what each sells for in the coffee house
   BASIC = Object.keys(WPN), /* every weapon drops in both chapters (MELO 2026-12-07; the javelins were the thicket's only) */
   CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift'],
-  LOOTW = { weapon: 15, charm: 15, ore: 35, coin: 35 } /* what a chest or a demon leaves, in a hundred: fewer weapons and charms, so the backpack fills less; more ores and gems, so they add up (MELO 2026-12-21; was a quarter each) */,
+  LOOTW = { gear: 30, ore: 30, coin: 40 } /* weapons and charms in one pool, every one alike, so no weapon goes unseen and the five charms don't keep coming back (MELO 2026-12-21) */ /* what a chest or a demon leaves, in a hundred: fewer weapons and charms, so the backpack fills less; more ores and gems, so they add up (MELO 2026-12-21; was a quarter each) */,
   lootPick = () => {
     let r = Math.random() * 100;
-    for (const [k, w] of Object.entries(LOOTW)) if ((r -= w) < 0) return k === 'coin' ? 'coin' : pick(k === 'weapon' ? BASIC : k === 'charm' ? CHARMS : Object.keys(MATFX));
+    for (const [k, w] of Object.entries(LOOTW)) if ((r -= w) < 0) return k === 'coin' ? 'coin' : pick(k === 'gear' ? BASIC.concat(CHARMS) : Object.keys(MATFX));
     return 'coin';
   } /* then any of that kind alike; was: a weapon, a charm, an ore or coins, a quarter each; the weapon any of them, alike, in either chapter (MELO 2026-12-07; the thicket gave only bows and javelins, the church every weapon but the javelins, 2026-12-05) */,
   chestPick = lootPick,
