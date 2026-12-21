@@ -6563,6 +6563,8 @@ function shopPath(from, to) {
   if (!shopBlocked(to[0], to[1]) && clear(out[out.length - 1], to)) out.push(to);
   return out.slice(1);
 }
+const BOWLPAY = 5,
+  BOWLTIP = 2; // what a well-made bowl pays, and the third guest's tip on top (MELO 2026-12-21: ramen paid too little, 1 coin a bowl)
 const SHOP_DOOR = [1.5, SHOPY - 0.25],
   SHOP_IN = [1.5, SHOPY - 0.5]; // CIR: the magic circle to the church, on the floor in the far left corner (MELO 2026-11-27)      // the steps out are in front of the bottom row's second tile (MELO 2026-11-14; were in the middle of the front edge)
 // the outline of a thing on screen, for taps that should land on the thing itself and not the floor around it (MELO 2026-12-21)
@@ -6982,7 +6984,7 @@ function updateStall(dt) {
           const n = o.n || 1;
           left = coinRoom() ? n - (o.at ? addCoins(n, [o.at[0], o.at[1]]) : addCoins(n)) : n;
         }
-        s.coins[i] = { t: 0, n: (c.tip2 ? 2 : 1) + left }; /* what did not fit under 500 stays on the counter with the new pay (MELO 2026-12-06) */
+        s.coins[i] = { t: 0, n: BOWLPAY + (c.tip2 ? BOWLTIP : 0) + left }; /* a bowl pays BOWLPAY, the tip BOWLTIP more (MELO 2026-12-21; was 1 and 1) */ /* what did not fit under 500 stays on the counter with the new pay (MELO 2026-12-06) */
         chime(91, 0, 0.06, 0.8);
       }
     } // eaten: a coin is left floating over the board where the bowl stood (one already there goes to you)
@@ -12361,7 +12363,12 @@ const ORES = ['stone'],
   MATP = { stone: 1, topaz: 3, sapph: 4, ruby: 4, diam: 6 }, // what each sells for in the coffee house
   BASIC = Object.keys(WPN), /* every weapon drops in both chapters (MELO 2026-12-07; the javelins were the thicket's only) */
   CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift'],
-  lootPick = () => pick(pick([BASIC, CHARMS, Object.keys(MATFX), ['coin']])), /* a weapon, a charm, an ore or coins, a quarter each; the weapon any of them, alike, in either chapter (MELO 2026-12-07; the thicket gave only bows and javelins, the church every weapon but the javelins, 2026-12-05) */
+  LOOTW = { weapon: 15, charm: 15, ore: 45, coin: 25 } /* what a chest or a demon leaves, in a hundred: fewer weapons and charms, so the backpack fills less; more ores and gems, so they add up (MELO 2026-12-21; was a quarter each) */,
+  lootPick = () => {
+    let r = Math.random() * 100;
+    for (const [k, w] of Object.entries(LOOTW)) if ((r -= w) < 0) return k === 'coin' ? 'coin' : pick(k === 'weapon' ? BASIC : k === 'charm' ? CHARMS : Object.keys(MATFX));
+    return 'coin';
+  } /* then any of that kind alike; was: a weapon, a charm, an ore or coins, a quarter each; the weapon any of them, alike, in either chapter (MELO 2026-12-07; the thicket gave only bows and javelins, the church every weapon but the javelins, 2026-12-05) */,
   chestPick = lootPick,
   lootN = id => (id === 'coin' ? 8 + Math.floor(Math.random() * 5) : 1), // the chest and the vortex demon: a weapon, a charm, an ore shard or coins, a quarter each, then any of that kind alike (MELO 2026-11-29; all plain (white), no flowers); coins come 8 to 12 at once
   FORGE = []; // no recipes: the furnace takes what you put in (MELO 2026-11-27)
