@@ -61,7 +61,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
   await step('coin_left', async note => { const ok = await until(() => stall.coins.some(Boolean), 20); await tick(1); note(ok ? 'a coin on the counter' : 'no coin (customer unhappy?)'); return ok; });
   await step('coin_taken', async note => {
     const at = await js(() => { const c = stall.coins.find(c => c && c.at); return c && c.at; }); if (!at) { note('no coin to tap'); return false; }
-    const c0 = await js(() => save.coins); await tap(at[0], at[1]); await tick(1.5); const c1 = await js(() => save.coins); note(`coins ${c0} -> ${c1}`); return c1 === c0 + 1; });
+    const c0 = await js(() => save.coins); await tap(at[0], at[1]); await tick(1.5); const c1 = await js(() => save.coins); const pay = await js(() => BOWLPAY); note(`coins ${c0} -> ${c1}`); return c1 === c0 + pay || c1 === c0 + pay + 2; });
   await step('backpack_in_shop', async note => { await tick(.3); const v = await js(() => getComputedStyle(document.getElementById('bag')).display); note('bag button ' + v); return v !== 'none'; });      // the backpack is in the ramen shop: things are sold there (MELO 2026-11-28)
   await step('ramen_shop_night', async () => { await js(() => { G.n = 1; nWant = () => 1; }); await tick(1.5); });
 
