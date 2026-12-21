@@ -2886,7 +2886,10 @@ function drawSky(top, mid, bot, t, starA = 1, rose = 0) {
     if (m > 0) circ(x, y, r, [255, 250, 230], m * starA * (0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.3 + ph))));
   } // no stars show in the moon's glow; behind the title they are only faint; and they fade toward the bottom of the sky
 }
-const SKYD = [
+const DAYTINT = [255, 128, 100],
+  DAYTK = 0.16,
+  DAYSHADOW = [120, 60, 110]; // the town by day in the dusk's own warm light, its ground and shade as at dusk (MELO 2026-12-21; was a faint cool [40, 30, 96] at .03, shade [110, 70, 120])
+const SKYD0 = [
     [198, 156, 212],
     [238, 174, 190],
     [250, 176, 156],
@@ -2900,7 +2903,8 @@ const SKYD = [
     [124, 92, 172],
     [222, 124, 150],
     [250, 154, 114],
-  ].map((c, i) => mix(SKYD[i], c, 0.35)); // day lilac to rose, dusk (SKYK) violet to coral, night deep indigo (MELO 2026-11-17)
+  ].map((c, i) => mix(SKYD0[i], c, 0.35)), // day lilac to rose, dusk (SKYK) violet to coral, night deep indigo (MELO 2026-11-17)
+  SKYD = SKYK; // the day's sky is the dusk's own, only without its stars (MELO 2026-12-21; was SKYD0, paler)
 const SKYA = [
   [10, 10, 34],
   [26, 22, 66],
@@ -2955,6 +2959,9 @@ function clouds(t, a, dy = 0) {
     ctx.fill();
   } // a touch of pink, so the white title stands clear of them by day (MELO 2026-11-18)      // one path, filled once: no brighter seams where the puffs overlap; one round puff on top, a little left of the middle, a smaller one either side below it (MELO 2026-11-16: no puff at the top right, then only one on top, then it moved left)
 }
+const cloudsAt = n => 1 - Math.max(n, DUSK); // the clouds by day as faint as at dusk (MELO 2026-12-21; were full white by day)
+const DUSKSTARS = 0.7,
+  starsAt = n => (n <= DUSK ? (n / DUSK) * DUSKSTARS : lerp(DUSKSTARS, 1, (n - DUSK) / (1 - DUSK))); // none by day, coming out toward dusk, brighter at dusk than they were (MELO 2026-12-21: .42 at dusk, and a faint few by day)
 function skyNow(t, dark = 0, stars = 1, cl = true, n = G.n) {
   const d = [20, 16, 44]; // n: how far into night; a dark room (the tower) passes 1 and keeps the night sky by day too
   dark *= n;
@@ -2964,7 +2971,7 @@ function skyNow(t, dark = 0, stars = 1, cl = true, n = G.n) {
     mix(T3(SKYD[1], SKYK[1], SKYN[1], SKYA[1]), d, dark),
     mix(T3(SKYD[2], SKYK[2], SKYN[2], SKYA[2]), d, dark),
     t,
-    (n === G.n ? lerp(0.1 + 0.9 * n, 1, G.w) : 0.1 + 0.9 * n) * stars,
+    (n === G.n ? lerp(starsAt(n), 1, G.w) : starsAt(n)) * stars,
   );
   if (n === G.n && G.w > 0.01) {
     const y0 = H * 0.62,
@@ -2977,7 +2984,7 @@ function skyNow(t, dark = 0, stars = 1, cl = true, n = G.n) {
     ctx.fillRect(0, y0, W, H - y0);
   }
   /* dawn: rose rising from the bottom, the very bottom almost the daytime sky (MELO 2026-11-20) */ if (stars && cl)
-    clouds(t, (1 - n) * (n === G.n ? 1 - G.w : 1));
+    clouds(t, cloudsAt(n) * (n === G.n ? 1 - G.w : 1));
 } // dawn: the stars still clear, no clouds (MELO 2026-11-20)      // the town's sky: plain, no rose glow (that is the three-player table's alone); by day the darkening is let go, so the sky stays clear, and clouds drift
 const FOOT = [20, 12, 40]; // the faint mark at the foot of anything small standing on the ground (MELO 2026-11-16): its own shape, a little larger, very light
 // footSq: hx, hy are the half-sizes of the square foot itself; the mark reaches .046 past it all round, the same rim on screen (.04 s) as footRound's
@@ -3048,16 +3055,19 @@ function tree(v, i, j, X, Y) {
     v.pyramid(x - w / 2, y - w / 2, z, w, h, c);
 }
 // lamp: by night it is lit and its own light, hanging right over the post and wider than it, leaves no mark at its foot; by day it is out, so the post has its faint round mark at the foot like anything else; the post is round, .071 across so it looks as thick on screen as a .1 square post seen corner-on (MELO 2026-11-16)
+const LAMPDUSK = 1,
+  lampOn = n => (n <= DUSK ? (n / DUSK) * LAMPDUSK : lerp(LAMPDUSK, 1, (n - DUSK) / (1 - DUSK))); // how lit the street lamps are: off by day, well lit at dusk, full at night (MELO 2026-12-21: at dusk they were at .35, hardly seen)
 function lamp(v, i, j, t) {
   const x = i + 0.5,
-    y = j + 0.5;
+    y = j + 0.5,
+    on = lampOn(G.n);
   footRound(v, x, y, 0, 0.071, 0.22 * (1 - G.n));
   v.disc(x, y, 0, 0.071, 1.3, [90, 80, 120]);
   const p = v.P(x, y, 1.45),
     fl = 0.75 + 0.1 * Math.sin(t * 3 + i);
-  glow(p[0], p[1], v.s * (1.5 + 0.5 * G.n), [255, 214, 140], G.n * fl); // by night the halo grows (MELO 2026-11-16: it was faint)
+  glow(p[0], p[1], v.s * (1.5 + 0.5 * on), [255, 214, 140], on * fl); // by night the halo grows (MELO 2026-11-16: it was faint)
   v.box(x - 0.14, y - 0.14, 1.3, 0.28, 0.28, 0.3, [255, 226, 160]);
-  if (G.n > 0.01) {
+  if (on > 0.01) {
     const P = v.P.bind(v),
       x0 = x - 0.14,
       x1 = x + 0.14,
@@ -3065,8 +3075,8 @@ function lamp(v, i, j, t) {
       y1 = y + 0.14,
       z0 = 1.3,
       z1 = 1.6;
-    poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], [255, 232, 168], 0.5 * G.n);
-    poly([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], [246, 206, 140], 0.5 * G.n);
+    poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], [255, 232, 168], 0.5 * on);
+    poly([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], [246, 206, 140], 0.5 * on);
   }
   v.pyramid(x - 0.2, y - 0.2, 1.6, 0.4, 0.22, [90, 80, 120]); // the lantern's glass shines by night instead of taking the night's tint
 }
@@ -5408,9 +5418,9 @@ const titleFrame = () => {
   return { s, oX: W / 2, oY: top + lh + gap + 12.8 * s, ty, lw, lh };
 }; // the title screen's framing: the clock tower (at the island's centre, the world's origin) stands on the centre line of the screen; the church reaches about 9.2 s out to the right, so that sets the scale on a narrow screen
 function drawWorld(t, dt) {
-  TINT = tod4(G.n, [40, 30, 96], [255, 128, 100], [24, 22, 70], [38, 26, 72]);
-  TK = tod4n(G.n, 0.03, 0.16, 0.42, 0.4);
-  SHADOW = tod4(G.n, [110, 70, 120], [120, 60, 110], [40, 30, 80], [46, 30, 80]); // dawn, where night meets first light: the night's blue, a breath warmer      // the light over the town: day clear, dusk a warm rose, night a deep blue, the lamps and windows the only warmth (MELO 2026-11-17)
+  TINT = tod4(G.n, DAYTINT, [255, 128, 100], [24, 22, 70], [38, 26, 72]);
+  TK = tod4n(G.n, DAYTK, 0.16, 0.42, 0.4);
+  SHADOW = tod4(G.n, DAYSHADOW, [120, 60, 110], [40, 30, 80], [46, 30, 80]); // dawn, where night meets first light: the night's blue, a breath warmer      // the light over the town: day clear, dusk a warm rose, night a deep blue, the lamps and windows the only warmth (MELO 2026-11-17)
   moonAt = [W * 0.8, orbY()];
   skyNow(t, storyRain ? 0.4 : 0, storyRain ? 0 : 1, false);
   moonAt = null;
@@ -5423,7 +5433,7 @@ function drawWorld(t, dt) {
   if (!storyRain) {
     glow(mx, my, 150, sunc, lerp(0.5, 0.1, on));
     drawOrb(mx, my, ORBR, on);
-    /* at dawn it is still the moon, with the moon's faint glow (MELO 2026-11-20) */ clouds(t, (1 - G.n) * (1 - G.w), my - H * 0.13);
+    /* at dawn it is still the moon, with the moon's faint glow (MELO 2026-11-20) */ clouds(t, cloudsAt(G.n) * (1 - G.w), my - H * 0.13);
   } // under the story's rain: no moon, no birds
   if (!storyRain)
     for (let i = 0; i < 3; i++) {
@@ -5436,9 +5446,9 @@ function drawWorld(t, dt) {
           [x, y],
           [x + 10, y - f],
         ],
-        mix([255, 226, 236], [200, 190, 220], G.n),
+        mix([255, 226, 236], [200, 190, 220], Math.max(G.n, DUSK)),
         2,
-        lerp(0.95, 0.7, G.n),
+        lerp(0.95, 0.7, Math.max(G.n, DUSK)) /* by day as at dusk (MELO 2026-12-21) */,
       );
     }
   if (hideChef && tw.view) drawTowerView(t, false); // what happens in the sky, behind everything that stands on the ground
@@ -5599,12 +5609,12 @@ function drawWorld(t, dt) {
     objs.push({
       k: -1e9,
       d: () => {
-        if (G.n < 0.02) return;
+        if (lampOn(G.n) < 0.02) return;
         const q = v.P(i + 0.5, j + 0.5, 0);
         ctx.save();
         ctx.translate(q[0], q[1]);
         ctx.scale(1, 0.577);
-        glow(0, 0, v.s * 1.1, [255, 214, 140], 0.25 * G.n);
+        glow(0, 0, v.s * 1.1, [255, 214, 140], 0.25 * lampOn(G.n));
         ctx.restore();
       },
     }); // by night each lamp lays a soft warm pool on the ground below it, under everything standing
