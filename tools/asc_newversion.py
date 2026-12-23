@@ -32,6 +32,7 @@ for l in must('GET', f'/v1/appStoreVersions/{VID}/appStoreVersionLocalizations')
     sets = must('GET', f'/v1/appStoreVersionLocalizations/{lid}/appScreenshotSets?include=appScreenshots&limit=50')['data']
     have = {s['attributes']['screenshotDisplayType']: len(s['relationships']['appScreenshots']['data']) for s in sets}
     print(lc, 'whatsNew set; screenshots carried over:', have)
+    for ps in must('GET', f'/v1/appStoreVersionLocalizations/{lid}/appPreviewSets?limit=50')['data']: must('DELETE', f"/v1/appPreviewSets/{ps['id']}"); print(lc, 'preview video removed', ps['attributes']['previewType'])      # 0.2.16: no preview video in the store (MELO 2026-12-23)
     for typ, pre in (('APP_IPHONE_67', 'iphone'), ('APP_IPAD_PRO_3GEN_129', 'ipad')):
         if have.get(typ) and not REPLACE: continue
         for s in sets:

@@ -1,7 +1,7 @@
 # Promo video & key visuals
 
-Sources for the 63 s 16:9 60 fps promo (zh-Hans), the 29.8 s portrait App Store
-previews, the key visuals (1800×1000 / 3000×3000) and the logos.
+Sources for the 63 s 16:9 60 fps promo (zh-Hans), the App Store poster shot, the key
+visuals (1800×1000 / 3000×3000) and the logos.
 Frames and rendered mp4/png are not committed.
 
 Working dirs are hard-coded: scene pages in `/dev/shm/ladle/vid`, frames in
@@ -19,8 +19,10 @@ Working dirs are hard-coded: scene pages in `/dev/shm/ladle/vid`, frames in
 5. `python3 composei.py hans`: cuts the clips, applies the elliptical vignette (`ell.py`),
    fades to dark, then fades in the poster, and forces the length to exactly 63 s.
 
-## Portrait App Store preview
-`compose_pv.py` / `compose_pv_l.py` + `panim_l.py` (30 fps, 886×1920).
+## App Store poster (last screenshot)
+No preview video in the store (dropped 2026-12-23). `poster/poster_store.html?lang=hans|hant|en&dev=iphone|ipad`
+is rendered by `poster/pshot_store.cjs`; `tools/mkshots3.py` runs it and saves it as `iphone_9` / `ipad_9`.
+`asc_newversion.py` / `asc_swap.py` delete any preview carried over to a new version.
 
 ## Key visuals
 `poster/kv_wide2.html` (1800×1000) and `poster/kv_sq2.html` (1000×1000 @ DPR 3)

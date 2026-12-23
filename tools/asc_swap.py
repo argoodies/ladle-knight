@@ -37,6 +37,7 @@ if shots:
     for l in must('GET', f'/v1/appStoreVersions/{VID}/appStoreVersionLocalizations')['data']:
         lc, lid = l['attributes']['locale'], l['id']
         for s in must('GET', f'/v1/appStoreVersionLocalizations/{lid}/appScreenshotSets?limit=50')['data']: must('DELETE', f"/v1/appScreenshotSets/{s['id']}")
+        for s in must('GET', f'/v1/appStoreVersionLocalizations/{lid}/appPreviewSets?limit=50')['data']: must('DELETE', f"/v1/appPreviewSets/{s['id']}")      # 0.2.16: no preview video (MELO 2026-12-23)
         for typ, pre in (('APP_IPHONE_67', 'iphone'), ('APP_IPAD_PRO_3GEN_129', 'ipad')):
             sid = must('POST', '/v1/appScreenshotSets', {'data': {'type': 'appScreenshotSets', 'attributes': {'screenshotDisplayType': typ}, 'relationships': {'appStoreVersionLocalization': {'data': {'type': 'appStoreVersionLocalizations', 'id': lid}}}}})['data']['id']
             src = f'{shots}/{lc}' if os.path.isdir(f'{shots}/{lc}') else shots      # per-language folders when present
