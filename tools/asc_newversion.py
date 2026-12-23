@@ -1,6 +1,6 @@
 """Create the next App Store version from a processed build, fill in "what's new", make sure every
 language has screenshots (re-uploading from a folder if they were not carried over), and attach the build.
-usage: asc_newversion.py <versionString> <buildNumber> <screenshotDir> [--replace]   — then run asc_submit.py <versionId> --submit
+usage: asc_newversion.py <versionString> <buildNumber|-> <screenshotDir> [--replace]   — then run asc_submit.py <versionId> --submit
   --replace: drop the carried-over screenshots and upload every iphone_N / ipad_N in screenshotDir (or screenshotDir/<locale>), in order"""
 import sys, json, os, hashlib, urllib.request
 sys.path.insert(0, '/root'); from asc_api import req
@@ -9,8 +9,8 @@ def must(m, p, b=None):
     st, tx = req(m, p, b); d = json.loads(tx) if tx.strip().startswith('{') else {}
     if st not in (200, 201, 204): print('!!', m, p, st, json.dumps(d.get('errors', d), ensure_ascii=False)[:800]); raise SystemExit(1)
     return d
-b = must('GET', f'/v1/builds?filter[app]={APP}&filter[version]={bn}&fields[builds]=version,processingState')['data']
-assert b and b[0]['attributes']['processingState'] == 'VALID', b
+b = None if bn == '-' else must('GET', f'/v1/builds?filter[app]={APP}&filter[version]={bn}&fields[builds]=version,processingState')['data']      # '-': no build yet, attach it later with asc_swap.py
+assert bn == '-' or (b and b[0]['attributes']['processingState'] == 'VALID'), b
 vs = must('GET', f'/v1/apps/{APP}/appStoreVersions?limit=20')['data']
 v = next((x for x in vs if x['attributes']['versionString'] == ver), None)
 if not v: v = must('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': ver, 'releaseType': 'AFTER_APPROVAL', 'copyright': '2026 Ladle Knight'}, 'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']
@@ -42,6 +42,7 @@ for l in must('GET', f'/v1/appStoreVersions/{VID}/appStoreVersionLocalizations')
         n = 0
         while os.path.exists(f'{src}/{pre}_{n + 1}.png'): n += 1; upload(sid, f'{src}/{pre}_{n}.png')
         print(lc, typ, 'uploaded', n)
-must('PATCH', f'/v1/appStoreVersions/{VID}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}})
-print('build on version', must('GET', f'/v1/appStoreVersions/{VID}/build?fields[builds]=version')['data']['attributes']['version'])
+if b:
+    must('PATCH', f'/v1/appStoreVersions/{VID}/relationships/build', {'data': {'type': 'builds', 'id': b[0]['id']}})
+    print('build on version', must('GET', f'/v1/appStoreVersions/{VID}/build?fields[builds]=version')['data']['attributes']['version'])
 print('VERSION_ID', VID)
