@@ -7,17 +7,20 @@ Frames and rendered mp4/png are not committed.
 Working dirs are hard-coded: scene pages in `/dev/shm/ladle/vid`, frames in
 `/dev/shm/ladle/w`, poster in `/tmp/poster3`. Playwright is loaded from `/tmp/node_modules`.
 
-## 16:9 promo (60 fps)
+## 16:9 promo (60 fps, about 61 s; 2026-12-23 version)
 1. `python3 tools/promo/build_scenes.py`: builds index.html plus patches plus `scenes/<name>.js`
    (each scene is a frame-keyed timeline `T = {frame30: fn}` driven through `window.__auto`).
-2. `node rec60i.cjs <scene> hans`: records at an iPad-landscape viewport (1024×768 @2×),
+2. `node rec60i.cjs <scene> <from30> <to30> hans`: records at an iPad-landscape viewport (1024×768 @2×),
    clips the middle 16:9 band, steps virtual time at 1/60 s, and writes ev.json for the sfx.
-3. Poster: render `poster/poster_w_hans.html` with `poster/pshotw.cjs`, then `python3 panimw.py hans`
-   (push-in, fire, embers, icon shine).
-4. `mkfx.py` / `music.py` / `sfx.py` (cwd `/dev/shm/ladle/w`, `PYTHONPATH=/dev/shm/ladle/vid`)
-   build the audio.
-5. `python3 composei.py hans`: cuts the clips, applies the elliptical vignette (`ell.py`),
-   fades to dark, then fades in the poster, and forces the length to exactly 63 s.
+   Ranges: town 9 120, stall2 15 235, bar2 8 125, lib2 8 68, alch2 20 290, towerin 20 145, fight1 15 120,
+   fight1b 20 175, fight1s 90 150, fight2 30 100, fight2b 62 340 (logs `LEAVE 217`), jungle 10 190 (cold open).
+3. Poster: render `poster/poster_w_hans.html` with `poster/pshotw.cjs`, then `python3 panimw.py hans`.
+4. `python3 composef.py hans` (cwd `/dev/shm/ladle/w`): quiet scenes dip to black between them, fights
+   cross-fade, fight2b walks off into the dark, then the poster; writes pf_hans.mp4, marks.json, clips.json.
+5. `PYTHONPATH=tools/promo python3 mkfx.py; python3 music.py` (same cwd): effects from each clip's ev.json, score.
+6. Mux pf_hans.mp4 + music.wav, then `python3 intro.py <promo.mp4> <out.mp4>`: the 2.5 s cold open (the chef
+   with his ladle before the pillar of fire, only the fire's sound), fading to black into the promo.
+`composei.py` is the older 63 s cut (cross-fades only; its marks sat one cross-fade early).
 
 ## App Store poster (last screenshot)
 No preview video in the store (dropped 2026-12-23). `poster/poster_store.html?lang=hans|hant|en&dev=iphone|ipad`
