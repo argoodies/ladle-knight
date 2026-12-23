@@ -23,8 +23,8 @@ Working dirs are hard-coded: scene pages in `/dev/shm/ladle/vid`, frames in
 `composei.py` is the older 63 s cut (cross-fades only; its marks sat one cross-fade early).
 
 ## App Store poster (not in the store)
-No preview video in the store (dropped 2026-12-23), and the store keeps only four screenshots (`tools/mkshots3.py`:
-jungle fire pillar, ramen bowl, church, forge house). The portrait poster `poster/poster_store.html?lang=hans|hant|en&dev=iphone|ipad`
+No preview video in the store (dropped 2026-12-23), and the store keeps five screenshots (`tools/mkshots3.py`:
+jungle fire pillar, ramen bowl, church, forge house, coffee house). The portrait poster `poster/poster_store.html?lang=hans|hant|en&dev=iphone|ipad`
 can still be rendered by `node poster/pshot_store.cjs <outDir> <langs>`.
 `asc_newversion.py` / `asc_swap.py` delete any preview carried over to a new version.
 
