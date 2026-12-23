@@ -1,6 +1,6 @@
 # Promo video & key visuals
 
-Sources for the 63 s 16:9 60 fps promo (zh-Hans), the App Store poster shot, the key
+Sources for the 61 s 16:9 60 fps promo (zh-Hans), the App Store poster shot, the key
 visuals (1800×1000 / 3000×3000) and the logos.
 Frames and rendered mp4/png are not committed.
 
@@ -22,9 +22,10 @@ Working dirs are hard-coded: scene pages in `/dev/shm/ladle/vid`, frames in
    with his ladle before the pillar of fire, only the fire's sound), fading to black into the promo.
 `composei.py` is the older 63 s cut (cross-fades only; its marks sat one cross-fade early).
 
-## App Store poster (last screenshot)
-No preview video in the store (dropped 2026-12-23). `poster/poster_store.html?lang=hans|hant|en&dev=iphone|ipad`
-is rendered by `poster/pshot_store.cjs`; `tools/mkshots3.py` runs it and saves it as `iphone_9` / `ipad_9`.
+## App Store poster (not in the store)
+No preview video in the store (dropped 2026-12-23), and the store keeps only four screenshots (`tools/mkshots3.py`:
+jungle fire pillar, ramen bowl, church, forge house). The portrait poster `poster/poster_store.html?lang=hans|hant|en&dev=iphone|ipad`
+can still be rendered by `node poster/pshot_store.cjs <outDir> <langs>`.
 `asc_newversion.py` / `asc_swap.py` delete any preview carried over to a new version.
 
 ## Key visuals

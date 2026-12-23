@@ -53,7 +53,7 @@ SCENES_ALL[11] = """setTimeout(() => { G.n = 1; G.t = HALF + 20; $('title').styl
 SCENES_ALL[12] = """setTimeout(() => { G.n = 1; G.t = HALF + 20; $('title').style.display = 'none'; enterTower(); towerShow(); fade = 0; tapHint = () => {};
       Object.assign(tw.view, { kind: 'meteor', night: true, t: TSTAR + 0.47 }); updateTower = () => {};
       { const st = document.createElement('style'); st.textContent = '#zoom,#lang,#snd,#enter,#leave{display:none!important}'; document.head.appendChild(st); } }, 300);"""      # 0.2.14: the night view from the top of the tower as the shooting star crosses, no "tap anywhere to go on" (MELO 2026-12-21), in place of the title
-ORDER = [10, 1, 5, 2, 8, 11, 3, 12]      # scene numbers in the order they appear in the store (0.2.0: the tower room before the chapters; the zoomed-out island and the close-up town dropped too; the title without its steam); the files are numbered 1.. in this order
+ORDER = [10, 1, 5, 8]      # 0.2.16 (MELO 2026-12-23): only four — the jungle fire pillar, the bowl of ramen, the church with the ladle, the forge house; no poster; scene numbers in the order they appear in the store (0.2.0: the tower room before the chapters; the zoomed-out island and the close-up town dropped too; the title without its steam); the files are numbered 1.. in this order
 SCENES_ALL = {i + 1: SCENES_ALL[k] for i, k in enumerate(ORDER)}
 ONLY = [int(x) for x in os.environ.get("ONLY", "").split(",") if x]
 SCENES = {k: v for k, v in SCENES_ALL.items() if not ONLY or k in ONLY}
@@ -76,14 +76,3 @@ for lg in langs:
             subprocess.run([HS, '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu', '--hide-scrollbars', '--window-size=1024,1366', '--force-device-scale-factor=2', '--virtual-time-budget=7000', f'--screenshot={d}/ipad_s{n}.png', f'file://{p}?lang={lg}'], capture_output=True, timeout=200)
             im = Image.open(f'{d}/ipad_s{n}.png').convert('RGB'); assert abs(im.size[0] - 2048) < 8 and abs(im.size[1] - 2732) < 8, im.size; im.resize((2048, 2732), Image.LANCZOS).save(f'{d}/ipad_{n}.png'); os.remove(f'{d}/ipad_s{n}.png')
         print(lg, n, 'ok')
-# 0.2.16 (MELO 2026-12-23): no preview video; the App Store poster (tools/promo/poster/poster_store.html) is the last shot
-if not ONLY or len(ORDER) + 1 in ONLY:
-    N = len(ORDER) + 1
-    subprocess.run(['node', os.path.join(ROOT, 'tools/promo/poster/pshot_store.cjs'), OUT, ','.join(langs)], check=True, timeout=300)
-    for lg in langs:
-        d = f'{OUT}/{LOC[lg]}'
-        for dv, size in (('iphone', (1320, 2868)), ('ipad', (2048, 2732))):
-            if dev not in (dv, 'both'): os.remove(f'{d}/poster_{dv}.png'); continue
-            im = Image.open(f'{d}/poster_{dv}.png').convert('RGB'); assert abs(im.size[0] - size[0]) < 4 and abs(im.size[1] - size[1]) < 4, im.size
-            im.resize(size, Image.LANCZOS).save(f'{d}/{dv}_{N}.png'); os.remove(f'{d}/poster_{dv}.png')
-        print(lg, N, 'poster ok')
