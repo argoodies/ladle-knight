@@ -6570,7 +6570,10 @@ function shopPath(from, to) {
     out.push(pts[j]);
     i = j;
   }
-  if (!shopBlocked(to[0], to[1]) && clear(out[out.length - 1], to)) out.push(to);
+  if (!shopBlocked(to[0], to[1]) && clear(out[out.length - 1], to)) {
+    while (out.length > 1 && clear(out[out.length - 2], to)) out.pop(); // no last grid point just past the target to turn back from (0.2.17, MELO 2026-12-23: the walk to the steps hooked at its end)
+    out.push(to);
+  }
   return out.slice(1);
 }
 const BOWLPAY = 5,
@@ -21046,6 +21049,17 @@ function alcGo(cell, pending) {
   chime(69, 0, 0.07, 0.8);
   if (!alc.path.length) alcArrive();
 }
+function alcExit() {
+  // the steps' middle lies between the front row's second and third cells: walk to whichever of the two is nearer, then on to the top of the steps (0.2.17, MELO 2026-12-23: he went past the steps to the cell on their left, or stepped away from them first)
+  const from = cellOf(alc),
+    a = abfs(from, [1, 3]),
+    b = abfs(from, [2, 3]),
+    p = !a ? b : !b ? a : b.length <= a.length ? b : a;
+  if (!p) return;
+  alc.path = [...p.slice(1), [1.5, 3.25]]; // walk() heads for a cell's centre (+.5): the top of the steps, (2, 3.75)
+  alc.pending = 'exit';
+  chime(69, 0, 0.07, 0.8);
+}
 function alcArrive() {
   const p = alc.pending;
   alc.pending = null;
@@ -21333,7 +21347,7 @@ function alchTap(x, y) {
     return h && Math.hypot(x - h[0], y - h[1]) < h[2];
   };
   if (AHIT.exit && AHIT.exit[3] ? inConvex(AHIT.exit[3], x, y) : hit('exit')) {
-    alcGo([1, 3], 'exit');
+    alcExit();
     return;
   }
   if (hit('alch')) {
