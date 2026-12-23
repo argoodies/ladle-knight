@@ -50,7 +50,10 @@ SCENES_ALL[10] = """setTimeout(() => { save.cards.longbow = 1; save.equip.weapon
       setInterval(() => { c.bannerT = 0; c.say = null; c.npcs = []; c.chest = null; c.gate = null; c.exitOpen = false; }, 30); }, 300);"""      # 2026-12-08 (0.1.25): the thicket won, the pillar of fire where the great demon fell, the camera not yet drawn back, no title; the chef with a longbow before the torch
 SCENES_ALL[11] = """setTimeout(() => { G.n = 1; G.t = HALF + 20; $('title').style.display = 'none'; enterTower(); fade = 0; tapHint = () => {};
       { const st = document.createElement('style'); st.textContent = '#zoom,#lang,#snd,#enter,#leave{display:none!important}'; document.head.appendChild(st); } }, 300);"""      # 0.2.0: inside the clock tower, just come in, before the two chapters (MELO 2026-12-09)
-ORDER = [0, 1, 2, 3, 8, 11, 5, 10]      # scene numbers in the order they appear in the store (0.2.0: the tower room before the chapters; the zoomed-out island and the close-up town dropped too; the title without its steam); the files are numbered 1.. in this order
+SCENES_ALL[12] = """setTimeout(() => { G.n = 1; G.t = HALF + 20; $('title').style.display = 'none'; enterTower(); towerShow(); fade = 0; tapHint = () => {};
+      Object.assign(tw.view, { kind: 'meteor', night: true, t: TSTAR + 0.47 }); updateTower = () => {};
+      { const st = document.createElement('style'); st.textContent = '#zoom,#lang,#snd,#enter,#leave{display:none!important}'; document.head.appendChild(st); } }, 300);"""      # 0.2.14: the night view from the top of the tower as the shooting star crosses, no "tap anywhere to go on" (MELO 2026-12-21), in place of the title
+ORDER = [10, 1, 5, 2, 8, 11, 3, 12]      # scene numbers in the order they appear in the store (0.2.0: the tower room before the chapters; the zoomed-out island and the close-up town dropped too; the title without its steam); the files are numbered 1.. in this order
 SCENES_ALL = {i + 1: SCENES_ALL[k] for i, k in enumerate(ORDER)}
 ONLY = [int(x) for x in os.environ.get("ONLY", "").split(",") if x]
 SCENES = {k: v for k, v in SCENES_ALL.items() if not ONLY or k in ONLY}

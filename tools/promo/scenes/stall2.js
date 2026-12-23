@@ -1,0 +1,8 @@
+if (innerWidth < 500) document.documentElement.style.setProperty('--sat', '62px'); window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; save.cards.recall = 1; }, 250);window.__ev = []; window.__F = 0; for (const nm of ['sfx', 'noise', 'chime', 'bell', 'ignite', 'knock']) { const o = window[nm]; if (typeof o === 'function') window[nm] = (...a) => { window.__ev.push([window.__F, nm, ...a.filter(x => typeof x !== 'object')]); return o(...a); }; } setTimeout(() => { enterStall(); fade = 0; const want = { chili: 2, cilantro: 2, beef: true };
+  let text = orderText(want); for (let k = 0; k < 80; k++) { const t2 = orderText(want); if (/regular/.test(text) || (!/regular/.test(t2) && t2.length < text.length)) text = t2; }
+  stall.seats = [null, { look: { kind: 'drunk', body: [226, 212, 186], hat: [44, 40, 56], name: '酒鬼' }, want, text, state: 'wait', t: 9, wait: 0, say: '', dish: null }, null]; stall.spawn = 999;
+  stall.bowl = emptyBowl(); stall.bowlAnim = {}; stall.pot = 'done'; setHold(null);
+  toastSay = () => {};
+  window.__q = ['pot','bowl','soup','bowl','chili','bowl','chili','bowl','cilantro','bowl','cilantro','bowl','beef','bowl','bowl','seat1']; window.__w = 0;
+  window.__auto = () => { const s = stall, o = s.owner; s.ownSayT = 0; if (!__q.length || window.__F < 20) return; if (Math.hypot(o.x - o.tx, o.y - o.ty) > 0.04 || s.pend) { __w = 0; return; } if (++__w < 7) return; __w = 0; const k = __q.shift(); const h = HIT[k]; if (h) stallTap(h[0], h[1]); else console.log('nohit', k, Object.keys(HIT).join()); };
+}, 300);

@@ -1,0 +1,10 @@
+if (innerWidth < 500) document.documentElement.style.setProperty('--sat', '62px'); window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 16); window.__noGeese = true; setTimeout(() => { save.cards.coffee = Math.max(1, cardN('coffee')); save.equip.drink = 'coffee'; save.cards.recall = 1; }, 250);window.__ev = []; window.__F = 0; for (const nm of ['sfx', 'noise', 'chime', 'bell', 'ignite', 'knock']) { const o = window[nm]; if (typeof o === 'function') window[nm] = (...a) => { window.__ev.push([window.__F, nm, ...a.filter(x => typeof x !== 'object')]); return o(...a); }; } setTimeout(() => {
+  save.uq = save.uq || {}; save.uq.u901 = { b: 'facet', q: 3, a: [['spark', 40], ['nova', 35], ['parry', 30]] }; save.uq.u902 = { b: 'ring', q: 2, a: [['spark', 15]] };
+  for (const id of ['u901', 'u902', 'doom']) { save.cards[id] = 1; save[id] = true; }
+  save.equip.weapon = 'u901'; save.equip.acc = 'u902'; save.equip.acc2 = 'doom'; save.hp = 7;
+  enterChurch(1); fade = 0; const c = church, p = c.p; c.tier = 3; p.x = p.tx = TORCH[0] + 1.0; p.y = p.ty = TORCH[1] + .35; c.cam = null; churchIgnite(); c.foes = []; churchSpawn(3, true);
+  churchBanner = () => {}; Object.defineProperty(church, 'say', { get: () => null, set() {}, configurable: true }); window.__auto = () => { for (const f of church.fx) if ((f.k === 'nova' || f.k === 'spark') && !f.__l) { f.__l = 1; console.log('nohit FX', f.k, window.__F); } for (const f of c.foes) if (!f.__ns) { f.__ns = 1; Object.defineProperty(f, 'sayT', { get: () => 0, set() {} }); Object.defineProperty(f, 'say', { get: () => null, set() {} }); } c.say = null; c.bannerT = 0; save.hp = 7; c.down = 0; if (c.hp < 4) c.hp = 4;
+    if (!c.foes.some(f => f.hp > 0)) { c.done = false; churchSpawn(3, true); }
+    let best = null, bd = 99; for (const e of c.foes) if (e.hp > 0 && !(e.app > 0) && !e.tower) { const d = Math.hypot(e.x - p.x, e.y - p.y) - (parryable(e) ? 3 : 0); if (d < bd) { bd = d; best = e; } }
+    if (best && p.target !== best) { p.target = best; if (parryable(best)) p.cd = 0; } };
+}, 300);sayBubble = () => {}; setTimeout(() => { sayBubble = () => {}; }, 350);
