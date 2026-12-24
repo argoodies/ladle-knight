@@ -2643,7 +2643,7 @@ function makeTitleArt(BIG) {
     k = (TIP[0] - (xL - BIG * 0.75)) / 0.84, // the icon's cut spans .84 of the icon; here it starts .75 em left of the name
     cox = TIP[0] - 0.94 * k,
     coy = TIP[1] - 0.84 * k,
-    bx0 = Math.min(xL - BIG * 0.6, cox + 0.05 * k) - 16,
+    bx0 = Math.min(xL - BIG * 1.3, cox + 0.05 * k) - 16, // room for the icon's whole cut, its tail out to the left
     bx1 = xL + tw + BIG * 0.3 + 16,
     by0 = Math.min(coy + 0.4 * k, ty - BIG * 1.1) - 8,
     by1 = Math.max(TIP[1], ty + BIG * 0.5) + 16 + (LANG !== 'en' ? BIG * 0.6 : 0), // room for the Chinese line under Knight
@@ -2657,11 +2657,14 @@ function makeTitleArt(BIG) {
     };
   // the cut
   const [cutC, ctx2] = cv();
+  let cutK = 1; // the icon's unit square, in CSS px
   {
-    const N = k,
-      A = em(-1.152, -0.479), // from up left, through the middle of K's leg where it leaves the stem, to its foot (MELO 2026-12-24)
-      B = em(0.118, -0.139),
-      C = em(0.514, 0.258),
+    // the icon's cut exactly (tools/title/mk_icon.cjs cut2: its curve, taper and light, in its own unit square), only turned and scaled so
+    // its head ends at K's foot and its middle runs down the leg from where it leaves the stem (MELO 2026-12-24: it must match the icon)
+    const N = 1,
+      A = [N * 0.1, N * 0.55],
+      B = [N * 0.5, N * 0.56],
+      C = [N * 0.94, N * 0.84],
       [ax, ay] = A,
       [bx, by] = B,
       [qx, qy] = C,
@@ -2676,7 +2679,7 @@ function makeTitleArt(BIG) {
       aC = an(qx, qy),
       cw = norm(aB - aA) < norm(aC - aA),
       span = cw ? norm(aC - aA) : -norm(aA - aC),
-      th = BIG * 0.1376, // as thick as K's leg at its widest
+      th = N * 0.12,
       out = [],
       inn = [];
     for (let i = 0; i <= 120; i++) {
@@ -2686,14 +2689,28 @@ function makeTitleArt(BIG) {
       out.push([cx + Math.cos(a) * (R0 + w / 2), cy + Math.sin(a) * (R0 + w / 2)]);
       inn.push([cx + Math.cos(a) * (R0 - w / 2), cy + Math.sin(a) * (R0 - w / 2)]);
     }
+    {
+      const U0 = 0.68, // the point on the cut's middle line laid where K's leg leaves the stem: the cut at about the icon's own size against K (MELO 2026-12-24 'B')
+        a0 = aA + span * U0,
+        P = [cx + Math.cos(a0) * R0, cy + Math.sin(a0) * R0],
+        J = em(0.118, -0.139), // the middle of K's leg where it leaves the stem
+        T = em(0.514, 0.258), // just past K's foot
+        sc = Math.hypot(T[0] - J[0], T[1] - J[1]) / Math.hypot(qx - P[0], qy - P[1]),
+        rot = Math.atan2(T[1] - J[1], T[0] - J[0]) - Math.atan2(qy - P[1], qx - P[0]);
+      ctx2.translate(T[0], T[1]);
+      ctx2.rotate(rot);
+      ctx2.scale(sc, sc);
+      ctx2.translate(-qx, -qy);
+      cutK = sc;
+    }
     const s0 = cw ? aA : aC,
       sp = Math.abs(span) / TAU,
       grad = (col, al) => {
         const g = ctx2.createConicGradient(s0, cx, cy),
           st = (f, v) => g.addColorStop(cw ? f * sp : (1 - f) * sp, `rgba(${col},${v})`);
         st(0, 0);
-        st(0.55, al * 0.35);
-        st(0.79, al); /* full white well before the junction, so no grey seam where it meets the leg */
+        st(0.5, al * 0.35);
+        st(0.9, al);
         st(1, al);
         g.addColorStop(Math.min(1, sp + 0.002), `rgba(${col},0)`);
         return g;
@@ -2705,14 +2722,14 @@ function makeTitleArt(BIG) {
       };
     ctx2.save();
     ctx2.shadowColor = 'rgba(255,190,110,0.9)';
-    ctx2.shadowBlur = N * 0.06 * DPR;
+    ctx2.shadowBlur = cutK * 0.06 * DPR;
     path();
     ctx2.fillStyle = grad('255,200,130', 0.75);
     ctx2.fill();
     ctx2.restore();
     ctx2.save();
     path();
-    ctx2.fillStyle = grad('255,255,255', 1);
+    ctx2.fillStyle = grad('255,246,225', 0.95);
     ctx2.globalCompositeOperation = 'lighter';
     ctx2.fill();
     ctx2.restore();
