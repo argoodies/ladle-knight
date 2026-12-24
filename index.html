@@ -2637,7 +2637,7 @@ function makeTitleArt(BIG) {
     sk = (x, y) => [x + SK * (y - ty), y],
     em = (u, v) => sk(xL + u * BIG, ty + v * BIG), // a point in the slanted letters, in ems of the big face from the middle of its first letter's left edge
     HOLE = en
-      ? [[0.149, -0.088], [0.566, -0.348], [0.566, 0.298], [0.149, 0.298]] // K's lower leg, right of the stem, below the gap under its arm (Macondo, measured)
+      ? [[0.149, -0.088], [0.566, -0.348], [0.566, 0.6], [0.149, 0.6]] // K's lower leg, right of the stem, below the gap under its arm (Macondo, measured); deep below the baseline, as Safari sets the letters a little lower than Chrome and the leg's foot showed under the cut as a white dot (MELO 2026-12-24)
       : [[0.7, -0.25], [1.02, -0.25], [0.93, -0.068], [0.88, -0.07]], // 骑's 捺
     TIP = en ? em(0.484, 0.252) : em(0.907, -0.073), // where that stroke ended: the cut's head ends there
     k = (TIP[0] - (xL - BIG * 0.75)) / 0.84, // the icon's cut spans .84 of the icon; here it starts .75 em left of the name
