@@ -2631,8 +2631,9 @@ function makeTitleArt(BIG) {
     fnt = s => s + 'px RamenTitle, serif',
     g0 = document.createElement('canvas').getContext('2d');
   g0.font = fnt(BIG);
-  const tw = en ? g0.measureText('Knight').width : (zh[2][0] + zh[3][0]) * BIG + tr,
-    xL = -tw / 2 + 6,
+  const tw = en ? g0.measureText('Ladle Knight').width : (zh[2][0] + zh[3][0]) * BIG + tr, // the whole line, Ladle and Knight one size side by side (MELO 2026-12-24)
+    xA = -tw / 2 + 6, // where Ladle starts
+    xL = xA + (en ? g0.measureText('Ladle ').width - 0.08 * BIG : 0), // a word space a little tighter, the cut smaller (MELO 2026-12-24 'A')
     ty = 6,
     sk = (x, y) => [x + SK * (y - ty), y],
     em = (u, v) => sk(xL + u * BIG, ty + v * BIG), // a point in the slanted letters, in ems of the big face from the middle of its first letter's left edge
@@ -2643,9 +2644,9 @@ function makeTitleArt(BIG) {
     k = (TIP[0] - (xL - BIG * 0.75)) / 0.84, // the icon's cut spans .84 of the icon; here it starts .75 em left of the name
     cox = TIP[0] - 0.94 * k,
     coy = TIP[1] - 0.84 * k,
-    bx0 = Math.min(xL - BIG * 1.3, cox + 0.05 * k) - 16, // room for the icon's whole cut, its tail out to the left
-    bx1 = xL + tw + BIG * 0.3 + 16,
-    by0 = Math.min(coy + 0.4 * k, ty - BIG * 1.1) - 8,
+    bx0 = Math.min(xA - BIG * 0.3, cox + 0.05 * k) - 16, // room for the icon's whole cut, its tail out to the left
+    bx1 = xA + tw + BIG * 0.3 + 16,
+    by0 = Math.min(coy + 0.4 * k, ty - BIG * 0.8) - 8,
     by1 = Math.max(TIP[1], ty + BIG * 0.5) + 16 + (LANG !== 'en' ? BIG * 0.6 : 0), // room for the Chinese line under Knight
     cv = () => {
       const c = document.createElement('canvas');
@@ -2690,7 +2691,7 @@ function makeTitleArt(BIG) {
       inn.push([cx + Math.cos(a) * (R0 - w / 2), cy + Math.sin(a) * (R0 - w / 2)]);
     }
     {
-      const U0 = 0.68, // the point on the cut's middle line laid where K's leg leaves the stem: the cut at about the icon's own size against K (MELO 2026-12-24 'B')
+      const U0 = 0.55, // the point on the cut's middle line laid where K's leg leaves the stem: the smaller the shorter the cut (MELO 2026-12-24 'A'; was .68, too big beside Ladle on one line)
         a0 = aA + span * U0,
         P = [cx + Math.cos(a0) * R0, cy + Math.sin(a0) * R0],
         J = em(0.132, -0.027), // the middle of K's leg where it leaves the stem
@@ -2756,6 +2757,7 @@ function makeTitleArt(BIG) {
   g.textAlign = 'left';
   if (en) {
     g.font = fnt(BIG);
+    g.fillText('Ladle', xA, ty);
     g.fillText('Knight', xL, ty);
   } else {
     glyph(zh[2], xL, ty + 0.38 * BIG, BIG); // 铁蒺藜体's alphabetic baseline sits .38 em under the middle of its line
@@ -2769,10 +2771,7 @@ function makeTitleArt(BIG) {
   g.globalCompositeOperation = 'source-over';
   const sm = Math.round(BIG * (en ? 0.42 : 0.42)), // 汤勺 a quarter larger than it was (.34), and out past 骑's left edge, its slant allowed for (MELO 2026-12-09)
     sy = ty - BIG * 0.5 - sm * 0.55;
-  if (en) {
-    g.font = fnt(sm);
-    g.fillText('Ladle', xL - BIG * 0.42 - SK * (sy - ty), sy);
-  } else {
+  if (!en) {
     const x0 = xL - BIG * 0.25 - SK * (sy - ty);
     glyph(zh[0], x0, sy + 0.38 * sm, sm);
     glyph(zh[1], x0 + zh[0][0] * sm + sm * 0.12, sy + 0.38 * sm, sm);
@@ -2820,7 +2819,7 @@ function makeTitleArt(BIG) {
       ih = y1 - y0 + 1,
       k2 = dH / ih,
       top = kBot + BIG * 0.14,
-      left = xL - BIG * 0.12 + (mk.actualBoundingBoxRight + BIG * 0.12 - iw * k2) / 2; // centred under Knight
+      left = xA + (xL - xA + mk.actualBoundingBoxRight - iw * k2) / 2; // centred under the whole line (MELO 2026-12-24)
     const ym = top + (ih * k2) / 2;
     g.save();
     g.transform(1, 0, SK, 1, -SK * ty, 0);
@@ -5717,13 +5716,13 @@ function drawWorld(t, dt) {
         TF = titleFrame(),
         lw = TF.lw,
         lh = TF.lh,
-        BIG = Math.round(70 * (lw / 296.4)), // 70px on a 390-wide phone, as MELO approved it (2026-12-09)
+        BIG = Math.round(70 * 0.78 * (lw / 296.4)), // 70px on a 390-wide phone, as MELO approved it (2026-12-09); .78 of that since Ladle and Knight share one line (MELO 2026-12-24)
         ok = [...document.fonts].some(f => f.family === 'RamenTitle' && f.status === 'loaded');
       if (!ok) titleFontReady(); // Macondo: every language shows the English wordmark (MELO 2026-12-10; Macondo since 2026-12-24)
       y = TF.ty; // where the room for it is kept
       if (ok && (!titleArt || titleArt.key !== LANG + BIG + '/' + DPR)) titleArt = Object.assign(makeTitleArt(BIG), { key: LANG + BIG + '/' + DPR });
       if (titleArt) y = (orbY() + ORBR + (TF.oY - 12.8 * TF.s)) / 2 - titleArt.cy; // its middle, as it is seen, halfway between the moon's lower edge and the spire's tip (MELO 2026-12-09)
-      const tcx = W / 2 - BIG * 0.115, // a little left of the middle (8px on a 390-wide phone): little Ladle reaches out to the left, so centred as a whole, big Knight and the Chinese name read as too far right over the spire (MELO 2026-12-14)
+      const tcx = W / 2, // centred, the whole line one (MELO 2026-12-24; was BIG * .115 left of the middle while little Ladle reached out to the left)
         x = titleArt ? tcx - titleArt.cx : tcx;
       titleBox = { cx: tcx, hw: titleArt ? titleArt.hw : lw / 2, y: titleArt ? y + titleArt.cy : y, fs: lh, u };
       if (u > 0 && ok) {
