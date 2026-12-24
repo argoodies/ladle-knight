@@ -252,7 +252,7 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const IN = { world: () => { zoomTarget = 0; }, stall: () => enterStall(), bar: () => enterBar(), lib: () => enterLib(), alch: () => enterAlch(), tower: () => enterTower(), church: () => enterChurch() };
     const GO = {      // a long walk with something at its end: a door, leaving, the storyteller, the far end of the church
       world: () => { zoomTarget = 0; player.x = -2.5; player.y = 3.5; player.path = []; goDoor('tower'); },
-      stall: () => { const s = stall, o = s.owner; o.x = 2.6; o.y = 1.2; o.tx = SHOP_DOOR[0]; o.ty = SHOP_DOOR[1]; s.pend = null; s.leaving = true; },
+      stall: () => { const s = stall, o = s.owner; o.x = 2.6; o.y = 0.7; /* from the counter: the walk out is shorter since 0.2.17 (no hook at its end), so he must start further off to still be walking when the box opens the backpack */ o.tx = SHOP_DOOR[0]; o.ty = SHOP_DOOR[1]; s.pend = null; s.leaving = true; },
       bar: () => { bar.x = 3.5; bar.y = 3.5; bar.path = []; barGo([0, 1], 'exit'); },
       lib: () => { lib.x = 3.5; lib.y = 1.5; lib.path = []; libGo([1, 3], 'exit'); },
       alch: () => { alc.x = 3.5; alc.y = 1.5; alc.path = []; alcGo([1, 3], 'exit'); },
