@@ -31,14 +31,14 @@ if '--gc' in sys.argv:      # Game Center achievements waiting for their first r
     for x in ach.get('data', []):
         st, vv = call('GET', f"/v2/gameCenterAchievements/{x['id']}/versions")
         for av in vv.get('data', []):
-            if av['attributes']['state'] != 'PREPARE_FOR_SUBMISSION': continue
+            if av['attributes']['state'] not in ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED'): continue      # DEVELOPER_REJECTED: left behind by a cancelled submission
             st, r = call('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sub['id']}}, 'gameCenterAchievementVersion': {'data': {'type': 'gameCenterAchievementVersions', 'id': av['id']}}}}})
             print('add achievement', x['attributes']['vendorIdentifier'], st, json.dumps(r.get('errors', ''), ensure_ascii=False)[:600])
     st, lbs = call('GET', '/v1/gameCenterDetails/49a83640-1d05-4916-8bec-f92f52f61945/gameCenterLeaderboards?limit=50')   # and leaderboards (2026-12-15)
     for x in lbs.get('data', []):
         st, vv = call('GET', f"/v2/gameCenterLeaderboards/{x['id']}/versions")
         for lv in vv.get('data', []):
-            if lv['attributes']['state'] != 'PREPARE_FOR_SUBMISSION': continue
+            if lv['attributes']['state'] not in ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED'): continue
             st, r = call('POST', '/v1/reviewSubmissionItems', {'data': {'type': 'reviewSubmissionItems', 'relationships': {'reviewSubmission': {'data': {'type': 'reviewSubmissions', 'id': sub['id']}}, 'gameCenterLeaderboardVersion': {'data': {'type': 'gameCenterLeaderboardVersions', 'id': lv['id']}}}}})
             print('add leaderboard', x['attributes']['vendorIdentifier'], st, json.dumps(r.get('errors', ''), ensure_ascii=False)[:600])
 st, r = call('PATCH', f"/v1/reviewSubmissions/{sub['id']}", {'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'submitted': True}}})
