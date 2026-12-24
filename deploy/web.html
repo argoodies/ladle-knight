@@ -11988,17 +11988,17 @@ function forgeResult(FS) {
 // Three affixes (MELO 2026-11-28): the piece is named after one of the Clocktower's roles instead of three words, one role to each set of three of the eight minerals' powers, all of them Townsfolk (MELO 2026-11-28),
 // five minerals, ten three-way mixes, each a townsfolk MELO picked; diamond, sapphire and iron make the Fortune Teller
 const ROLE3 = {
-  'ruby,sapph,topaz': ['罂粟种植者', '罌粟種植者', 'Poppy Grower'],
+  'ruby,sapph,topaz': ['驱魔人', '驅魔人', 'Exorcist'],
   'diam,ruby,topaz': ['哲学家', '哲學家', 'Philosopher'],
   'ruby,stone,topaz': ['侍女', '侍女', 'Chambermaid'],
   'diam,ruby,sapph': ['筑梦师', '築夢師', 'Dreamer'],
   'ruby,sapph,stone': ['守鸦人', '守鴉人', 'Ravenkeeper'],
-  'diam,ruby,stone': ['城镇公告员', '城鎮公告員', 'Town Crier'],
+  'diam,ruby,stone': ['茶艺师', '茶藝師', 'Tea Lady'],
   'diam,sapph,topaz': ['神谕者', '神諭者', 'Oracle'],
   'sapph,stone,topaz': ['僧侣', '僧侶', 'Monk'],
   'diam,stone,topaz': ['送葬者', '送葬者', 'Undertaker'],
   'diam,sapph,stone': ['占卜师', '占卜師', 'Fortune Teller'],
-}; // every three-mineral mix is named after a townsfolk role (5 minerals → 10 mixes)
+}; // every three-mineral mix is named after a townsfolk role (5 minerals → 10 mixes); Exorcist and Tea Lady for Poppy Grower and Town Crier, names of 2-3 characters (MELO 2026-12-24)
 function roleOf(afx, L) {
   const inv = {};
   for (const m in MATFX) inv[MATFX[m]] = m;
@@ -21189,6 +21189,18 @@ function forgeCommit() {
   noise(0.6, 0.3, 300, 1400);
   [0, 0.45, 0.9].forEach(d => sfx(1400, 0.12, 0.1, 'triangle', d));
 }
+const FORGE_ACH = [
+  ['Ravenkeeper', 'twinclaw', 'ravenkeeper'],
+  ['Undertaker', 'greataxe', 'undertaker'],
+  ['Dreamer', 'twinsword', 'dreamer'],
+  ['Philosopher', 'greatsword', 'philosopher'],
+  ['Chambermaid', 'twindagger', 'chambermaid'],
+  ['Oracle', 'longspear', 'oracle'],
+  ['Monk', 'twin', 'monk_twin'],
+  ['Fortune Teller', 'facet', 'fortune'],
+  ['Exorcist', 'twinjav', 'exorcist'],
+  ['Tea Lady', 'rapidbow', 'tealady'],
+]; // [the role's name as roleOf says it in English, the weapon it must be on, the achievement's name]; names of six characters at most in Chinese (MELO 2026-12-24)
 function forgeTake() {
   const r = save.forge.out;
   if (r.mats ? !roomFor(r.mats) : BAGN - looseN() < 1 && !wouldWear(r.b)) {
@@ -21208,6 +21220,12 @@ function forgeTake() {
   } else {
     id = newUq(r.b, r.q || 2, r.a);
     save.cards[id] = 1;
+    {
+      /* Game Center (0.2.17, MELO 2026-12-24): ten forged weapons, each a Clocktower townsfolk's name on one weapon */
+      const rl = r.a && roleOf(r.a.map(e => e[0]), 'en'),
+        k = rl && FORGE_ACH.find(e => e[0] === rl && e[1] === r.b);
+      if (k) scAch('f_' + k[2]);
+    }
     autoEquip(id);
     nm = S().items[id][0];
   }
