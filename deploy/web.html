@@ -4342,16 +4342,8 @@ function cafeTap(x, y) {
     sfx(760, 0.12, 0.12, 'triangle');
     sfx(980, 0.2, 0.1, 'triangle', 0.08);
     sfx(700, 0.22, 0.07, 'triangle', 0.22);
-    save.cats = (save.cats || 0) + 1;
-    if (save.catDay !== catDay()) {
-      save.catDay = catDay();
-      save.catsToday = 0;
-    }
-    save.catsToday++; /* today's strokes, for the daily board */
-    saveNow();
-    catLb();
     return;
-  } // stroking the cat: a meow, and one more for the leaderboard
+  } // stroking the cat: a meow (the cat-stroke leaderboard dropped in 0.2.17, MELO 2026-12-24)
   for (const cp of bar.cups)
     if (hit('cup' + bar.cups.indexOf(cp))) {
       if (cp.full) {
@@ -6066,24 +6058,8 @@ function scAch(id) {
     window.webkit.messageHandlers.gc.postMessage({ t: 'ach', id: 'sc.' + id });
   } catch (e) {}
 }
-let catLbT = 0;
-const catDay = () => Math.floor(Date.now() / 864e5); // the day as the leaderboard counts it: from midnight UTC, when Game Center starts the daily board over (MELO 2026-12-16)
-function catLb(now = false) {
-  /* the Game Center leaderboard of cat strokes, today's only (MELO 2026-12-16; it starts over every day at midnight UTC,
-     so what goes up is today's count, not the all-time one): a moment after the stroking stops, not on every tap; iOS app only */
-  clearTimeout(catLbT);
-  const go = () => {
-    if (save.catDay === catDay() && save.catsToday > 0)
-      try {
-        window.webkit.messageHandlers.gc.postMessage({ t: 'score', id: 'sc.lb_cat_day', n: save.catsToday });
-      } catch (e) {}
-  };
-  if (now) go();
-  else catLbT = setTimeout(go, 1500);
-}
 window.__scSync = () => {
   for (const id of Object.keys(SCA)) if (!id.startsWith('prophecy')) scAch(id);
-  catLb(true); /* and once more at sign-in, for strokes made while signed out */
 }; // the two prophecy achievements were dropped (2026-11-07)
 function unlockBadge(id) {
   return false;
