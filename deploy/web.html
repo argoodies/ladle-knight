@@ -1509,9 +1509,8 @@ function fig(x, y, k, o = {}) {
     return figLayer(x, y, k, ctx.globalAlpha * a, () => fig(x, y, k, Object.assign({}, o, { a: 1, lay: true })), 1.3, 2.3, 0.5); // see-through (fading in or out, a ghost, a blink): drawn whole at full strength on a small layer of its own, then laid down at that alpha, so its hat, head and coat don't show through each other (MELO 2026-12-17)
   if (!o.noShadow && !figNoShadow) {
     if (o.floor) floorClip(o.floor);
-    const hp = o.hop != null ? o.hop : figHop,
-      hs = clamp(1 - (1.6 * hp) / k, 0.7, 1); /* walking: the body hops, its shadow stays on the ground and shrinks a little as it rises (MELO 2026-12-26) */
-    ell(x, y + hp, 0.36 * k * hs, 0.1 * k * hs, [20, 12, 40], 0.3 * a * (0.75 + 0.25 * hs));
+    const hp = o.hop != null ? o.hop : figHop; /* walking: the body hops, its shadow stays on the ground as it is, no shrinking (MELO 2026-12-26 'D') */
+    ell(x, y + hp, 0.36 * k, 0.1 * k, [20, 12, 40], 0.3 * a);
     if (o.floor) ctx.restore();
   }
   const ax = x + lean * k,
@@ -5050,7 +5049,7 @@ function drawBar(t) {
       k: bar.x + bar.y,
       d: () => {
         const q = chefJ(P(bar.x, bar.y), s),
-          hop = bar.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
+          hop = bar.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.04 : 0;
         bar.lit = lerp(bar.lit || 0, clamp((1.1 - Math.hypot(bar.x, bar.y - 1.5)) / 0.3 + 0.5), 0.18); // as in the library (MELO 2026-11-14): in the room's own shade, lit by the light from the door only when standing at it
         const up = 1 - LIFT.bar * (1 - nn),
           lit = c => chefLit(c, bar.lit).map(x => x * up), /* not a dark room: light and shade on him, but milder than the library's (MELO 2026-12-06); the daytime lift (roomLift) taken back out beforehand */
@@ -5635,7 +5634,7 @@ function drawWorld(t, dt) {
       k: n.x + n.y,
       d: () => {
         const p = v.P(wx(n.x, n.y), n.y, wz(n.x, n.y));
-        fig(p[0], p[1] - Math.abs(Math.sin(n.hop || 0)) * s * 0.08, K, Object.assign({ hop: Math.abs(Math.sin(n.hop || 0)) * s * 0.08 }, n.look));
+        fig(p[0], p[1] - Math.abs(Math.sin(n.hop || 0)) * s * 0.04, K, Object.assign({ hop: Math.abs(Math.sin(n.hop || 0)) * s * 0.04 }, n.look));
       },
     });
   if (storyHook) storyHook(v, objs, K, t, 'town'); // the story's people, when the town is the stage
@@ -5645,7 +5644,7 @@ function drawWorld(t, dt) {
       k: player.x + player.y + 0.01,
       d: () => {
         const p = chefJ(v.P(wx(player.x, player.y), player.y, wz(player.x, player.y)), s),
-          hop = player.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.1 : 0;
+          hop = player.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.05 : 0;
         glow(p[0], p[1] - K * 0.6, K * 1.3, [255, 240, 200], 0.35);
         fig(p[0], p[1] - hop, K, {
           hop,
@@ -7391,7 +7390,7 @@ function drawStall(t) {
       a = 1 - clamp(c.t / 1.0);
     }
     const p = P(SEATX[i] + off, CUSTY),
-      bob = c.state === 'eat' ? Math.abs(Math.sin(c.t * 5)) * s * 0.05 : Math.sin(t * 2 + i) * s * 0.015;
+      bob = c.state === 'eat' ? Math.abs(Math.sin(c.t * 5)) * s * 0.025 : Math.sin(t * 2 + i) * s * 0.015;
     if (c.story) {
       storySeatPos[c.story] = [p[0], p[1] - bob];
       figHop = bob;
@@ -9319,7 +9318,7 @@ function drawTowerRoom(t) {
     k: tw.x + tw.y + 0.01,
     d: () => {
       const q = chefJ(P(tw.x, tw.y), s),
-        hop = tw.moving ? Math.abs(Math.sin(tw.hopT * 11)) * s * 0.08 : 0,
+        hop = tw.moving ? Math.abs(Math.sin(tw.hopT * 11)) * s * 0.04 : 0,
         lit = (tw.lit = lerp(tw.lit || 0, clamp((1.1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1])) / 0.3 + 0.5), 0.18)) * (1 - dk),
         c = col => mix(chefLit(col, lit), mix(tn(col), col, 0.35), dk); /* not a dark room: lit beside the torch, shaded elsewhere, but milder than the library's (MELO 2026-12-06); the circle lit and the torch out, he darkens as the storyteller does (MELO 2026-12-06) */
       fig(q[0], q[1] - hop, K, {
@@ -9832,7 +9831,7 @@ function drawLib(t) {
   // you
   const K = s * 1.1,
     op = chefJ(P(lib.x, lib.y), s),
-    hop = lib.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
+    hop = lib.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.04 : 0;
   {
     const u = (lib.x - 0.2) / 2.4,
       inX = u >= -0.1 && u <= 1.1,
@@ -16864,7 +16863,7 @@ function storyCast(sc, u, t, v, objs, K, at) {
   } // ripples on the ground (under everything standing on it) and on the coffee house's roof (after the house)      // the rain that lands on the island and around it, in among everything standing there
   for (const a of sc.cast(u)) {
     const q = pos(a.x, a.y),
-      hop = a.run ? Math.abs(Math.sin(t * 14)) * K * 0.1 : a.bump ? Math.abs(Math.sin(t * 9 + a.x)) * K * 0.06 : 0,
+      hop = a.run ? Math.abs(Math.sin(t * 14)) * K * 0.05 : a.bump ? Math.abs(Math.sin(t * 9 + a.x)) * K * 0.03 : 0,
       y = q[1] - hop;
     a.q = [q[0], y];
     out.push(a);
@@ -19929,7 +19928,7 @@ function drawChurch(t, dt) {
       k: n.x + n.y + 0.3,
       d: () => {
         const q = P(n.x + 0.14, n.y + 0.14),
-          y = q[1] - (n.a < 1 ? (1 - ease(n.a)) * s * 0.5 : Math.abs(Math.sin(t * 5 + n.y)) * s * 0.06),
+          y = q[1] - (n.a < 1 ? (1 - ease(n.a)) * s * 0.5 : Math.abs(Math.sin(t * 5 + n.y)) * s * 0.03),
           x = q[0],
           hy = y - 1.01 * K,
           hr = 0.17 * K;
@@ -20435,7 +20434,7 @@ function drawChurch(t, dt) {
       d: () => {
         const q = chefJ(P(p.x, p.y), s),
           down = c.down > 0,
-          hop = p.moving ? Math.abs(Math.sin((p.hopT || 0) * 11)) * s * 0.09 : 0,
+          hop = p.moving ? Math.abs(Math.sin((p.hopT || 0) * 11)) * s * 0.045 : 0,
           hurt = c.hurt > 0 && !down,
           tc = col => mix(hurt ? mix(col, [236, 60, 80], 0.5) : col, [26, 22, 62], CHD * 0.55),
           y = q[1] - hop,
@@ -21657,7 +21656,7 @@ function drawAlch(t) {
       const q = P(1.75, 1.15),
         nw = performance.now(),
         bob = Math.sin(t * 2) * s * 0.015,
-        ham = alc.ham > 0 ? Math.abs(Math.sin(alc.ham * 9)) * s * 0.05 : 0;
+        ham = alc.ham > 0 ? Math.abs(Math.sin(alc.ham * 9)) * s * 0.025 : 0;
       q[0] += 0.035 * clamp(1 - (nw - (alc.aWob || -1e9)) / 650) * Math.sin(nw / 22) * s * 1.6; /* the clerk's own tremble (jig wobKeep) */
       fig(q[0], q[1] - bob - ham, K, { hop: bob + ham, kind: 'alch', body: tn([128, 78, 186]), head: tn(SKIN) });
       AHIT.alch = [q[0], q[1] - K * 0.9, K * 0.7];
@@ -21717,7 +21716,7 @@ function drawAlch(t) {
     k: alc.x + alc.y,
     d: (alc.me = over => {
       const op = chefJ(P(alc.x, alc.y), s),
-        hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.08 : 0;
+        hop = alc.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.04 : 0;
       if (!over) {
         alc.litF = lerp(alc.litF || 0, clamp((1.1 - Math.hypot(alc.x - 2.95, alc.y - 1.75)) / 0.3 + 0.5), 0.18); /* by the furnace: not lit by it (MELO 2026-12-06), but drawn again over its glow so it does not wash him out */
         const edge = Math.min(alc.x, 1 - alc.x, alc.y - 2, 3 - alc.y);
