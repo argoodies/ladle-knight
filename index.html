@@ -1438,7 +1438,18 @@ function floorClip(F) {
   }
   ctx.clip();
 } // a shadow cut off at the floor's edge, not hanging over the drop (MELO 2026-11-14)
-let figNoShadow = false; // set while a figure is drawn toppled: its own shadow would turn with it and stick out behind it
+let figNoShadow = false;
+const moveLean = (m, moving, proj) => {
+  const a = proj(m._lx ?? m.x, m._ly ?? m.y),
+    b = proj(m.x, m.y),
+    dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    d = Math.hypot(dx, dy);
+  m._lx = m.x;
+  m._ly = m.y;
+  if (d > 1e-3) m._lf = clamp((dx / d) * 1.2, -1, 1); /* toward where he goes on the screen */
+  return moving ? (m._lf || 0) * 0.05 : 0;
+}; /* walking anywhere, the chef tilts toward where he goes, as in the church's fights (MELO 2026-12-26) */ // set while a figure is drawn toppled: its own shadow would turn with it and stick out behind it
 const ARMC = { leather: [160, 108, 70], chain: [156, 162, 180], plate: [200, 206, 222] },
   SHIRT = [176, 186, 206]; // what the body's cone is coloured, under each armour; SHIRT: nothing worn over it
 function chefWear() {
@@ -1508,7 +1519,7 @@ function fig(x, y, k, o = {}) {
     return figLayer(x, y, k, ctx.globalAlpha * a, () => fig(x, y, k, Object.assign({}, o, { a: 1, lay: true })), 1.3, 2.3, 0.5); // see-through (fading in or out, a ghost, a blink): drawn whole at full strength on a small layer of its own, then laid down at that alpha, so its hat, head and coat don't show through each other (MELO 2026-12-17)
   if (!o.noShadow && !figNoShadow) {
     if (o.floor) floorClip(o.floor);
-    ell(x, y, 0.36 * k, 0.1 * k, [20, 12, 40], 0.3 * a);
+    ell(x, y, 0.36 * k, 0.1 * k, [20, 12, 40], (kind === 'chef' ? 0.2 : 0.3) * a); /* the chef's shadow a little lighter (MELO 2026-12-26) */
     if (o.floor) ctx.restore();
   }
   const ax = x + lean * k,
@@ -5058,6 +5069,7 @@ function drawBar(t) {
           glow(q[0], oy - K * 0.6, K * 1.1, [255, 214, 140], 0.3 * bar.lit);
         fig(q[0], q[1] - hop, K, {
           kind: 'chef',
+          lean: moveLean(bar, bar.path.length > 0, P),
           floor: floorOf(v, [[0, 0, N, N, 0]]),
           apron: lit([220, 80, 80]),
           body: lit(WHITE),
@@ -5645,6 +5657,7 @@ function drawWorld(t, dt) {
         glow(p[0], p[1] - K * 0.6, K * 1.3, [255, 240, 200], 0.35);
         fig(p[0], p[1] - hop, K, {
           kind: 'chef',
+          lean: moveLean(player, player.path.length > 0, (x, y) => v.P(wx(x, y), y, wz(x, y))),
           floor: floorOf(v, [
             [-5, -5, 10, 10, 0],
             [5, 3, 1, 1, 0],
@@ -7775,6 +7788,7 @@ function drawStall(t) {
     if (st.lit > 0.02) glow(op[0], oy - s * 1.15 * 0.6, s * 1.15 * 1.1, [255, 214, 140], 0.3 * st.lit);
     fig(op[0], oy, s * 1.15, {
       kind: 'chef',
+      lean: moveLean(st.owner, moving, P),
       noShadow: true,
       apron: lit([220, 80, 80]),
       body: lit(WHITE),
@@ -9838,6 +9852,7 @@ function drawLib(t) {
   if (lib.lit > 0.02) glow(op[0], op[1] - K * 0.6, K * 1.1, lightC, 0.3 * lib.lit);
   fig(op[0], op[1] - hop, K, {
     kind: 'chef',
+    lean: moveLean(lib, lib.path.length > 0, P),
     floor: floorOf(v, [[0, 0, N, N, 0]]),
     apron: lit([220, 80, 80]),
     body: lit(WHITE),
@@ -21719,6 +21734,7 @@ function drawAlch(t) {
         lit = c => unV(chefShade(c, CHEFDK, alc.litW, lightC)); /* only the window lights his face, not the furnace (MELO 2026-12-06) */ /* lit and unlit, he looks as he does in the library (MELO 2026-12-06) */
       fig(op[0], op[1] - hop, K, {
         kind: 'chef',
+        lean: moveLean(alc, alc.path.length > 0, P),
         floor: floorOf(v, [[0, 0, N, N, 0]]),
         noShadow: over,
         apron: lit([220, 80, 80]),
