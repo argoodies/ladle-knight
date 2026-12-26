@@ -1556,10 +1556,10 @@ function fig(x, y, k, o = {}) {
       [x, y + 0.06 * k],
       [x + 0.3 * k, y],
     ],
-    mix(br, [20, 12, 40], 0.7),
-    Math.max(1, 0.03 * k),
-    0.85 * a,
-  ); /* no shadow on the floor: a thin dark line along the bottom of the body reads as one (MELO 2026-12-26) */
+    mix(br, [20, 12, 40], 0.18),
+    1 / DPR,
+    a,
+  ); /* no shadow on the floor: a hairline along the bottom of the body, just a touch deeper than its shaded side, reads as one (MELO 2026-12-26) */
   if (o.apron && (!cw || cw.body === 'body'))
     poly(
       [
