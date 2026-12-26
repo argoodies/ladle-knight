@@ -1438,6 +1438,7 @@ function floorClip(F) {
   }
   ctx.clip();
 } // a shadow cut off at the floor's edge, not hanging over the drop (MELO 2026-11-14)
+let figHop = 0; /* how far the figure being drawn is lifted off the ground (a hop, a bob): its shadow stays down there (MELO 2026-12-26) */
 let figNoShadow = false; // set while a figure is drawn toppled: its own shadow would turn with it and stick out behind it
 const ARMC = { leather: [160, 108, 70], chain: [156, 162, 180], plate: [200, 206, 222] },
   SHIRT = [176, 186, 206]; // what the body's cone is coloured, under each armour; SHIRT: nothing worn over it
@@ -1508,7 +1509,9 @@ function fig(x, y, k, o = {}) {
     return figLayer(x, y, k, ctx.globalAlpha * a, () => fig(x, y, k, Object.assign({}, o, { a: 1, lay: true })), 1.3, 2.3, 0.5); // see-through (fading in or out, a ghost, a blink): drawn whole at full strength on a small layer of its own, then laid down at that alpha, so its hat, head and coat don't show through each other (MELO 2026-12-17)
   if (!o.noShadow && !figNoShadow) {
     if (o.floor) floorClip(o.floor);
-    ell(x, y, 0.36 * k, 0.1 * k, [20, 12, 40], 0.3 * a);
+    const hp = o.hop != null ? o.hop : figHop,
+      hs = clamp(1 - (1.6 * hp) / k, 0.7, 1); /* walking: the body hops, its shadow stays on the ground and shrinks a little as it rises (MELO 2026-12-26) */
+    ell(x, y + hp, 0.36 * k * hs, 0.1 * k * hs, [20, 12, 40], 0.3 * a * (0.75 + 0.25 * hs));
     if (o.floor) ctx.restore();
   }
   const ax = x + lean * k,
@@ -5057,6 +5060,7 @@ function drawBar(t) {
         )
           glow(q[0], oy - K * 0.6, K * 1.1, [255, 214, 140], 0.3 * bar.lit);
         fig(q[0], q[1] - hop, K, {
+          hop,
           kind: 'chef',
           floor: floorOf(v, [[0, 0, N, N, 0]]),
           apron: lit([220, 80, 80]),
@@ -5631,7 +5635,7 @@ function drawWorld(t, dt) {
       k: n.x + n.y,
       d: () => {
         const p = v.P(wx(n.x, n.y), n.y, wz(n.x, n.y));
-        fig(p[0], p[1] - Math.abs(Math.sin(n.hop || 0)) * s * 0.08, K, n.look);
+        fig(p[0], p[1] - Math.abs(Math.sin(n.hop || 0)) * s * 0.08, K, Object.assign({ hop: Math.abs(Math.sin(n.hop || 0)) * s * 0.08 }, n.look));
       },
     });
   if (storyHook) storyHook(v, objs, K, t, 'town'); // the story's people, when the town is the stage
@@ -5644,6 +5648,7 @@ function drawWorld(t, dt) {
           hop = player.path.length ? Math.abs(Math.sin(t * 11)) * s * 0.1 : 0;
         glow(p[0], p[1] - K * 0.6, K * 1.3, [255, 240, 200], 0.35);
         fig(p[0], p[1] - hop, K, {
+          hop,
           kind: 'chef',
           floor: floorOf(v, [
             [-5, -5, 10, 10, 0],
@@ -7389,8 +7394,10 @@ function drawStall(t) {
       bob = c.state === 'eat' ? Math.abs(Math.sin(c.t * 5)) * s * 0.05 : Math.sin(t * 2 + i) * s * 0.015;
     if (c.story) {
       storySeatPos[c.story] = [p[0], p[1] - bob];
+      figHop = bob;
       (c.story === 'he' ? storyHe : storyShe)(p[0], p[1] - bob, K);
-    } else fig(p[0] + wob('seat' + i), p[1] - bob, K, Object.assign({ a }, c.look));
+      figHop = 0;
+    } else fig(p[0] + wob('seat' + i), p[1] - bob, K, Object.assign({ a, hop: bob }, c.look));
     heads.push([i, p[0], p[1] - K * 1.72, a]);
     if (c.state === 'wait') {
       HIT['seat' + i] = [p[0], p[1] - K * 0.95, K * 0.62];
@@ -9316,6 +9323,7 @@ function drawTowerRoom(t) {
         lit = (tw.lit = lerp(tw.lit || 0, clamp((1.1 - Math.hypot(tw.x - TTORCH[0], tw.y - TTORCH[1])) / 0.3 + 0.5), 0.18)) * (1 - dk),
         c = col => mix(chefLit(col, lit), mix(tn(col), col, 0.35), dk); /* not a dark room: lit beside the torch, shaded elsewhere, but milder than the library's (MELO 2026-12-06); the circle lit and the torch out, he darkens as the storyteller does (MELO 2026-12-06) */
       fig(q[0], q[1] - hop, K, {
+        hop,
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
         apron: c([220, 80, 80]),
@@ -9837,6 +9845,7 @@ function drawLib(t) {
   const lit = c => chefShade(c, CHEFDK, lib.lit, lightC); /* a dark room: deep shade out of the window's light, its colour in it */
   if (lib.lit > 0.02) glow(op[0], op[1] - K * 0.6, K * 1.1, lightC, 0.3 * lib.lit);
   fig(op[0], op[1] - hop, K, {
+    hop,
     kind: 'chef',
     floor: floorOf(v, [[0, 0, N, N, 0]]),
     apron: lit([220, 80, 80]),
@@ -16864,6 +16873,7 @@ function storyCast(sc, u, t, v, objs, K, at) {
       d: () =>
         darkFig(q[0], y, K, at === 'church' ? churchDK : 0, () => {
           ctx.save();
+          figHop = hop;
           if (a.fade != null) ctx.globalAlpha *= a.fade;
           if (a.topple != null) {
             if (a.who === 'she' && a.glow) glow(q[0] - K * 0.5, y - K * 0.2, K * 1.4, [226, 234, 252], 0.45 * a.glow);
@@ -16889,6 +16899,7 @@ function storyCast(sc, u, t, v, objs, K, at) {
             ctx.fillStyle = css(CROWDHAIR[+a.who[1]]);
             ctx.fill();
           } // townsfolk, each with short hair of their own colour
+          figHop = 0;
           if (a.bowl) {
             const bx = q[0] + K * 0.26,
               by = y - K * 0.55;
@@ -19923,6 +19934,7 @@ function drawChurch(t, dt) {
           hy = y - 1.01 * K,
           hr = 0.17 * K;
         if (n.a < 1) glow(x, y - K * 0.7, K * 2.2, [255, 240, 200], 1 - n.a); // taking shape out of the light
+        figHop = q[1] - y;
         whole(ease(n.a), () => {
           if (n.who === 'saint') {
             fig(x, y, K, { kind: 'plain', body: [250, 238, 200] });
@@ -19963,6 +19975,7 @@ function drawChurch(t, dt) {
             );
           } else storyFlower(x, y, K * FLOWER_K); // the flower girl, the same size as in the story
         });
+        figHop = 0;
         n.at = [x, y];
       },
     });
@@ -20433,6 +20446,7 @@ function drawChurch(t, dt) {
         }
         glow(q[0], q[1] - K * 0.6, K * 1.3, [255, 240, 200], 0.3);
         fig(q[0], y, K, {
+          hop,
           kind: 'chef',
           floor: floorOf(v, [[0, 0, CL, CW, 0]]),
           apron: tc([220, 80, 80]),
@@ -21645,7 +21659,7 @@ function drawAlch(t) {
         bob = Math.sin(t * 2) * s * 0.015,
         ham = alc.ham > 0 ? Math.abs(Math.sin(alc.ham * 9)) * s * 0.05 : 0;
       q[0] += 0.035 * clamp(1 - (nw - (alc.aWob || -1e9)) / 650) * Math.sin(nw / 22) * s * 1.6; /* the clerk's own tremble (jig wobKeep) */
-      fig(q[0], q[1] - bob - ham, K, { kind: 'alch', body: tn([128, 78, 186]), head: tn(SKIN) });
+      fig(q[0], q[1] - bob - ham, K, { hop: bob + ham, kind: 'alch', body: tn([128, 78, 186]), head: tn(SKIN) });
       AHIT.alch = [q[0], q[1] - K * 0.9, K * 0.7];
       alc.aAt = [q[0], q[1] - K * 1.7];
       if (!bag.open && !save.forge && (save.fslots || []).some(Boolean) && !(alc.aSayT > 0)) {
@@ -21718,6 +21732,7 @@ function drawAlch(t) {
         unV = c => c.map((x, i) => clamp((x - [16, 10, 24][i] * va) / (1 - va), 0, 255)),
         lit = c => unV(chefShade(c, CHEFDK, alc.litW, lightC)); /* only the window lights his face, not the furnace (MELO 2026-12-06) */ /* lit and unlit, he looks as he does in the library (MELO 2026-12-06) */
       fig(op[0], op[1] - hop, K, {
+        hop,
         kind: 'chef',
         floor: floorOf(v, [[0, 0, N, N, 0]]),
         noShadow: over,
