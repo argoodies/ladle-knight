@@ -190,6 +190,13 @@ function ell(x, y, rx, ry, c, a = 1) {
   ctx.fillStyle = css(c, a);
   ctx.fill();
 }
+function tapRing(x, y, rx, ry, a) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+  ctx.strokeStyle = css([255, 240, 200], Math.min(1, a * 1.8));
+  ctx.lineWidth = Math.max(1.5, ry * 0.24);
+  ctx.stroke();
+} /* where a tap sends the chef, and the foe he is locked onto: a ring on the floor, not a filled disc (MELO 2026-12-26) */
 function line(pts, c, w, a = 1) {
   ctx.beginPath();
   pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
@@ -5076,7 +5083,7 @@ function drawBar(t) {
   if (bar.path.length) {
     const c = bar.path[bar.path.length - 1],
       p = P(c[0] + 0.5, c[1] + 0.5);
-    ell(p[0], p[1], s * 0.3, s * 0.15, [255, 240, 200], 0.35);
+    tapRing(p[0], p[1], s * 0.3, s * 0.15, 0.35);
   }
   groundObjs('bar', objs, (x, y) => P(x, y), K, [bar.x, bar.y]);
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
@@ -5546,12 +5553,12 @@ function drawWorld(t, dt) {
   if (player.enter) {
     const q = DOORPT[player.enter],
       p = v.P(q[0], q[1], 0);
-    ell(p[0], p[1], s * 0.3 * (1 + 0.1 * Math.sin(t * 6)), s * 0.15, [255, 240, 200], 0.5);
+    tapRing(p[0], p[1], s * 0.3 * (1 + 0.1 * Math.sin(t * 6)), s * 0.15, 0.5);
   } // heading in at a door: the ring on the ground right in front of it, so whatever stands before it (a lamp, the chef) covers it as it should (MELO 2026-11-28)
   else if (player.path.length) {
     const c = player.path[player.path.length - 1],
       p = v.P(wx(c[0] + 0.5, c[1] + 0.5), c[1] + 0.5, wz(c[0] + 0.5, c[1] + 0.5));
-    ell(p[0], p[1], s * 0.3 * (1 + 0.1 * Math.sin(t * 6)), s * 0.15, [255, 240, 200], 0.5);
+    tapRing(p[0], p[1], s * 0.3 * (1 + 0.1 * Math.sin(t * 6)), s * 0.15, 0.5);
   }
   if (!storyHook && mode === 'world') drawResumeRing(v);
   // objects
@@ -7644,7 +7651,7 @@ function drawStall(t) {
       m = st.mark;
     if (m && o.tx === m[0] && o.ty === m[1] && Math.hypot(o.x - m[0], o.y - m[1]) > 0.06) {
       const q = P(m[0], m[1]);
-      ell(q[0], q[1], s * 0.3 * (1 + 0.1 * Math.sin(t * 6)), s * 0.15, [255, 240, 200], 0.45);
+      tapRing(q[0], q[1], s * 0.3 * (1 + 0.1 * Math.sin(t * 6)), s * 0.15, 0.45);
     }
   } // where a tap on the floor is taking the owner
   {
@@ -9250,7 +9257,7 @@ function drawTowerRoom(t) {
   }
   if (tw.moving && !tw.pend) {
     const q = P(tw.tx, tw.ty);
-    ell(q[0], q[1], s * 0.3, s * 0.15, [255, 240, 200], 0.35);
+    tapRing(q[0], q[1], s * 0.3, s * 0.15, 0.35);
   }
   // no rug: the magic circle on the bare floor (MELO 2026-11-29)
   {
@@ -9796,7 +9803,7 @@ function drawLib(t) {
   if (lib.path.length) {
     const c = lib.path[lib.path.length - 1],
       p = P(c[0] + 0.5, c[1] + 0.5);
-    ell(p[0], p[1], s * 0.3, s * 0.15, [255, 240, 200], 0.35);
+    tapRing(p[0], p[1], s * 0.3, s * 0.15, 0.35);
   } /* where he is walking to, on the floor before the table goes up: behind it, the table hides it (MELO 2026-12-16: it lay on the blue book) */
   if (!behind) table();
   LHIT.stone = null;
@@ -19626,14 +19633,14 @@ function drawChurch(t, dt) {
 
   if ((p.moving || (p.kb && !p.arrived)) && !p.target && !past) {
     const q = P(p.tx, p.ty);
-    ell(q[0], q[1], s * 0.26, s * 0.13, [255, 240, 200], 0.4);
+    tapRing(q[0], q[1], s * 0.26, s * 0.13, 0.4);
   } // where the chef is walking to (not in the story's church of years ago)
   {
     const e = p.target;
     if (e && e.hp > 0 && !(e.app > 0) && !past) {
       const q = P(e.x, e.y),
         k = e.boss ? 1.6 : 1.25;
-      ell(q[0], q[1], s * 0.26 * k, s * 0.13 * k, [255, 240, 200], 0.4);
+      tapRing(q[0], q[1], s * 0.26 * k, s * 0.13 * k, 0.4);
     }
   } // the foe the chef is locked onto: the same ring at its feet, a little wider to show round it (MELO 2026-11-28)
   // everything that stands on the floor, back to front
@@ -21701,7 +21708,7 @@ function drawAlch(t) {
   if (alc.path.length) {
     const c = alc.path[alc.path.length - 1],
       p = P(c[0] + 0.5, c[1] + 0.5);
-    ell(p[0], p[1], s * 0.3, s * 0.15, [255, 240, 200], 0.35);
+    tapRing(p[0], p[1], s * 0.3, s * 0.15, 0.35);
   }
   groundObjs('alch', objs, (x, y) => P(x, y), K, [alc.x, alc.y]);
   objs.push({
