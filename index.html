@@ -1509,8 +1509,9 @@ function fig(x, y, k, o = {}) {
     return figLayer(x, y, k, ctx.globalAlpha * a, () => fig(x, y, k, Object.assign({}, o, { a: 1, lay: true })), 1.3, 2.3, 0.5); // see-through (fading in or out, a ghost, a blink): drawn whole at full strength on a small layer of its own, then laid down at that alpha, so its hat, head and coat don't show through each other (MELO 2026-12-17)
   if (!o.noShadow && !figNoShadow) {
     if (o.floor) floorClip(o.floor);
-    const hp = o.hop != null ? o.hop : figHop; /* walking: the body hops, its shadow stays on the ground as it is, no shrinking (MELO 2026-12-26 'D') */
-    ell(x, y + hp, 0.36 * k, 0.1 * k, [20, 12, 40], 0.3 * a);
+    const hp = o.hop != null ? o.hop : figHop,
+      hs = clamp(1 - (2.2 * hp) / k, 0.82, 1); /* walking: the body hops, its shadow stays on the ground and only gets a little smaller as it rises, never fainter (MELO 2026-12-26 'D') */
+    ell(x, y + hp, 0.36 * k * hs, 0.1 * k * hs, [20, 12, 40], 0.3 * a);
     if (o.floor) ctx.restore();
   }
   const ax = x + lean * k,
