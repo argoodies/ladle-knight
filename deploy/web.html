@@ -3008,9 +3008,9 @@ function skyNow(t, dark = 0, stars = 1, cl = true, n = G.n) {
 } // dawn: the stars still clear, no clouds (MELO 2026-11-20)      // the town's sky: plain, no rose glow (that is the three-player table's alone); by day the darkening is let go, so the sky stays clear, and clouds drift
 const FOOT = [20, 12, 40]; // the faint mark at the foot of anything small standing on the ground (MELO 2026-11-16): its own shape, a little larger, very light
 // footSq: hx, hy are the half-sizes of the square foot itself; the mark reaches .046 past it all round, the same rim on screen (.04 s) as footRound's
-function footSq(v, x, y, z, hx, hy = hx, a = 0.22) {
-  hx += 0.046;
-  hy += 0.046;
+function footSq(v, x, y, z, hx, hy = hx, a = 0.22, m = 0.046) {
+  hx += m;
+  hy += m; /* m: how far the mark reaches past the foot */
   const P = v.P.bind(v);
   poly([P(x - hx, y - hy, z), P(x + hx, y - hy, z), P(x + hx, y + hy, z), P(x - hx, y + hy, z)], FOOT, a);
 }
@@ -3175,17 +3175,9 @@ function drawShipBox(v, sx, sy, z0, opt = {}) {
     jt = clamp(1 - (performance.now() - (bag.shipT || -1e9)) / 350);
   {
     const e = ease(up);
-    if (e > 0.01) {
-      lift = e * (SHIP_LIFTV + 0.025 * Math.sin((last / 1000) * 2.4)); // open: it rises off the table and hangs there, bobbing (MELO 2026-11-19)
-      const k = 1 - 0.35 * (lift / (SHIP_LIFTV + 0.025)),
-        pts = [];
-      for (let i = 0; i < 20; i++) {
-        const a = (i * TAU) / 20;
-        pts.push(v0.P(sx + Math.cos(a) * r * 1.2 * k, sy + Math.sin(a) * r * 1.2 * k, z0 + 0.002));
-      }
-      poly(pts, [40, 24, 30], 0.28 * e);
-    }
-  } // its shadow left on the table, smaller the higher it is
+    if (e > 0.01) lift = e * (SHIP_LIFTV + 0.025 * Math.sin((last / 1000) * 2.4)); // open: it rises off the table and hangs there, bobbing (MELO 2026-11-19)
+    footSq(v0, sx, sy, z0 + 0.002, r, r, 0.22 * (1 - 0.5 * e), 0.012);
+  } // its shadow: a square, as the storage chest's, always there and fainter as it rises (MELO 2026-12-27; was a round one only while it was up)
   const hot = (shipHot = 0) /* things go into its panel's places now, not onto the box (MELO 2026-11-29) */, // something you can sell in your hand: the box already glows; held over it, it lights right up (MELO 2026-11-18)
     lg = (c, k = 1) => mix(c, [255, 226, 160], 0.5 * hot * k); // a thing held over it: the box lights right up (MELO 2026-11-18)
   const HL = opt.hint || (f => f()); // opt.hint: drawn on a layer of its own, over the room's shade, so the light is as bright as anywhere (MELO 2026-11-28)
@@ -3412,7 +3404,7 @@ function drawStoreChest(v, x, y, open) {
     op = (chestLid = lerp(chestLid, open ? 1 : 0, 0.14)),
     e = ease(up),
     lift = e * (SHIP_LIFT + 0.025 * Math.sin((last / 1000) * 2.4));
-  footSq(v, x, y, 0, hx, hy, 0.22 * (1 - 0.5 * e)); // its shadow left on the floor
+  footSq(v, x, y, 0, hx, hy, 0.22 * (1 - 0.5 * e), 0.012); // its shadow left on the floor, only just past its foot (MELO 2026-12-27)
   const v0 = v;
   v = Object.create(v0);
   v.P = (X, Y, Z = 0) => v0.P(X, Y, Z + lift);
