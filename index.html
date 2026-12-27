@@ -1282,10 +1282,6 @@ class View {
     poly([P(x, y + dy, z), P(x + dx, y + dy, z), P(x + dx, y + dy, z + dz), P(x, y + dy, z + dz)], cl, a);
     poly([P(x + dx, y, z), P(x + dx, y + dy, z), P(x + dx, y + dy, z + dz), P(x + dx, y, z + dz)], cr, a);
     poly([P(x, y, z + dz), P(x + dx, y, z + dz), P(x + dx, y + dy, z + dz), P(x, y + dy, z + dz)], ct, a);
-    if ((footHem != null && Math.abs(z - footHem) < 1e-6) || (hemGround && Math.abs(z) < 1e-6)) {
-      footHem = null;
-      boxHem(this, x, y, z, dx, dy, a, cr);
-    }
   }
   pyramid(x, y, z, w, h, c) {
     const [, cl, cr] = this.sh(c),
@@ -3013,14 +3009,11 @@ function skyNow(t, dark = 0, stars = 1, cl = true, n = G.n) {
 const FOOT = [20, 12, 40]; // the faint mark at the foot of anything small standing on the ground (MELO 2026-11-16): its own shape, a little larger, very light
 // footSq: hx, hy are the half-sizes of the square foot itself; the mark reaches .046 past it all round, the same rim on screen (.04 s) as footRound's
 function footSq(v, x, y, z, hx, hy = hx, a = 0.22) {
-  footHem = z; /* no square mark on the floor: the box drawn next on this level gets a thin dark line along its bottom edges instead, as the figures' hems (MELO 2026-12-27) */
-}
-let footHem = null, /* footSq's: the level of the box about to be drawn whose bottom edges get the line */
-  hemGround = false; /* set while a town building is drawn: every box standing on the ground gets the line */
-function boxHem(v, x, y, z, dx, dy, a, dark) {
+  hx += 0.046;
+  hy += 0.046;
   const P = v.P.bind(v);
-  line([P(x, y + dy, z), P(x + dx, y + dy, z), P(x + dx, y, z)], mix(dark, [20, 12, 40], 0.2), 1, a);
-} // the two bottom edges you see, in its own shaded side's colour 20% deeper, as the figures' hems (MELO 2026-12-27)
+  poly([P(x - hx, y - hy, z), P(x + hx, y - hy, z), P(x + hx, y + hy, z), P(x - hx, y + hy, z)], FOOT, a);
+}
 function footRound(v, x, y, z, r, a = 0.22) {
   const q = v.P(x, y, z),
     d = v.s * 0.04;
@@ -3419,13 +3412,7 @@ function drawStoreChest(v, x, y, open) {
     op = (chestLid = lerp(chestLid, open ? 1 : 0, 0.14)),
     e = ease(up),
     lift = e * (SHIP_LIFT + 0.025 * Math.sin((last / 1000) * 2.4));
-  {
-    const P = v.P.bind(v),
-      gx = hx + 0.046,
-      gy = hy + 0.046;
-    poly([P(x - gx, y - gy, 0), P(x + gx, y - gy, 0), P(x + gx, y + gy, 0), P(x - gx, y + gy, 0)], FOOT, 0.22 * e);
-    if (e < 0.02) footHem = 0;
-  } // its shadow left on the floor only as it lifts; standing, the line along its bottom edges
+  footSq(v, x, y, 0, hx, hy, 0.22 * (1 - 0.5 * e)); // its shadow left on the floor
   const v0 = v;
   v = Object.create(v0);
   v.P = (X, Y, Z = 0) => v0.P(X, Y, Z + lift);
@@ -3456,7 +3443,6 @@ function drawHouse(v, t) {
     wood = tint([176, 120, 84]);
   poly([P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, h), P(x0, y1, h)], wl);
   poly([P(x1, y0, 0), P(x1, y1, 0), P(x1, y1, h), P(x1, y0, h)], wr);
-  boxHem(v, x0, y0, 0, w, w, 1, wr); /* where its walls meet the ground (MELO 2026-12-27) */
   // the doorway
   const o = [x0 + 0.62, y1, 0],
     dp = v.F('L', o, 0, 0.4);
@@ -5678,9 +5664,7 @@ function drawWorld(t, dt) {
         }
       },
     }); /* the backpack open: the weapon in his hand and what he wears beside him, as in the coffee house (MELO 2026-11-28) */
-  hemGround = true; /* in the town everything standing on the ground gets the line where it meets it (MELO 2026-12-27) */
   objs.sort((a, b) => a.k - b.k).forEach(o => o.d());
-  hemGround = false;
   if (storyAfter) storyAfter(v, K, t, 'town');
   for (const n of npcs)
     if (n.sayT > 0) {
