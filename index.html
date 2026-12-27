@@ -3007,14 +3007,14 @@ function skyNow(t, dark = 0, stars = 1, cl = true, n = G.n) {
     clouds(t, cloudsAt(n) * (n === G.n ? 1 - G.w : 1));
 } // dawn: the stars still clear, no clouds (MELO 2026-11-20)      // the town's sky: plain, no rose glow (that is the three-player table's alone); by day the darkening is let go, so the sky stays clear, and clouds drift
 const FOOT = [20, 12, 40]; // the faint mark at the foot of anything small standing on the ground (MELO 2026-11-16): its own shape, a little larger, very light
-// footSq: hx, hy are the half-sizes of the square foot itself; the mark reaches .046 past it all round, the same rim on screen (.04 s) as footRound's
-function footSq(v, x, y, z, hx, hy = hx, a = 0.22, m = 0.046) {
+// footSq: hx, hy are the half-sizes of the square foot itself; the mark reaches m (.02, MELO 2026-12-27; was .046) past it all round, as footRound's
+function footSq(v, x, y, z, hx, hy = hx, a = 0.22, m = 0.02) {
   hx += m;
   hy += m; /* m: how far the mark reaches past the foot */
   const P = v.P.bind(v);
   poly([P(x - hx, y - hy, z), P(x + hx, y - hy, z), P(x + hx, y + hy, z), P(x - hx, y + hy, z)], FOOT, a);
 }
-function footRound(v, x, y, z, r, a = 0.22, m = 0.046) {
+function footRound(v, x, y, z, r, a = 0.22, m = 0.02) {
   const q = v.P(x, y, z),
     d = v.s * 0.04 * (m / 0.046); /* m: as footSq's, how far past the foot */
   ell(q[0], q[1], r * v.s * 1.2247 + d, r * v.s * 0.7071 + d, FOOT, a);
