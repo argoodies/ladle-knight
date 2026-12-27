@@ -1284,7 +1284,7 @@ class View {
     poly([P(x, y, z + dz), P(x + dx, y, z + dz), P(x + dx, y + dy, z + dz), P(x, y + dy, z + dz)], ct, a);
     if ((footHem != null && Math.abs(z - footHem) < 1e-6) || (hemGround && Math.abs(z) < 1e-6)) {
       footHem = null;
-      boxHem(this, x, y, z, dx, dy, a);
+      boxHem(this, x, y, z, dx, dy, a, cr);
     }
   }
   pyramid(x, y, z, w, h, c) {
@@ -3017,10 +3017,10 @@ function footSq(v, x, y, z, hx, hy = hx, a = 0.22) {
 }
 let footHem = null, /* footSq's: the level of the box about to be drawn whose bottom edges get the line */
   hemGround = false; /* set while a town building is drawn: every box standing on the ground gets the line */
-function boxHem(v, x, y, z, dx, dy, a = 1) {
+function boxHem(v, x, y, z, dx, dy, a, dark) {
   const P = v.P.bind(v);
-  line([P(x, y + dy, z), P(x + dx, y + dy, z), P(x + dx, y, z)], FOOT, 1, 0.2 * a);
-} // the two bottom edges you see, a touch darker than what they bound (MELO 2026-12-27)
+  line([P(x, y + dy, z), P(x + dx, y + dy, z), P(x + dx, y, z)], mix(dark, [20, 12, 40], 0.2), 1, a);
+} // the two bottom edges you see, in its own shaded side's colour 20% deeper, as the figures' hems (MELO 2026-12-27)
 function footRound(v, x, y, z, r, a = 0.22) {
   const q = v.P(x, y, z),
     d = v.s * 0.04;
@@ -3456,7 +3456,7 @@ function drawHouse(v, t) {
     wood = tint([176, 120, 84]);
   poly([P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, h), P(x0, y1, h)], wl);
   poly([P(x1, y0, 0), P(x1, y1, 0), P(x1, y1, h), P(x1, y0, h)], wr);
-  boxHem(v, x0, y0, 0, w, w); /* where its walls meet the ground (MELO 2026-12-27) */
+  boxHem(v, x0, y0, 0, w, w, 1, wr); /* where its walls meet the ground (MELO 2026-12-27) */
   // the doorway
   const o = [x0 + 0.62, y1, 0],
     dp = v.F('L', o, 0, 0.4);
