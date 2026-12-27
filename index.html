@@ -3014,9 +3014,9 @@ function footSq(v, x, y, z, hx, hy = hx, a = 0.22, m = 0.046) {
   const P = v.P.bind(v);
   poly([P(x - hx, y - hy, z), P(x + hx, y - hy, z), P(x + hx, y + hy, z), P(x - hx, y + hy, z)], FOOT, a);
 }
-function footRound(v, x, y, z, r, a = 0.22) {
+function footRound(v, x, y, z, r, a = 0.22, m = 0.046) {
   const q = v.P(x, y, z),
-    d = v.s * 0.04;
+    d = v.s * 0.04 * (m / 0.046); /* m: as footSq's, how far past the foot */
   ell(q[0], q[1], r * v.s * 1.2247 + d, r * v.s * 0.7071 + d, FOOT, a);
 } // r: the radius of the round foot itself; the mark is its outline on screen grown by the same few pixels all round (grown on the ground it came out twice as wide at the sides as in front, MELO 2026-11-16)
 function fanPlant(v, x, y, k, sway = 0) {
@@ -3176,7 +3176,7 @@ function drawShipBox(v, sx, sy, z0, opt = {}) {
   {
     const e = ease(up);
     if (e > 0.01) lift = e * (SHIP_LIFTV + 0.025 * Math.sin((last / 1000) * 2.4)); // open: it rises off the table and hangs there, bobbing (MELO 2026-11-19)
-    footSq(v0, sx, sy, z0 + 0.002, r, r, 0.22 * (1 - 0.5 * e), 0.012);
+    footSq(v0, sx, sy, z0 + 0.002, r, r, 0.22 * (1 - 0.5 * e), 0.02);
   } // its shadow: a square, as the storage chest's, always there and fainter as it rises (MELO 2026-12-27; was a round one only while it was up)
   const hot = (shipHot = 0) /* things go into its panel's places now, not onto the box (MELO 2026-11-29) */, // something you can sell in your hand: the box already glows; held over it, it lights right up (MELO 2026-11-18)
     lg = (c, k = 1) => mix(c, [255, 226, 160], 0.5 * hot * k); // a thing held over it: the box lights right up (MELO 2026-11-18)
@@ -3404,7 +3404,7 @@ function drawStoreChest(v, x, y, open) {
     op = (chestLid = lerp(chestLid, open ? 1 : 0, 0.14)),
     e = ease(up),
     lift = e * (SHIP_LIFT + 0.025 * Math.sin((last / 1000) * 2.4));
-  footSq(v, x, y, 0, hx, hy, 0.22 * (1 - 0.5 * e), 0.012); // its shadow left on the floor, only just past its foot (MELO 2026-12-27)
+  footSq(v, x, y, 0, hx, hy, 0.22 * (1 - 0.5 * e), 0.02); // its shadow left on the floor, only just past its foot (MELO 2026-12-27)
   const v0 = v;
   v = Object.create(v0);
   v.P = (X, Y, Z = 0) => v0.P(X, Y, Z + lift);
@@ -7974,7 +7974,7 @@ function drawStall(t) {
   if (inFront && !binFirst) ownMain();
   // bin for a bowl gone wrong
   hit('bin', BIN[0], BIN[1], 0.35, 0.42);
-  footRound(v, BIN[0], BIN[1], 0, 0.26);
+  footRound(v, BIN[0], BIN[1], 0, 0.26, 0.22, 0.02); // only just past its foot, as the chests' (MELO 2026-12-27)
   ctx.save();
   ctx.translate(wob('bin'), 0);
   v.disc(BIN[0], BIN[1], 0, 0.26, 0.55, [120, 132, 150]);
