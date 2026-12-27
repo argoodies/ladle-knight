@@ -14,7 +14,9 @@ Working dirs are hard-coded: scene pages in `/dev/shm/ladle/vid`, frames in
    clips the middle 16:9 band, steps virtual time at 1/60 s, and writes ev.json for the sfx.
    Ranges: town 9 120, stall2 15 235, bar2 8 125, lib2 8 68, alch2 20 290, towerin 20 145, fight1 15 120,
    fight1b 20 175, fight1s 90 150, fight2 30 100, fight2b 62 340 (logs `LEAVE 217`), jungle 10 190 (cold open).
-3. Poster: render `poster/poster_w_hans.html` with `poster/pshotw.cjs`, then `python3 panimw.py hans`.
+3. Poster: `python3 tools/promo/poster/mkbg.py` re-renders the background `poster/crop_tall3_hd.png` from the current game
+   (the jungle pillar of fire, same framing, no HUD); copy `poster/` to `/tmp/poster3`, render `poster_w_hans.html` with
+   `pshotw.cjs`, then `python3 panimw.py hans`. The key visuals and the store poster use the same background.
 4. `python3 composef.py hans` (cwd `/dev/shm/ladle/w`): quiet scenes dip to black between them, fights
    cross-fade, fight2b walks off into the dark, then the poster; writes pf_hans.mp4, marks.json, clips.json.
 5. `PYTHONPATH=tools/promo python3 mkfx.py; python3 music.py` (same cwd): effects from each clip's ev.json, score.
