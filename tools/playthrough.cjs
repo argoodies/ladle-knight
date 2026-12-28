@@ -350,10 +350,10 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await js(() => alchTalk()); await tick(1); await js(() => { G.t += FORGE_T + 1; }); await tick(.5); await js(() => alchTalk()); await tick(2);
     const r = await js(() => ({ ruby: cardN('ruby'), ruby1: cardN('ruby1'), forge: !!save.forge }));
     note(`furnace ${JSON.stringify(fs0)}; after five hours: ruby shards ${r.ruby}, ruby blocks ${r.ruby1}`); return fs0.length === 4 && r.ruby === 0 && r.ruby1 === 1 && !r.forge; });
-  await step('acc_ramen_own_bowl', async note => {      // three customers fed, then a bowl for the chef himself, put on the bar and eaten
+  await step('acc_ramen_own_bowl', async note => {      // five customers fed (MELO 2026-12-28; was three), then a bowl for the chef himself, put on the bar and eaten
     const ok = await goIn(() => enterStall(), 'stall'); if (!ok) { note('not in the ramen shop'); return false; }
-    await js(() => { Object.assign(stall, { sinceSelf: 0, done: false, myBowl: null, spawn: 0, moved: true }); }); const log = []; const c0 = await js(() => save.coins);
-    for (let k = 1; k <= 3; k++) {
+    await js(() => { Object.assign(stall, { sinceSelf: 0, done: false, myBowl: null, spawn: 0, moved: true, ring: [], ringT: -1 }); }); const log = []; const c0 = await js(() => save.coins);
+    for (let k = 1; k <= 5; k++) {
       if (!(await until(() => stall.seats.some(c => c && c.state === 'wait'), 30))) { note(log.join('; ') + `; customer ${k} never came`); return false; }
       await js(() => act('boil')); await until(() => stall.pot === 'done', 30);
       const made = await js(() => { const i = waiting()[0], w = stall.seats[i].want, r = [act('scoop'), act('put'), act('soup')]; for (const k of MORE) for (let j = 0; j < (w[k] === true ? 1 : +w[k] || 0); j++) r.push(act(k)); return r.every(Boolean); });
@@ -361,13 +361,13 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
       const at = await js(() => { const c = stall.coins.find(c => c && c.at); return c && c.at; }); if (at) { await tap(at[0], at[1]); await tick(1.2); }
       await until(() => stall.seats.every(c => !c), 20); log.push(`customer ${k}: made ${made}, served ${sv}`);
     }
-    await tick(1); const hungry = await js(() => (stall.ownSayT > 0 && stall.ownSay) || '');
+    await tick(1); const hungry = await js(() => (stall.ownSayT > 0 && stall.ownSay) || '');      /* the chef says nothing now (MELO 2026-12-28) */
     await js(() => act('boil')); await until(() => stall.pot === 'done', 30);
     await js(() => [act('scoop'), act('put'), act('soup')]); await tick(.5);
     const onBar = await js(() => { if (stall.hold && stall.hold !== 'bowl') setHold(null); if (!stall.hold) grab('bowl'); return barTap() && !!stall.myBowl; });      /* the bowl lifted, as a tap on it does, then onto the bar */ await tick(.5);
     await js(() => barTap()); await until(() => stall.done, 8); const r = await js(() => ({ done: stall.done, ach: !!SCA.own_ramen, coins: save.coins, next: stall.sinceSelf }));
     note(`${log.join('; ')}; coins ${c0} -> ${r.coins}; the chef: "${hungry}"; own bowl on the bar ${onBar}; eaten ${r.done}; achievement ${r.ach}`);
-    return log.length === 3 && !!hungry && onBar && r.done && (r.coins - c0 === 15 || r.coins - c0 === 20); });      // five coins each; the third may tip, doubling hers (2026-12-21)
+    return log.length === 5 && !hungry && onBar && r.done && (r.coins - c0 === 50 || r.coins - c0 === 55); });      // five coins each, the fifth may tip five more, and the full ring of five pleased customers pays 25 (MELO 2026-12-28)
   await step('acc_church_run', async note => {      // a whole run: five rounds, a chest after each, the hearts filled when a round is won, the story, the flower girl, the circle home by the door
     await goIn(() => enterChurch(), 'church'); await js(() => { save.hp = 6; }); const runs0 = await js(() => save.runs || 0);
     const log = []; let fail = '';
