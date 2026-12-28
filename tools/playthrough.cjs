@@ -365,9 +365,10 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await js(() => act('boil')); await until(() => stall.pot === 'done', 30);
     await js(() => [act('scoop'), act('put'), act('soup')]); await tick(.5);
     const onBar = await js(() => { if (stall.hold && stall.hold !== 'bowl') setHold(null); if (!stall.hold) grab('bowl'); return barTap() && !!stall.myBowl; });      /* the bowl lifted, as a tap on it does, then onto the bar */ await tick(.5);
-    await js(() => barTap()); await until(() => stall.done, 8); const r = await js(() => ({ done: stall.done, ach: !!SCA.own_ramen, coins: save.coins, next: stall.sinceSelf }));
-    note(`${log.join('; ')}; coins ${c0} -> ${r.coins}; the chef: "${hungry}"; own bowl on the bar ${onBar}; eaten ${r.done}; achievement ${r.ach}`);
-    return log.length === 5 && !hungry && onBar && r.done && (r.coins - c0 === 50 || r.coins - c0 === 55); });      // five coins each, the fifth may tip five more, and the full ring of five pleased customers pays 25 (MELO 2026-12-28)
+    await js(() => barTap()); await until(() => stall.done, 8); await until(() => stall.prize && stall.prize.t > 0.5, 6); const prize = await js(() => { const pz = stall.prize; if (!pz) return null; const n = pz.n, c = save.coins; stallTap(pz.at[0], pz.at[1]); return { n, got: save.coins - c, left: !!stall.prize }; });
+    const r = await js(() => ({ done: stall.done, ach: !!SCA.own_ramen, coins: save.coins, next: stall.sinceSelf }));
+    note(`${log.join('; ')}; coins ${c0} -> ${r.coins}; the chef: "${hungry}"; own bowl on the bar ${onBar}; eaten ${r.done}; achievement ${r.ach}; round's coin: ${prize ? `worth ${prize.n}, took ${prize.got}${prize.left ? ', still there' : ''}` : 'none'}`);
+    return log.length === 5 && !hungry && onBar && r.done && !!prize && prize.n >= 5 && prize.n <= 50 && prize.got === prize.n && !prize.left && r.coins - c0 === 25 + prize.n; });      // five coins a bowl, no tip; five pleased customers leave a coin worth 5 to 50 over the counter, taken with a tap (MELO 2026-12-28)
   await step('acc_church_run', async note => {      // a whole run: five rounds, a chest after each, the hearts filled when a round is won, the story, the flower girl, the circle home by the door
     await goIn(() => enterChurch(), 'church'); await js(() => { save.hp = 6; }); const runs0 = await js(() => save.runs || 0);
     const log = []; let fail = '';

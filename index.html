@@ -5955,7 +5955,7 @@ function worldTap(sx, sy) {
 
 // ------------------------------------------------------------ stall
 const GUESTS = 5; // customers in a round before the chef's own bowl (MELO 2026-12-28; was 3)
-const RINGPAY = 25; // all of a round's customers pleased: the ring at the top fills, flashes and pays this (MELO 2026-12-28)
+const PRIZEMIN = 5, PRIZEMAX = 50; // all five of a round pleased: a coin worth 5 to 50 is left floating over the counter's middle place, to be tapped (MELO 2026-12-28)
 const stall = {
   ring: [],
   ringA: [],
@@ -6351,7 +6351,6 @@ function serve(i) {
   c.say = !b.soup ? S().drySay : ok ? pick(S().sayOk) : complaint(b, c.want);
   save.served++;
   s.sinceSelf++;
-  c.tip2 = s.sinceSelf === GUESTS && Math.random() < 0.3;
   c.rid = s.ringId; // the round this customer counts toward on the ring at the top
   localStorage.setItem(
     SAVEKEY,
@@ -6611,7 +6610,7 @@ function shopPath(from, to) {
   return out.slice(1);
 }
 const BOWLPAY = 5,
-  BOWLTIP = 5; // what a well-made bowl pays, and the round's last guest's tip on top: a tip doubles it (MELO 2026-12-21: ramen paid too little, 1 coin a bowl)
+  BOWLTIP = 5; // what a well-made bowl pays (no tip any more: MELO 2026-12-28 took the last guest's doubling out) (MELO 2026-12-21: ramen paid too little, 1 coin a bowl)
 const SHOP_DOOR = [1.5, SHOPY - 0.25],
   SHOP_IN = [1.5, SHOPY - 0.5]; // CIR: the magic circle to the church, on the floor in the far left corner (MELO 2026-11-27)      // the steps out are in front of the bottom row's second tile (MELO 2026-11-14; were in the middle of the front edge)
 // the outline of a thing on screen, for taps that should land on the thing itself and not the floor around it (MELO 2026-12-21)
@@ -6666,6 +6665,29 @@ function stallPick(x, y) {
   return best;
 }
 function stallTap(x, y) {
+  {
+    const pz = stall.prize;
+    if (pz && pz.at && pz.t > 0.3 && Math.hypot(x - pz.at[0], y - pz.at[1]) < pz.at[2]) {
+      const n = pz.n,
+        m = Math.min(n, COINMAX - (save.coins || 0));
+      if (!coinRoom()) {
+        toastSay(S().bagFull);
+        knock();
+        return;
+      }
+      if (m <= 0) {
+        toastSay(S().coinFull);
+        knock();
+        return;
+      } /* 500 already: it stays over the counter */
+      if (m < n) pz.n = n - m;
+      else stall.prize = null;
+      addCoins(m, [pz.at[0], pz.at[1]]);
+      chime(84, 0, 0.1);
+      chime(91, 0.07, 0.08);
+      return;
+    }
+  } // the round's coin over the counter: tapped, its 5 to 50 coins stream to the chef
   if (SHIP.wait && SHIP.sayT > 0) {
     SHIP.wait = false;
     if (flowOn()) flowBreak();
@@ -7007,17 +7029,20 @@ function updateStall(dt) {
   if (s.ringT >= 0) {
     const t0 = s.ringT;
     s.ringT += dt;
-    if (s.ringAll && t0 < RING_FLASH && s.ringT >= RING_FLASH && RINGAT) {
-      addCoins(RINGPAY, [RINGAT[0], RINGAT[1]]);
-      [72, 76, 79, 84].forEach((m, k) => chime(m, k * 0.08, 0.14, 1.3));
-    }
+    if (s.ringAll && t0 < RING_FLASH && s.ringT >= RING_FLASH) [72, 76, 79, 84].forEach((m, k) => chime(m, k * 0.08, 0.14, 1.3));
     if (s.ringT >= RING_END) {
+      if (s.ringAll) {
+        s.prize = { n: PRIZEMIN + Math.floor(Math.random() * (PRIZEMAX - PRIZEMIN + 1)), t: 0 };
+        chime(88, 0, 0.08, 0.8);
+        chime(95, 0.09, 0.06, 0.6);
+      } // the line gone, a coin rises over the counter's middle place
       s.ring = [];
       s.ringA = [];
       s.ringT = -1;
       s.ringOn = false;
     }
-  } // the full ring: flashes and pays when every customer was pleased, then fades; a round with a displeased one just fades
+  } // the full line: lights up when every customer was pleased, stays a second, then goes and leaves a coin; a round with a displeased one just fades
+  if (s.prize) s.prize.t += dt;
   if (s.ownSayT > 0) s.ownSayT -= dt;
   if (SHIP.sayT > 0) SHIP.sayT -= dt;
   if (s.eatT > 0) {
@@ -7058,7 +7083,7 @@ function updateStall(dt) {
           left = coinRoom() ? n - (o.at ? addCoins(n, [o.at[0], o.at[1]]) : addCoins(n)) : n;
           if (left < n) (o.rk || []).forEach(r => ringAdd(true, r)); // the coin still lying there goes to you: it counts on the ring now; if none of it fit, it waits on with the new coin
         }
-        s.coins[i] = { t: 0, n: BOWLPAY + (c.tip2 ? BOWLTIP : 0) + left, rk: (o && left >= (o.n || 1) ? o.rk || [] : []).concat([c.rid]) }; /* a bowl pays BOWLPAY, the tip BOWLTIP more (MELO 2026-12-21; was 1 and 1) */ /* what did not fit under 500 stays on the counter with the new pay (MELO 2026-12-06) */
+        s.coins[i] = { t: 0, n: BOWLPAY + left, rk: (o && left >= (o.n || 1) ? o.rk || [] : []).concat([c.rid]) }; /* a bowl pays BOWLPAY, the tip BOWLTIP more (MELO 2026-12-21; was 1 and 1) */ /* what did not fit under 500 stays on the counter with the new pay (MELO 2026-12-06) */
         chime(91, 0, 0.06, 0.8);
       }
     } // eaten: a coin is left floating over the board where the bowl stood (one already there goes to you)
@@ -8433,7 +8458,20 @@ function drawStall(t) {
         drawCoin(q[0] + s * 0.12, y - s * 0.03, s * 0.19, 1, a);
       } else drawCoin(q[0], y, s * 0.19, 1, a);
       c.at = [q[0], y, s * 0.5];
-    }); /* two coins side by side when it is two */ // no turning, only a gentle bob up and down (MELO 2026-11-18)
+    }); /* two coins side by side when it is two */
+  if (!storyHook && st.prize) {
+    const pz = st.prize,
+      q = P(SEATX[1], BOWLY, 1.62),
+      a = clamp(pz.t / 0.5),
+      y = q[1] - Math.sin(t * 2.2) * s * 0.05 - (1 - eout(pz.t / 0.5)) * s * 0.3,
+      g = P(SEATX[1], BOWLY, SILL + BT),
+      lift = (q[1] - y) / (s * 0.1),
+      k = 1 - 0.12 * lift;
+    ell(g[0], g[1], s * 0.16 * k, s * 0.07 * k, [40, 24, 40], 0.22 * a);
+    glow(q[0], y, s * 0.75, [255, 226, 140], 0.6 * a);
+    drawCoin(q[0], y, s * 0.24, 1, a);
+    pz.at = [q[0], y, s * 0.55];
+  } // the coin a round of five pleased customers leaves, over the counter's middle place, floating as the bowls' coins do, a little bigger (MELO 2026-12-28) // no turning, only a gentle bob up and down (MELO 2026-11-18)
   // speech: each customer's bubble sits straight above their own head; where two would collide, the later one is lifted clear and its tail grows to reach
   const fs = clamp(s * 0.3, 10, 14),
     lh = fs * 1.38,
@@ -8546,7 +8584,7 @@ function drawStall(t) {
   } // with the backpack open, clear of the box and the backpack
 }
 // the round's five dots under the room, in the middle: one for each customer, solid white once a pleased one's coin is taken, faint for a displeased one; all five pleased, they light up yellow and pay (MELO 2026-12-28: was a ring at the top)
-const RING_GROW = 0.45, RING_FLASH = 0.6, RING_END = 1.4; // each dot fills over RING_GROW s; the full row flashes once the last has filled
+const RING_GROW = 0.45, RING_FLASH = 0.6, RING_HOLD = 1.0, RING_END = 1.4; // each dot fills over RING_GROW s; the full row flashes once the last has filled
 let RINGAT = null,
   STALLBOT = null;
 function drawGuestRing(st) {
@@ -8556,7 +8594,7 @@ function drawGuestRing(st) {
     y = Math.min(H - 44, STALLBOT != null ? (STALLBOT + 40 + H) / 2 : H - 60), // halfway between the room's lowest corner (and its base) and the bottom of the screen
     t = st.ringT,
     fl = st.ringAll && t >= 0 ? Math.max(0, 1 - Math.abs(t - RING_FLASH) / 0.25) : 0,
-    al = t < 0 ? ease(st.flowA) : st.ringAll ? (t < RING_FLASH ? 1 : clamp(1 - (t - RING_FLASH) / (RING_END - RING_FLASH))) : clamp(1 - t / RING_END);
+    al = t < 0 ? ease(st.flowA) : st.ringAll ? (t < RING_HOLD ? 1 : clamp(1 - (t - RING_HOLD) / (RING_END - RING_HOLD))) : clamp(1 - t / RING_END);
   RINGAT = [x, y];
   const L = Math.min(132, W * 0.34), // one thin line in five pieces: a pleased customer's piece drawn solid, a displeased one's dashed (MELO 2026-12-28: was five dots, then white coins)
     g = 5,
