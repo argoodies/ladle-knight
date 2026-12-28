@@ -5958,8 +5958,11 @@ const GUESTS = 5; // customers in a round before the chef's own bowl (MELO 2026-
 const RINGPAY = 25; // all of a round's customers pleased: the ring at the top fills, flashes and pays this (MELO 2026-12-28)
 const stall = {
   ring: [],
+  ringA: [],
   ringT: -1,
   ringAll: false,
+  ringOn: false,
+  ringId: 0,
   coins: [null, null, null],
   sinceSelf: 0,
   myBowl: null,
@@ -6287,6 +6290,26 @@ function intoBowl() {
   setHold(null); // whatever went in leaves your hand, toppings too: a second helping means picking it up from its jar again
   return true;
 }
+// the ring at the top: a fifth for each customer of the round, solid once a pleased one's coin is taken, dashed as a displeased one leaves (MELO 2026-12-28)
+function ringAdd(ok, rid) {
+  const s = stall;
+  if (rid !== s.ringId || s.ringT >= 0 || s.ring.length >= GUESTS) return;
+  s.ring.push(ok);
+  s.ringA.push(0);
+  s.ringOn = true;
+  if (s.ring.length >= GUESTS) {
+    s.ringT = 0;
+    s.ringAll = s.ring.every(Boolean);
+  }
+}
+function ringReset() {
+  const s = stall;
+  s.ring = [];
+  s.ringA = [];
+  s.ringT = -1;
+  s.ringOn = false;
+  s.ringId++;
+}
 // carry the bowl in your hands to a customer
 function serve(i) {
   const s = stall,
@@ -6307,13 +6330,7 @@ function serve(i) {
   save.served++;
   s.sinceSelf++;
   c.tip2 = s.sinceSelf === GUESTS && Math.random() < 0.3;
-  if (s.ringT < 0) {
-    s.ring.push(ok);
-    if (s.ring.length >= GUESTS) {
-      s.ringT = 0;
-      s.ringAll = s.ring.every(Boolean);
-    }
-  } // the ring at the top: a pleased customer a solid fifth, a displeased one a dashed fifth (MELO 2026-12-28)
+  c.rid = s.ringId; // the round this customer counts toward on the ring at the top
   localStorage.setItem(
     SAVEKEY,
     JSON.stringify(save),
@@ -6348,8 +6365,7 @@ function act(a, seat) {
     if (s.done) {
       s.done = false;
       s.sinceSelf = 0;
-      s.ring = [];
-      s.ringT = -1;
+      ringReset();
       s.spawn = 1.2;
     } // noodles on again after your own bowl: a new round, GUESTS more customers
     s.pot = 'cooking';
@@ -6684,6 +6700,8 @@ function stallTap(x, y) {
       if (m < n) c.n = n - m;
       else stall.coins[i] = null;
       addCoins(m, [c.at[0], c.at[1]]);
+      (c.rk || []).forEach(r => ringAdd(true, r));
+      c.rk = [];
       chime(84, 0, 0.1);
       chime(91, 0.07, 0.08);
       return;
@@ -6853,8 +6871,7 @@ function enterStall() {
   stall.toldWalk = false;
   stall.done = false;
   stall.sinceSelf = 0;
-  stall.ring = [];
-  stall.ringT = -1;
+  ringReset();
   stall.myBowl = null;
   stall.eatT = 0;
   SHIP.wait = false;
@@ -6947,12 +6964,14 @@ function updateStall(dt) {
   if (!s.moved && (s.owner.tx !== SHOP_IN[0] || s.owner.ty !== SHOP_IN[1])) s.moved = true; // sent somewhere else than where he steps in to: he has moved
   if (s.moved && s.sinceSelf < GUESTS && !s.myBowl && !s.done && s.seats.every(c => !c) && (s.spawn -= dt) < 0) {
     /* no customers until the chef has moved at least once in here (MELO 2026-11-29) */ spawnCustomer();
+    if (!s.ring.length) s.ringOn = true; // the round's first customer: the empty ring shows (MELO 2026-12-28)
     s.spawn = 1.4;
     refreshUI();
   } // one customer at a time: the next comes in only after the last has gone
   if (s.hungryDue && s.seats.every(c => !c)) {
     s.hungryDue = false;
   } // the chef no longer says "time to make one for myself" (MELO 2026-12-28) // "time to make one for myself" only once the third customer has eaten and gone (MELO 2026-11-16; was said the moment the third bowl was served)
+  for (let k = 0; k < s.ringA.length; k++) s.ringA[k] = Math.min(1, s.ringA[k] + dt / RING_GROW);
   if (s.ringT >= 0) {
     const t0 = s.ringT;
     s.ringT += dt;
@@ -6962,7 +6981,9 @@ function updateStall(dt) {
     }
     if (s.ringT >= RING_END) {
       s.ring = [];
+      s.ringA = [];
       s.ringT = -1;
+      s.ringOn = false;
     }
   } // the full ring: flashes and pays when every customer was pleased, then fades; a round with a displeased one just fades
   if (s.ownSayT > 0) s.ownSayT -= dt;
@@ -6996,14 +7017,16 @@ function updateStall(dt) {
     } else if (c.state === 'eat' && c.t > 4.2) {
       c.state = 'leave';
       c.t = 0;
+      if (!c.story && !c.ok) ringAdd(false, c.rid);
       if (!c.story && c.ok) {
         const o = s.coins[i];
         let left = 0;
         if (o) {
           const n = o.n || 1;
           left = coinRoom() ? n - (o.at ? addCoins(n, [o.at[0], o.at[1]]) : addCoins(n)) : n;
+          if (left < n) (o.rk || []).forEach(r => ringAdd(true, r)); // the coin still lying there goes to you: it counts on the ring now; if none of it fit, it waits on with the new coin
         }
-        s.coins[i] = { t: 0, n: BOWLPAY + (c.tip2 ? BOWLTIP : 0) + left }; /* a bowl pays BOWLPAY, the tip BOWLTIP more (MELO 2026-12-21; was 1 and 1) */ /* what did not fit under 500 stays on the counter with the new pay (MELO 2026-12-06) */
+        s.coins[i] = { t: 0, n: BOWLPAY + (c.tip2 ? BOWLTIP : 0) + left, rk: (o && left >= (o.n || 1) ? o.rk || [] : []).concat([c.rid]) }; /* a bowl pays BOWLPAY, the tip BOWLTIP more (MELO 2026-12-21; was 1 and 1) */ /* what did not fit under 500 stays on the counter with the new pay (MELO 2026-12-06) */
         chime(91, 0, 0.06, 0.8);
       }
     } // eaten: a coin is left floating over the board where the bowl stood (one already there goes to you)
@@ -8490,10 +8513,10 @@ function drawStall(t) {
   } // with the backpack open, clear of the box and the backpack
 }
 // the round's ring at the top middle, level with the corner buttons: one fifth for each customer served (MELO 2026-12-28)
-const RING_FLASH = 0.5, RING_END = 1.3;
+const RING_GROW = 0.45, RING_FLASH = 0.6, RING_END = 1.4; // each fifth sweeps in over RING_GROW s; the full ring flashes once the last has swept in
 let RINGAT = null;
 function drawGuestRing(st) {
-  if (!st.ring.length || mode !== 'stall' || st.seats.some(c => c && c.story)) return; // only in the ramen shop while you cook there: not in a story scene drawn with it, not before the first bowl is served (MELO 2026-12-28)
+  if (!(st.ringOn || st.ringT >= 0) || mode !== 'stall' || st.seats.some(c => c && c.story)) return; // only in the ramen shop, from the round's first customer: not in a story scene drawn with it (MELO 2026-12-28)
   const tp = document.getElementById('top').getBoundingClientRect(),
     r = 13,
     x = W / 2,
@@ -8520,7 +8543,9 @@ function drawGuestRing(st) {
     ctx.setLineDash(ok ? [] : [3, 3]);
     ctx.lineCap = ok ? 'round' : 'butt';
     ctx.beginPath();
-    ctx.arc(x, y, r, a0 + k * seg + 0.06, a0 + (k + 1) * seg - 0.06);
+    const e = ease(st.ringA[k] == null ? 1 : st.ringA[k]);
+    if (e <= 0.001) return;
+    ctx.arc(x, y, r, a0 + k * seg + 0.06, a0 + k * seg + 0.06 + (seg - 0.12) * e);
     ctx.stroke();
   });
   if (fl > 0) {
@@ -11228,7 +11253,8 @@ function drawHud(hp, max = 6, live = true) {
   const HY = $('top').getBoundingClientRect().top + 18; // level with the first row of corner buttons, right at the top of the safe area (MELO 2026-11-16; was 73 on every screen)
   const hk = clamp(1 - (performance.now() - hudHeartT) / 650); // tapped: the hearts rattle a moment, each out of step with the next, as the ramen shop's jars do (MELO 2026-11-30)
   hudHearts = [W / 2 - ((max - 1) / 2) * 22 - 11, W / 2 + ((max - 1) / 2) * 22 + 11, HY + 1];
-  for (let i = 0; i < max; i++) {
+  if (mode === 'stall') hudHearts = null; // never in the ramen shop: the ring of customers sits there (MELO 2026-12-28)
+  for (let i = 0; i < (mode === 'stall' ? 0 : max); i++) {
     const gold = i === 6,
       jx = hk > 0 ? 1.8 * hk * Math.sin(performance.now() / 22 + i * 1.9) : 0;
     const hc = gold ? [255, 204, 110] : [236, 96, 110],
