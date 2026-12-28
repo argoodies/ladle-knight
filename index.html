@@ -8470,10 +8470,10 @@ function drawStall(t) {
       lift = (q[1] - y) / (s * 0.1),
       k = 1 - 0.12 * lift;
     ell(g[0], g[1], s * 0.16 * k, s * 0.07 * k, [40, 24, 40], 0.22 * a);
-    glow(q[0], y, s * 0.75, [255, 226, 140], 0.6 * a);
-    drawCoin(q[0], y, s * 0.24, 1, a);
-    pz.at = [q[0], y, s * 0.55];
-  } // the coin a round of five pleased customers leaves, over the counter's middle place, floating as the bowls' coins do, a little bigger (MELO 2026-12-28) // no turning, only a gentle bob up and down (MELO 2026-11-18)
+    glow(q[0], y, s * 0.6, [255, 226, 140], 0.5 * a);
+    drawCoin(q[0], y, s * 0.19, 1, a);
+    pz.at = [q[0], y, s * 0.5];
+  } // the coin a round of five pleased customers leaves, over the counter's middle place, floating as the bowls' coins do, the same size as theirs (MELO 2026-12-28) // no turning, only a gentle bob up and down (MELO 2026-11-18)
   // speech: each customer's bubble sits straight above their own head; where two would collide, the later one is lifted clear and its tail grows to reach
   const fs = clamp(s * 0.3, 10, 14),
     lh = fs * 1.38,
