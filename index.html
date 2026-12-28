@@ -8558,57 +8558,44 @@ function drawGuestRing(st) {
     fl = st.ringAll && t >= 0 ? Math.max(0, 1 - Math.abs(t - RING_FLASH) / 0.25) : 0,
     al = t < 0 ? ease(st.flowA) : st.ringAll ? (t < RING_FLASH ? 1 : clamp(1 - (t - RING_FLASH) / (RING_END - RING_FLASH))) : clamp(1 - t / RING_END);
   RINGAT = [x, y];
-  const r = 8,
-    gap = 24; // five coins drawn in white outline, one for each customer: a pleased one's coin, once taken, drops in as a gold coin (MELO 2026-12-28: was five dots, then a thin line)
+  const L = Math.min(132, W * 0.34), // one thin line in five pieces: a pleased customer's piece drawn solid, a displeased one's dashed (MELO 2026-12-28: was five dots, then white coins)
+    g = 5,
+    sw = (L - g * (n - 1)) / n,
+    th = 5, // a little thicker (MELO 2026-12-28; was 3)
+    x0 = x - L / 2;
   ctx.save();
   ctx.globalAlpha = al;
+  ctx.lineCap = 'butt';
+  ctx.lineWidth = th;
+  if (fl > 0) glow(x, y, L * 0.62, [255, 210, 80], fl * 0.8);
   for (let k = 0; k < n; k++) {
-    const cx = x + (k - (n - 1) / 2) * gap,
+    const bx = x0 + k * (sw + g),
       ok = st.ring[k],
-      e = ok == null ? 0 : st.ringA[k] == null ? 1 : st.ringA[k];
-    if (ok !== true || e < 1) {
+      e = ok == null ? 0 : ease(st.ringA[k] == null ? 1 : st.ringA[k]),
+      col = fl > 0 ? `rgba(255,214,64,${0.7 + 0.3 * fl})` : 'rgba(255,255,255,.95)';
+    ctx.beginPath();
+    ctx.roundRect(bx + sw * e, y - th / 2, sw * (1 - e), th, e > 0 ? 0 : th / 2);
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    if (e < 1) ctx.fill(); // what is still to come, faint
+    if (e <= 0) continue;
+    if (ok) {
       ctx.beginPath();
-      ctx.arc(cx, y, r, 0, Math.PI * 2);
-      if (ok === false) {
-        ctx.fillStyle = `rgba(255,255,255,${0.22 * ease(e)})`;
-        ctx.fill();
-      }
-      ctx.strokeStyle = `rgba(255,255,255,${ok === false ? 0.45 : 0.75})`;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx, y, r * 0.72, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255,255,255,${ok === false ? 0.25 : 0.4})`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-    if (ok === true && e > 0) {
-      const u = eout(e);
-      const cy = y - (1 - u) * 10,
-        rr = r * (0.6 + 0.4 * u),
-        sx = Math.max(0.2, Math.abs(Math.cos((1 - u) * Math.PI))),
-        tint = fl > 0 ? `255,${Math.round(255 - 41 * fl)},${Math.round(255 - 191 * fl)}` : '255,255,255'; // white, lit yellow when the row is full
-      ctx.save();
-      ctx.globalAlpha *= Math.min(1, e * 2.5);
-      ctx.translate(cx, cy);
-      ctx.scale(sx, 1);
-      ctx.beginPath();
-      ctx.arc(0, 0, rr, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${tint},.95)`;
+      ctx.roundRect(bx, y - th / 2, sw * e, th, th / 2);
+      ctx.fillStyle = col;
       ctx.fill();
+    } else {
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(0, 0, rr * 0.72, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(90,70,110,.18)';
-      ctx.lineWidth = 1;
+      ctx.rect(bx, y - th, sw * e, th * 2);
+      ctx.clip();
+      ctx.setLineDash([sw / 6.25, (sw / 6.25) * 0.75]); // four dashes, ending flush with the piece
+      ctx.strokeStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(bx, y);
+      ctx.lineTo(bx + sw, y);
       ctx.stroke();
-      ctx.font = `700 ${rr * 0.95}px ${THINF}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(90,70,110,.35)';
-      ctx.fillText('$', 0, rr * 0.05);
-      ctx.restore(); // a white coin drops into its place with a turn (MELO 2026-12-28: white, not gold)
+      ctx.restore();
     }
-    if (fl > 0) glow(cx, y, 16, [255, 214, 90], fl);
   }
   ctx.restore();
 }
