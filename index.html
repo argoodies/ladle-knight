@@ -6683,6 +6683,8 @@ function stallTap(x, y) {
       if (m < n) pz.n = n - m;
       else stall.prize = null;
       addCoins(m, [pz.at[0], pz.at[1]]);
+      stall.ownSay = S().gotCoins(m);
+      stall.ownSayT = 3; // the chef says it in his own bubble, as with anything he picks up (MELO 2026-12-28)
       chime(84, 0, 0.1);
       chime(91, 0.07, 0.08);
       return;
