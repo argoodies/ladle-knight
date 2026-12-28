@@ -5963,6 +5963,9 @@ const stall = {
   ringAll: false,
   ringOn: false,
   ringId: 0,
+  flowA: 0,
+  paused: false,
+  pauseAt: null,
   coins: [null, null, null],
   sinceSelf: 0,
   myBowl: null,
@@ -6310,6 +6313,25 @@ function ringReset() {
   s.ringOn = false;
   s.ringId++;
 }
+// the customers' round is on from its first customer until its five dots are full and gone (MELO 2026-12-28)
+const flowOn = () => stall.ringOn || stall.ringT >= 0;
+// the storage chest opened while customers come: they leave, the ring is gone at once, and no one comes until the chef is moved again (MELO 2026-12-28)
+function flowBreak() {
+  const s = stall;
+  s.seats.forEach(c => {
+    if (c && !c.story && c.state !== 'leave') {
+      c.state = 'leave';
+      c.t = 0;
+      c.say = '';
+    }
+  });
+  ringReset();
+  s.sinceSelf = 0;
+  s.hungryDue = false;
+  s.paused = true;
+  s.pauseAt = null;
+  s.spawn = 1.2;
+}
 // carry the bowl in your hands to a customer
 function serve(i) {
   const s = stall,
@@ -6646,6 +6668,7 @@ function stallPick(x, y) {
 function stallTap(x, y) {
   if (SHIP.wait && SHIP.sayT > 0) {
     SHIP.wait = false;
+    if (flowOn()) flowBreak();
     if (!bag.open) {
       bag.open = bag.store = true;
       bag.sell = false;
@@ -6660,6 +6683,7 @@ function stallTap(x, y) {
   {
     const h = SHIPHIT;
     if (h && Math.abs(x - h[0]) < h[2] * 1.1 && y > h[1] - h[2] * 1.4 && y < h[1] + h[3]) {
+      if (flowOn()) flowBreak();
       if (!bag.open) {
         if (!Object.values(save.store || {}).some(n => n > 0)) {
           SHIP.say = S().chestHi;
@@ -6872,6 +6896,8 @@ function enterStall() {
   stall.done = false;
   stall.sinceSelf = 0;
   ringReset();
+  stall.flowA = 0;
+  stall.paused = false;
   stall.myBowl = null;
   stall.eatT = 0;
   SHIP.wait = false;
@@ -6962,7 +6988,12 @@ function updateStall(dt) {
     }
   }
   if (!s.moved && (s.owner.tx !== SHOP_IN[0] || s.owner.ty !== SHOP_IN[1])) s.moved = true; // sent somewhere else than where he steps in to: he has moved
-  if (s.moved && s.sinceSelf < GUESTS && !s.myBowl && !s.done && s.seats.every(c => !c) && (s.spawn -= dt) < 0) {
+  if (s.paused) {
+    const q = [s.owner.tx, s.owner.ty];
+    if (!s.pauseAt) s.pauseAt = q;
+    else if (q[0] !== s.pauseAt[0] || q[1] !== s.pauseAt[1]) s.paused = false;
+  } // after a break, the chef sent somewhere starts the customers again
+  if (s.moved && !s.paused && s.sinceSelf < GUESTS && !s.myBowl && !s.done && s.seats.every(c => !c) && (s.spawn -= dt) < 0) {
     /* no customers until the chef has moved at least once in here (MELO 2026-11-29) */ spawnCustomer();
     if (!s.ring.length) s.ringOn = true; // the round's first customer: the empty ring shows (MELO 2026-12-28)
     s.spawn = 1.4;
@@ -6971,6 +7002,7 @@ function updateStall(dt) {
   if (s.hungryDue && s.seats.every(c => !c)) {
     s.hungryDue = false;
   } // the chef no longer says "time to make one for myself" (MELO 2026-12-28) // "time to make one for myself" only once the third customer has eaten and gone (MELO 2026-11-16; was said the moment the third bowl was served)
+  s.flowA = clamp(s.flowA + (flowOn() ? dt : -dt) / 0.45);
   for (let k = 0; k < s.ringA.length; k++) s.ringA[k] = Math.min(1, s.ringA[k] + dt / RING_GROW);
   if (s.ringT >= 0) {
     const t0 = s.ringT;
@@ -7459,7 +7491,7 @@ function drawStall(t) {
     curtain = i => poly(curtQ(i), [206, 62, 68]);
   for (let i = 0; i < 5; i++) curtain(i);
   poly([P(0, 0, 0), P(0, Y, 0), P(0, Y, Hh), P(0, 0, Hh)], wallA);
-  STALLTOP = P(0, 0, Hh); // the top of the back corner: the ring of customers sits in the sky above it
+  STALLBOT = Math.max(P(X, Y, 0)[1], P(X, 0, 0)[1], P(0, Y, 0)[1]); // the room's lowest corner on the screen
   {
     const a = P(0, 0.6, Hh / 2),
       b = P(0, Y, Hh / 2),
@@ -8513,53 +8545,38 @@ function drawStall(t) {
     );
   } // with the backpack open, clear of the box and the backpack
 }
-// the round's ring at the top middle, level with the corner buttons: one fifth for each customer served (MELO 2026-12-28)
-const RING_GROW = 0.45, RING_FLASH = 0.6, RING_END = 1.4; // each fifth sweeps in over RING_GROW s; the full ring flashes once the last has swept in
+// the round's five dots under the room, in the middle: one for each customer, solid white once a pleased one's coin is taken, faint for a displeased one; all five pleased, they light up yellow and pay (MELO 2026-12-28: was a ring at the top)
+const RING_GROW = 0.45, RING_FLASH = 0.6, RING_END = 1.4; // each dot fills over RING_GROW s; the full row flashes once the last has filled
 let RINGAT = null,
-  STALLTOP = null;
+  STALLBOT = null;
 function drawGuestRing(st) {
-  if (!(st.ringOn || st.ringT >= 0) || mode !== 'stall' || st.seats.some(c => c && c.story)) return; // only in the ramen shop, from the round's first customer: not in a story scene drawn with it (MELO 2026-12-28)
-  const tp = document.getElementById('top').getBoundingClientRect(),
-    r = 13,
-    x = STALLTOP ? STALLTOP[0] : W / 2,
-    y = STALLTOP ? (tp.bottom + STALLTOP[1]) / 2 : tp.top + 18, // in the middle of the sky above the roof (MELO 2026-12-28; was level with the corner buttons)
-    n = GUESTS,
-    seg = (Math.PI * 2) / n,
-    a0 = -Math.PI / 2,
+  if (!(st.ringOn || st.ringT >= 0) || mode !== 'stall' || st.seats.some(c => c && c.story)) return; // only in the ramen shop, from the round's first customer: not in a story scene drawn with it
+  const n = GUESTS,
+    gap = 20,
+    x = W / 2,
+    y = Math.min(H - 44, STALLBOT != null ? (STALLBOT + 40 + H) / 2 : H - 60), // halfway between the room's lowest corner (and its base) and the bottom of the screen
     t = st.ringT,
     fl = st.ringAll && t >= 0 ? Math.max(0, 1 - Math.abs(t - RING_FLASH) / 0.25) : 0,
-    al = t < 0 ? 1 : st.ringAll ? (t < RING_FLASH ? 1 : clamp(1 - (t - RING_FLASH) / (RING_END - RING_FLASH))) : clamp(1 - t / RING_END),
-    ink = '255,255,255'; // always white, by day and by night; only the full ring lights up yellow (MELO 2026-12-28)
+    al = t < 0 ? ease(st.flowA) : st.ringAll ? (t < RING_FLASH ? 1 : clamp(1 - (t - RING_FLASH) / (RING_END - RING_FLASH))) : clamp(1 - t / RING_END);
   RINGAT = [x, y];
   ctx.save();
-  ctx.lineCap = 'round';
   ctx.globalAlpha = al;
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = `rgba(${ink},.28)`;
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.stroke();
-  st.ring.forEach((ok, k) => {
-    ctx.strokeStyle = `rgba(${ink},${ok ? 0.95 : 0.8})`;
-    ctx.setLineDash(ok ? [] : [3, 3]);
-    ctx.lineCap = ok ? 'round' : 'butt';
+  for (let k = 0; k < n; k++) {
+    const cx = x + (k - (n - 1) / 2) * gap,
+      ok = st.ring[k],
+      e = ok == null ? 0 : ease(st.ringA[k] == null ? 1 : st.ringA[k]);
     ctx.beginPath();
-    const e = ease(st.ringA[k] == null ? 1 : st.ringA[k]);
-    if (e <= 0.001) return;
-    ctx.arc(x, y, r, a0 + k * seg + 0.06, a0 + k * seg + 0.06 + (seg - 0.12) * e);
+    ctx.arc(cx, y, 4.6, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
-  });
-  if (fl > 0) {
-    ctx.setLineDash([]);
-    ctx.globalAlpha = al * fl;
-    ctx.strokeStyle = 'rgba(255,214,64,1)';
-    ctx.lineWidth = 3 + 5 * fl;
-    ctx.shadowColor = 'rgba(255,200,40,.9)';
-    ctx.shadowBlur = 14 * fl;
-    ctx.beginPath();
-    ctx.arc(x, y, r + 2 * fl, 0, Math.PI * 2);
-    ctx.stroke();
+    if (e > 0) {
+      ctx.beginPath();
+      ctx.arc(cx, y, 4.6 * e, 0, Math.PI * 2);
+      ctx.fillStyle = fl > 0 ? `rgba(255,214,64,${0.6 + 0.4 * fl})` : ok ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.3)';
+      ctx.fill();
+    }
+    if (fl > 0) glow(cx, y, 14, [255, 210, 80], fl);
   }
   ctx.restore();
 }
