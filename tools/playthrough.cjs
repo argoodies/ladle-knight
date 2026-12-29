@@ -338,10 +338,10 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     const r = await js(() => { const k = { weapon: 0, acc: 0, mat: 0, coin: 0, other: 0 }, bad = new Set(); let lo = 99, hi = 0; const N = 4000;
       for (let i = 0; i < N; i++) { const id = chestPick(), t = id === 'coin' ? 'coin' : ITEMS[id]; if (t in k) k[t]++; else { k.other++; bad.add(id); }
         if (id === 'coin') { const n = lootN(id); lo = Math.min(lo, n); hi = Math.max(hi, n); }
-        if (/^u\d/.test(id) || id === 'flower' || (t === 'mat' && matTier(id)[1] !== 0)) bad.add(id); }
+        if (/^u\d/.test(id) || (t === 'mat' && matTier(id)[1] !== 0)) bad.add(id); }
       for (const t in k) k[t] = +(k[t] / N).toFixed(3); return { k, lo, hi, bad: [...bad] }; });
     note(`shares ${JSON.stringify(r.k)}; coins ${r.lo}–${r.hi}; odd ${r.bad.join(',') || 'none'}`);
-    const G = await js(() => [BASIC.length, CHARMS.length]), W = { weapon: .3 * G[0] / (G[0] + G[1]), acc: .3 * G[1] / (G[0] + G[1]), mat: .3, coin: .4 }; return ['weapon', 'acc', 'mat', 'coin'].every(t => Math.abs(r.k[t] - W[t]) < .04) && r.lo === 8 && r.hi === 12 && !r.bad.length; });
+    const G = await js(() => [BASIC.length, CHARMS.length + 1]),      /* the flower is in the gear pool too, as a charm (MELO 2026-12-29) */ W = { weapon: .3 * G[0] / (G[0] + G[1]), acc: .3 * G[1] / (G[0] + G[1]), mat: .3, coin: .4 }; return ['weapon', 'acc', 'mat', 'coin'].every(t => Math.abs(r.k[t] - W[t]) < .04) && r.lo === 8 && r.hi === 12 && !r.bad.length; });
   await step('acc_ore_merge', async note => {      // four ruby shards in the furnace always make a ruby block
     const ok = await goIn(() => enterAlch(), 'alch'); if (!ok) { note('not in the alchemist'); return false; }
     await js(() => { save.cards.ruby = 4; delete save.cards.ruby1; save.coins = Math.max(save.coins, 200); save.forge = null; save.fslots = []; furnaceOpen(); }); await tick(.8);
@@ -365,10 +365,10 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
     await js(() => act('boil')); await until(() => stall.pot === 'done', 30);
     await js(() => [act('scoop'), act('put'), act('soup')]); await tick(.5);
     const onBar = await js(() => { if (stall.hold && stall.hold !== 'bowl') setHold(null); if (!stall.hold) grab('bowl'); return barTap() && !!stall.myBowl; });      /* the bowl lifted, as a tap on it does, then onto the bar */ await tick(.5);
-    await js(() => barTap()); await until(() => stall.done, 8); await until(() => stall.prize && stall.prize.every(pz => pz.t > 0.5), 6); const prize = await js(() => { const ps = stall.prize; if (!ps || ps.length !== 3) return null; const ns = ps.map(pz => pz.n), c = save.coins; [...ps].forEach(pz => stallTap(pz.at[0], pz.at[1])); return { ns, n: ns.reduce((a, b) => a + b, 0), got: save.coins - c, left: !!stall.prize }; });
+    await js(() => barTap()); await until(() => stall.done, 8); await until(() => stall.prize && stall.prize.every(pz => pz.t > 0.5), 6); const prize = await js(() => { const ps = stall.prize; if (!ps || ps.length !== 3) return null; const ns = ps.map(pz => pz.id || pz.n), c = save.coins, f0 = cardN('flower'), room = BAGN - looseN(); [...ps].forEach(pz => stallTap(pz.at[0], pz.at[1])); return { ns, n: ps.reduce((a, pz) => a + (pz.id ? 0 : pz.n), 0), fl: ps.filter(pz => pz.id).length, gotFl: cardN('flower') - f0, room, got: save.coins - c, left: !!stall.prize }; });
     const r = await js(() => ({ done: stall.done, ach: !!SCA.own_ramen, coins: save.coins, next: stall.sinceSelf }));
-    note(`${log.join('; ')}; coins ${c0} -> ${r.coins}; the chef: "${hungry}"; own bowl on the bar ${onBar}; eaten ${r.done}; achievement ${r.ach}; round's coins: ${prize ? `worth ${prize.ns.join('+')}=${prize.n}, took ${prize.got}${prize.left ? ', still there' : ''}` : 'none'}`);
-    return log.length === 5 && !hungry && onBar && r.done && !!prize && prize.ns.every(n => n === 5) && prize.got === prize.n && !prize.left && r.coins - c0 === 25 + prize.n; });      // five coins a bowl, no tip; five pleased customers leave three coins over the counter, each worth 5, each taken with a tap (MELO 2026-12-29; were 5 to 20, before that one coin of 5 to 50)
+    note(`${log.join('; ')}; coins ${c0} -> ${r.coins}; the chef: "${hungry}"; own bowl on the bar ${onBar}; eaten ${r.done}; achievement ${r.ach}; round's three: ${prize ? `${prize.ns.join(' + ')}: coins ${prize.n}, flowers ${prize.gotFl}/${prize.fl}, took ${prize.got}${prize.left ? ', still there' : ''}` : 'none'}`);
+    return log.length === 5 && !hungry && onBar && r.done && !!prize && prize.ns.every(n => n === 5 || n === 'flower') && prize.got === prize.n && (prize.gotFl === prize.fl || prize.room <= 0) && r.coins - c0 === 25 + prize.n; });      // five coins a bowl, no tip; five pleased customers leave three things over the counter, each a coin worth 5 or (a third of the time) a flower, each taken with a tap (MELO 2026-12-29)
   await step('acc_church_run', async note => {      // a whole run: five rounds, a chest after each, the hearts filled when a round is won, the story, the flower girl, the circle home by the door
     await goIn(() => enterChurch(), 'church'); await js(() => { save.hp = 6; }); const runs0 = await js(() => save.runs || 0);
     const log = []; let fail = '';
@@ -404,9 +404,10 @@ const OUT = path.resolve(process.argv[2] || 'playthrough'), PAGE = path.resolve(
       else { await near(); await tick(1.5); let q = await nq(); await tap(q[0], q[1]); const s1 = await js(() => church.say && church.say.text); await until(() => church.ended, 8); await tick(.5);
         { /* her longbow (chapter one): onto the floor beside her, then tapped up (MELO 2026-12-15) */
           await p.waitForTimeout(400); await tick(.2);
-          const lb = await js(() => { const g = GND.L.find(g => g.id === 'longbow'); return g && g.at && [g.at[0], g.at[1]]; }), lb0 = await js(() => cardN('longbow'));
-          if (!lb) fail = 'her longbow did not fall to the floor';
-          else { await tap(lb[0], lb[1]); await tick(1.5); const full = await js(() => !roomFor(['longbow']) && GND.L.some(g => g.id === 'longbow')), up = full || await js(n => cardN('longbow') > n, lb0); log.push(`her longbow on the floor, ${full ? 'backpack full, left there' : up ? 'picked up' : 'NOT picked up'}`); if (!up) fail = 'her longbow not picked up'; } }
+          const gid = await js(() => ((save.runs || 0) <= 1 ? 'longbow' : 'flower'));      /* the longbow the first time through chapter one, a flower after (MELO 2026-12-29) */
+          const lb = await js(id => { const g = GND.L.find(g => g.id === id); return g && g.at && [g.at[0], g.at[1]]; }, gid), lb0 = await js(id => cardN(id), gid);
+          if (!lb) fail = `her ${gid} did not fall to the floor`;
+          else { await tap(lb[0], lb[1]); await tick(1.5); const full = await js(id => !roomFor([id]) && GND.L.some(g => g.id === id), gid), up = full || await js(([id, n]) => cardN(id) > n, [gid, lb0]); log.push(`run ${await js(() => save.runs)}: her ${gid} on the floor, ${full ? 'backpack full, left there' : up ? 'picked up' : 'NOT picked up'}`); if (!up) fail = `her ${gid} not picked up`; } }
         q = await nq(); await tap(q[0], q[1]); const s2 = await js(() => church.say && church.say.text); await until(() => church.exitOpen, 6);
         const g = await js(() => church.gate && [church.gate[0], church.gate[1], CX1 - 1.2, CW / 2, Math.min(99, ...church.foes.filter(f => f.corpse).map(f => Math.hypot(f.x - church.gate[0], f.y - church.gate[1])))]); log.push(`she says "${s1}" then "${s2}"; circle home at ${g && g.slice(0, 2).map(v => +v.toFixed(2))}`);
         if (!g || Math.hypot(g[0] - g[2], g[1] - g[3]) > 3 || g[4] < 1.8) fail = 'circle home not by the door, or on the body'; /* by the door, or the nearest spot clear of the fallen whirlwind (MELO 2026-12-05) */

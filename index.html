@@ -6669,6 +6669,20 @@ function stallPick(x, y) {
 function stallTap(x, y) {
   {
     const pz = (stall.prize || []).find(pz => pz.at && pz.t > 0.3 && Math.hypot(x - pz.at[0], y - pz.at[1]) < pz.at[2]);
+    if (pz && pz.id) {
+      if (!give(pz.id)) {
+        toastSay(S().bagFull);
+        knock();
+        return;
+      } // no room in the backpack: it stays over the counter
+      saveNow();
+      stall.prize = stall.prize.filter(o => o !== pz);
+      if (!stall.prize.length) stall.prize = null;
+      bagGlow();
+      chime(84, 0, 0.1);
+      chime(91, 0.07, 0.08);
+      return;
+    } // a flower in one of the three places: into the backpack, silently as the coins
     if (pz) {
       const n = pz.n,
         m = Math.min(n, COINMAX - (save.coins || 0));
@@ -7038,7 +7052,7 @@ function updateStall(dt) {
     if (s.ringAll && t0 < RING_GATHER && s.ringT >= RING_GATHER) [72, 76, 79, 84].forEach((m, k) => chime(m, k * 0.08, 0.14, 1.3));
     if (s.ringT >= (s.ringAll ? RING_GO : RING_END)) {
       if (s.ringAll) {
-        s.prize = [0, 1, 2].map(i => ({ i, n: PRIZEMIN + Math.floor(Math.random() * (PRIZEMAX - PRIZEMIN + 1)), t: 0 })); // the light lands in the middle and parts into three coins, one over each place
+        s.prize = [0, 1, 2].map(i => (Math.random() < 1 / 3 ? { i, id: 'flower', n: 1, t: 0 } : { i, n: PRIZEMIN + Math.floor(Math.random() * (PRIZEMAX - PRIZEMIN + 1)), t: 0 })); // each place a third of the time a flower instead of a coin (MELO 2026-12-29) // the light lands in the middle and parts into three coins, one over each place
         chime(88, 0, 0.08, 0.8);
         chime(95, 0.09, 0.06, 0.6);
       } // the line gone, a coin rises over the counter's middle place
@@ -8517,7 +8531,12 @@ function drawStall(t) {
       ell(g[0], g[1], s * 0.16, s * 0.07, [40, 24, 40], 0.22 * a);
       glow(q[0], y, s * 0.6, [255, 226, 140], 0.5 * a);
       if (pz.i === 1 && pz.t < 0.6) glow(q1[0], q1[1], s * (0.5 + pz.t * 1.6), [255, 236, 170], 0.9 * (1 - pz.t / 0.6)); // the light lands and blooms
-      drawCoin(q[0], y, s * 0.19, 1, a);
+      if (pz.id) {
+        ctx.save();
+        ctx.globalAlpha = a;
+        drawItem(pz.id, q[0], y, s * 0.22);
+        ctx.restore();
+      } else drawCoin(q[0], y, s * 0.19, 1, a);
       pz.at = [q[0], y, s * 0.5];
     }); // the three coins a round of five pleased customers leaves, one over each counter place, floating as the bowls' coins do, the same size as theirs (MELO 2026-12-29) // no turning, only a gentle bob up and down (MELO 2026-11-18)
   for (const lx of [LAMP_XY[0]]) {
@@ -12644,10 +12663,10 @@ const ORES = ['stone'],
   MATP = { stone: 1, topaz: 3, sapph: 4, ruby: 4, diam: 6 }, // what each sells for in the coffee house
   BASIC = Object.keys(WPN), /* every weapon drops in both chapters (MELO 2026-12-07; the javelins were the thicket's only) */
   CHARMS = ['guard', 'doom', 'ring', 'icering', 'swift'],
-  LOOTW = { gear: 30, ore: 30, coin: 40 } /* weapons and charms in one pool, every one alike, so no weapon goes unseen and the five charms don't keep coming back (MELO 2026-12-21) */ /* what a chest or a demon leaves, in a hundred: fewer weapons and charms, so the backpack fills less; more ores and gems, so they add up (MELO 2026-12-21; was a quarter each) */,
+  LOOTW = { gear: 30, ore: 30, coin: 40 } /* the flower is in the gear pool too: a charm, if a useless one (MELO 2026-12-29) */ /* weapons and charms in one pool, every one alike, so no weapon goes unseen and the five charms don't keep coming back (MELO 2026-12-21) */ /* what a chest or a demon leaves, in a hundred: fewer weapons and charms, so the backpack fills less; more ores and gems, so they add up (MELO 2026-12-21; was a quarter each) */,
   lootPick = () => {
     let r = Math.random() * 100;
-    for (const [k, w] of Object.entries(LOOTW)) if ((r -= w) < 0) return k === 'coin' ? 'coin' : pick(k === 'gear' ? BASIC.concat(CHARMS) : Object.keys(MATFX));
+    for (const [k, w] of Object.entries(LOOTW)) if ((r -= w) < 0) return k === 'coin' ? 'coin' : pick(k === 'gear' ? BASIC.concat(CHARMS, ['flower']) : Object.keys(MATFX));
     return 'coin';
   } /* then any of that kind alike; was: a weapon, a charm, an ore or coins, a quarter each; the weapon any of them, alike, in either chapter (MELO 2026-12-07; the thicket gave only bows and javelins, the church every weapon but the javelins, 2026-12-05) */,
   chestPick = lootPick,
@@ -18135,10 +18154,11 @@ function churchTalk(n) {
   } // the practice hall: she offers the chapter again
   c.say = { n, text: last ? S().congrats(save.runs || 1) : S().thanks, t: last ? 3.4 : 2.4, bye: !last, end: last }; /* both chapters end with her congratulations (MELO 2026-12-05; the thicket's was thank you) */
   chime(n.who === 'saint' ? 74 : 78, 0, 0.12);
-  if (last && !c.ch2) {
+  if (last) {
+    // chapter two, or chapter one cleared again: a flower instead (MELO 2026-12-29: the longbow only for the first time through chapter one)
     // chapter one cleared: as the flower girl says her congratulations she hands the chef a longbow (MELO 2026-12-10). It falls
     // on the floor beside her, as a thing out of the chest does, and is tapped up from there
-    girlGift('longbow', n, true); /* onto the floor beside her, to be tapped up (MELO 2026-12-15; it used to fly into the backpack) */
+    girlGift(!c.ch2 && (save.runs || 0) <= 1 ? 'longbow' : 'flower', n, true); /* onto the floor beside her, to be tapped up (MELO 2026-12-15; it used to fly into the backpack) */
   }
 }
 function girlGift(id, n, floor = false) {
