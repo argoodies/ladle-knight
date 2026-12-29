@@ -5955,7 +5955,7 @@ function worldTap(sx, sy) {
 
 // ------------------------------------------------------------ stall
 const GUESTS = 5; // customers in a round before the chef's own bowl (MELO 2026-12-28; was 3)
-const PRIZEMIN = 5, PRIZEMAX = 50; // all five of a round pleased: a coin worth 5 to 50 is left floating over the counter's middle place, to be tapped (MELO 2026-12-28)
+const PRIZEMIN = 5, PRIZEMAX = 20; // three coins now, one over each counter place, each worth 5 to 20 (MELO 2026-12-29: was one coin of 5 to 50) // all five of a round pleased: a coin worth 5 to 50 is left floating over the counter's middle place, to be tapped (MELO 2026-12-28)
 const stall = {
   ring: [],
   ringA: [],
@@ -6666,8 +6666,8 @@ function stallPick(x, y) {
 }
 function stallTap(x, y) {
   {
-    const pz = stall.prize;
-    if (pz && pz.at && pz.t > 0.3 && Math.hypot(x - pz.at[0], y - pz.at[1]) < pz.at[2]) {
+    const pz = (stall.prize || []).find(pz => pz.at && pz.t > 0.3 && Math.hypot(x - pz.at[0], y - pz.at[1]) < pz.at[2]);
+    if (pz) {
       const n = pz.n,
         m = Math.min(n, COINMAX - (save.coins || 0));
       if (!coinRoom()) {
@@ -6681,10 +6681,12 @@ function stallTap(x, y) {
         return;
       } /* 500 already: it stays over the counter */
       if (m < n) pz.n = n - m;
-      else stall.prize = null;
+      else {
+        stall.prize = stall.prize.filter(o => o !== pz);
+        if (!stall.prize.length) stall.prize = null;
+      } // each of the three taken on its own
       addCoins(m, [pz.at[0], pz.at[1]]);
-      stall.ownSay = S().gotCoins(m);
-      stall.ownSayT = 3; // the chef says it in his own bubble, as with anything he picks up (MELO 2026-12-28)
+      // the chef says nothing for these (MELO 2026-12-29: was "N coins, I will take it.")
       chime(84, 0, 0.1);
       chime(91, 0.07, 0.08);
       return;
@@ -7034,7 +7036,7 @@ function updateStall(dt) {
     if (s.ringAll && t0 < RING_GATHER && s.ringT >= RING_GATHER) [72, 76, 79, 84].forEach((m, k) => chime(m, k * 0.08, 0.14, 1.3));
     if (s.ringT >= (s.ringAll ? RING_GO : RING_END)) {
       if (s.ringAll) {
-        s.prize = { n: PRIZEMIN + Math.floor(Math.random() * (PRIZEMAX - PRIZEMIN + 1)), t: 0 };
+        s.prize = [0, 1, 2].map(i => ({ i, n: PRIZEMIN + Math.floor(Math.random() * (PRIZEMAX - PRIZEMIN + 1)), t: 0 })); // the light lands in the middle and parts into three coins, one over each place
         chime(88, 0, 0.08, 0.8);
         chime(95, 0.09, 0.06, 0.6);
       } // the line gone, a coin rises over the counter's middle place
@@ -7044,7 +7046,7 @@ function updateStall(dt) {
       s.ringOn = false;
     }
   } // the full line: lights up when every customer was pleased, stays a second, then goes and leaves a coin; a round with a displeased one just fades
-  if (s.prize) s.prize.t += dt;
+  if (s.prize) s.prize.forEach(pz => (pz.t += dt));
   if (s.ownSayT > 0) s.ownSayT -= dt;
   if (SHIP.sayT > 0) SHIP.sayT -= dt;
   if (s.eatT > 0) {
@@ -8462,20 +8464,23 @@ function drawStall(t) {
       c.at = [q[0], y, s * 0.5];
     }); /* two coins side by side when it is two */
   if (!storyHook) PRIZEAT = [P(SEATX[1], BOWLY, 1.62), s]; // where the round's coin will float: the line's light flies there (MELO 2026-12-29)
-  if (!storyHook && st.prize) {
-    const pz = st.prize,
-      q = P(SEATX[1], BOWLY, 1.62),
-      a = clamp(pz.t / 0.25),
-      y = q[1] - Math.sin(t * 2.2) * s * 0.05,
-      g = P(SEATX[1], BOWLY, SILL + BT),
-      lift = (q[1] - y) / (s * 0.1),
-      k = 1 - 0.12 * lift;
-    ell(g[0], g[1], s * 0.16 * k, s * 0.07 * k, [40, 24, 40], 0.22 * a);
-    glow(q[0], y, s * 0.6, [255, 226, 140], 0.5 * a);
-    if (pz.t < 0.6) glow(q[0], y, s * (0.5 + pz.t * 1.2), [255, 236, 170], 0.9 * (1 - pz.t / 0.6)); // the light lands and blooms into the coin
-    drawCoin(q[0], y, s * 0.19, 1, a);
-    pz.at = [q[0], y, s * 0.5];
-  } // the coin a round of five pleased customers leaves, over the counter's middle place, floating as the bowls' coins do, the same size as theirs (MELO 2026-12-28) // no turning, only a gentle bob up and down (MELO 2026-11-18)
+  if (!storyHook && st.prize)
+    st.prize.forEach(pz => {
+      const q1 = P(SEATX[1], BOWLY, 1.62),
+        qi = P(SEATX[pz.i], BOWLY, 1.62),
+        e = eout(clamp(pz.t / 0.4)),
+        q = [q1[0] + (qi[0] - q1[0]) * e, q1[1] + (qi[1] - q1[1]) * e], // the side ones slide out from the middle, where the light landed
+        a = clamp(pz.t / 0.25),
+        y = q[1] - Math.sin(t * 2.2 + pz.i) * s * 0.05,
+        g0 = P(SEATX[1], BOWLY, SILL + BT),
+        gi = P(SEATX[pz.i], BOWLY, SILL + BT),
+        g = [g0[0] + (gi[0] - g0[0]) * e, g0[1] + (gi[1] - g0[1]) * e];
+      ell(g[0], g[1], s * 0.16, s * 0.07, [40, 24, 40], 0.22 * a);
+      glow(q[0], y, s * 0.6, [255, 226, 140], 0.5 * a);
+      if (pz.i === 1 && pz.t < 0.6) glow(q1[0], q1[1], s * (0.5 + pz.t * 1.6), [255, 236, 170], 0.9 * (1 - pz.t / 0.6)); // the light lands and blooms
+      drawCoin(q[0], y, s * 0.19, 1, a);
+      pz.at = [q[0], y, s * 0.5];
+    }); // the three coins a round of five pleased customers leaves, one over each counter place, floating as the bowls' coins do, the same size as theirs (MELO 2026-12-29) // no turning, only a gentle bob up and down (MELO 2026-11-18)
   // speech: each customer's bubble sits straight above their own head; where two would collide, the later one is lifted clear and its tail grows to reach
   const fs = clamp(s * 0.3, 10, 14),
     lh = fs * 1.38,
