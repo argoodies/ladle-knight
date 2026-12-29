@@ -6318,22 +6318,20 @@ function ringReset() {
 }
 // the customers' round is on from its first customer until its five dots are full and gone (MELO 2026-12-28)
 const flowOn = () => stall.ringOn || stall.ringT >= 0;
-// the storage chest opened while customers come: they leave, the ring is gone at once, and no one comes until the chef is moved again (MELO 2026-12-28)
+// the storage chest or the backpack opened while customers come: those still waiting go as if they had waited too long ("later"), uncounted; the ring and the round stay as they are, those eating finish, and no one new comes until the chef is moved again (MELO 2026-12-29; was: everyone left and the ring was gone at once)
 function flowBreak() {
   const s = stall;
   s.seats.forEach(c => {
-    if (c && !c.story && c.state !== 'leave') {
+    if (c && !c.story && (c.state === 'wait' || c.state === 'arrive')) {
       c.state = 'leave';
       c.t = 0;
-      c.say = '';
+      c.say = S().later;
     }
   });
-  ringReset();
-  s.sinceSelf = 0;
-  s.hungryDue = false;
   s.paused = true;
   s.pauseAt = null;
   s.spawn = 1.2;
+  refreshUI();
 }
 // carry the bowl in your hands to a customer
 function serve(i) {
@@ -22430,6 +22428,7 @@ $('bag').addEventListener('click', () => {
     if (sk) sk.remove();
   } // one panel at a time      // the glow was there to be tapped: once it is, the button is as it always is (MELO 2026-11-17)
   bag.open = !bag.open;
+  if (bag.open && mode === 'stall' && flowOn()) flowBreak(); /* the backpack opened in the ramen shop: the waiting customers go, as with the chest (MELO 2026-12-29) */
   bag.sell = bag.store = false;
   bag.sel = bag.selAt = null;
   bag.pick = null;
