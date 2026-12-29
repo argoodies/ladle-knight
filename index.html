@@ -6305,6 +6305,7 @@ function ringAdd(ok, rid) {
   if (s.ring.length >= GUESTS) {
     s.ringT = 0;
     s.ringAll = s.ring.every(Boolean);
+    s.prizeI = Math.floor(Math.random() * 3); // the one gift's place on the counter, known before the light flies to it
   }
 }
 function ringReset() {
@@ -6670,19 +6671,39 @@ function stallTap(x, y) {
   {
     const pz = (stall.prize || []).find(pz => pz.at && pz.t > 0.3 && Math.hypot(x - pz.at[0], y - pz.at[1]) < pz.at[2]);
     if (pz && pz.id) {
-      if (!give(pz.id)) {
-        toastSay(S().bagFull);
+      if (!roomFor([pz.id])) {
+        groundSay(S().bagFull);
+        chime(57, 0, 0.08, 0.6);
         knock();
         return;
       } // no room in the backpack: it stays over the counter
-      saveNow();
       stall.prize = stall.prize.filter(o => o !== pz);
       if (!stall.prize.length) stall.prize = null;
+      give(pz.id);
+      saveNow();
+      const id = pz.id,
+        a = pz.at.slice(0, 2);
+      chime(74, 0, 0.08, 0.6);
       bagGlow();
-      chime(84, 0, 0.1);
-      chime(91, 0.07, 0.08);
+      flyers.push({
+        id,
+        a,
+        to: () => {
+          const q = GND.pf ? GND.pf(GND.me[0], GND.me[1]) : a;
+          return [q[0], q[1] - GND.K * 0.8];
+        },
+        t: 0,
+        d: 0.45,
+        delay: 0,
+        r: 14,
+        arc: 36,
+        done: () => {
+          groundSay(S().got(S().items[id][0]));
+          chime(84, 0, 0.06, 0.5);
+        },
+      });
       return;
-    } // a flower in one of the three places: into the backpack, silently as the coins
+    } // a flower: taken exactly as one off the floor anywhere else, flying to the chef, who says he has it (MELO 2026-12-29)
     if (pz) {
       const n = pz.n,
         m = Math.min(n, COINMAX - (save.coins || 0));
@@ -7052,7 +7073,7 @@ function updateStall(dt) {
     if (s.ringAll && t0 < RING_GATHER && s.ringT >= RING_GATHER) [72, 76, 79, 84].forEach((m, k) => chime(m, k * 0.08, 0.14, 1.3));
     if (s.ringT >= (s.ringAll ? RING_GO : RING_END)) {
       if (s.ringAll) {
-        s.prize = [0, 1, 2].map(i => (Math.random() < 1 / 3 ? { i, id: 'flower', n: 1, t: 0 } : { i, n: PRIZEMIN + Math.floor(Math.random() * (PRIZEMAX - PRIZEMIN + 1)), t: 0 })); // each place a third of the time a flower instead of a coin (MELO 2026-12-29) // the light lands in the middle and parts into three coins, one over each place
+        s.prize = [s.prizeI ?? 1].map(i => (Math.random() < 1 / 3 ? { i, id: 'flower', n: 1, t: 0 } : { i, n: PRIZEMIN + Math.floor(Math.random() * (PRIZEMAX - PRIZEMIN + 1)), t: 0 })); // one gift, at a random one of the three places, a third of the time a flower instead of a coin (MELO 2026-12-29: was three, one a place) // the light lands in the middle and parts into three coins, one over each place
         chime(88, 0, 0.08, 0.8);
         chime(95, 0.09, 0.06, 0.6);
       } // the line gone, a coin rises over the counter's middle place
@@ -8516,21 +8537,21 @@ function drawStall(t) {
       } else drawCoin(q[0], y, s * 0.19, 1, a);
       c.at = [q[0], y, s * 0.5];
     }); /* two coins side by side when it is two */
-  if (!storyHook) PRIZEAT = [P(SEATX[1], BOWLY, 1.62), s]; // where the round's coin will float: the line's light flies there (MELO 2026-12-29)
+  if (!storyHook) PRIZEAT = [P(SEATX[st.prizeI ?? 1], BOWLY, 1.62), s]; // where the round's coin will float: the line's light flies there (MELO 2026-12-29)
   if (!storyHook && st.prize)
     st.prize.forEach(pz => {
-      const q1 = P(SEATX[1], BOWLY, 1.62),
-        qi = P(SEATX[pz.i], BOWLY, 1.62),
-        e = eout(clamp(pz.t / 0.4)),
+      const q1 = P(SEATX[pz.i], BOWLY, 1.62),
+        qi = q1,
+        e = 1,
         q = [q1[0] + (qi[0] - q1[0]) * e, q1[1] + (qi[1] - q1[1]) * e], // the side ones slide out from the middle, where the light landed
         a = clamp(pz.t / 0.25),
         y = q[1] - Math.sin(t * 2.2 + pz.i) * s * 0.05,
-        g0 = P(SEATX[1], BOWLY, SILL + BT),
+        g0 = P(SEATX[pz.i], BOWLY, SILL + BT),
         gi = P(SEATX[pz.i], BOWLY, SILL + BT),
         g = [g0[0] + (gi[0] - g0[0]) * e, g0[1] + (gi[1] - g0[1]) * e];
       ell(g[0], g[1], s * 0.16, s * 0.07, [40, 24, 40], 0.22 * a);
       glow(q[0], y, s * 0.6, [255, 226, 140], 0.5 * a);
-      if (pz.i === 1 && pz.t < 0.6) glow(q1[0], q1[1], s * (0.5 + pz.t * 1.6), [255, 236, 170], 0.9 * (1 - pz.t / 0.6)); // the light lands and blooms
+      if (pz.t < 0.6) glow(q1[0], q1[1], s * (0.5 + pz.t * 1.6), [255, 236, 170], 0.9 * (1 - pz.t / 0.6)); // the light lands and blooms
       if (pz.id) {
         ctx.save();
         ctx.globalAlpha = a;
@@ -8668,7 +8689,7 @@ function drawStall(t) {
 }
 // the round's five dots under the room, in the middle: one for each customer, solid white once a pleased one's coin is taken, faint for a displeased one; all five pleased, they light up yellow and pay (MELO 2026-12-28: was a ring at the top)
 const RING_GROW = 0.45, RING_FLASH = 0.6, RING_HOLD = 1.0, RING_END = 1.4,
-  RING_GATHER = 0.45, RING_RISE = 0.8, RING_GO = 1.3; // all five pleased: the pieces gather into one light (GATHER→RISE), which flies up to the counter and becomes the coin (RISE→GO) (MELO 2026-12-29) // each dot fills over RING_GROW s; the full row flashes once the last has filled
+  RING_GATHER = 0.45, RING_RISE = 0.8, RING_GO = 1.9; // all five pleased: the pieces gather into one light (GATHER→RISE), which flies up to the counter and becomes the coin (RISE→GO) (MELO 2026-12-29) // each dot fills over RING_GROW s; the full row flashes once the last has filled
 let RINGAT = null,
   STALLBOT = null,
   PRIZEAT = null;
@@ -8702,10 +8723,13 @@ function drawGuestRing(st) {
     } else if (PRIZEAT) {
       const [q, ps] = PRIZEAT,
         u = clamp((t - RING_RISE) / (RING_GO - RING_RISE)),
+        cx = (x + q[0]) / 2 + W * 0.12,
+        cy = -H * 0.32,
         at = v => {
-          const e = v * v * (3 - 2 * v);
-          return [x + (q[0] - x) * e + Math.sin(e * Math.PI) * W * 0.06, y + (q[1] - y) * e];
-        }, // a gentle arc up to the counter
+          const e = v < 0.5 ? 2 * v * v : 1 - 2 * (1 - v) * (1 - v), // eased in and out
+          m = 1 - e;
+          return [m * m * x + 2 * m * e * cx + e * e * q[0], m * m * y + 2 * m * e * cy + e * e * q[1]];
+        }, // one high arc: up toward the top of the screen and down onto its place on the counter (MELO 2026-12-29: was a low arc straight up)
         h = at(u),
         N = 24;
       ctx.lineCap = 'round';
