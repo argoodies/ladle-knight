@@ -7857,7 +7857,6 @@ function drawStall(t) {
       ctx.stroke();
     }
   }
-  ctx.restore();
   if (st.pot === 'cooking') {
     const c = P(POT_X, POTY1, 1.52),
       e = Math.min(1, st.potT / cookT());
@@ -7879,6 +7878,7 @@ function drawStall(t) {
     });
   } // the noodles are done: drawn on the hint layer, over the room's light, like the cooking ring, so the night doesn't dim it (MELO 2026-11-18)
   ring('pot');
+  ctx.restore(); // the cooking ring, the done glow and the tap ring tremble with the pot, as the soup's ring and ladle do with theirs (MELO 2026-12-29)
   ctx.restore();
   ctx.save();
   grow(POT_X, POTY2, 1.0, POT_K);
@@ -8172,7 +8172,9 @@ function drawStall(t) {
       L.lr.toFixed(3),
       L.wa.toFixed(3),
       (L.da || 0).toFixed(3),
-    ].join();
+      wob('pot').toFixed(1),
+      wob('soup').toFixed(1),
+    ].join(); /* a trembling pot: its broth's light moves with it, so the light is made again for those few frames (MELO 2026-12-29) */
     if (shopLM.key !== key) {
       const g0 = shopLM.m0.getContext('2d'),
         g1 = shopLM.m1.getContext('2d');
@@ -8186,12 +8188,13 @@ function drawStall(t) {
       pool(g0, P(LAMP_XY[0], LAMP_XY[1], 0.9), s * L.lr, [255, 196, 120], L.la); // the lamp: a warm pool on the floor, the counters and the near walls
       for (const y of [POTY1, POTY2]) {
         const r = 0.4 * POT_K,
-          z = 1 + 0.5 * POT_K;
+          z = 1 + 0.5 * POT_K,
+          dx = wob(y === POTY1 ? 'pot' : 'soup');
         g0.beginPath();
         for (let i = 0; i < 32; i++) {
           const a = (i / 32) * TAU,
             q = P(POT_X + r * Math.cos(a), y + r * Math.sin(a), z);
-          i ? g0.lineTo(q[0], q[1]) : g0.moveTo(q[0], q[1]);
+          i ? g0.lineTo(q[0] + dx, q[1]) : g0.moveTo(q[0] + dx, q[1]);
         }
         g0.closePath();
         g0.fillStyle = css([255, 214, 150], 0.18);
