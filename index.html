@@ -7031,8 +7031,8 @@ function updateStall(dt) {
   if (s.ringT >= 0) {
     const t0 = s.ringT;
     s.ringT += dt;
-    if (s.ringAll && t0 < RING_FLASH && s.ringT >= RING_FLASH) [72, 76, 79, 84].forEach((m, k) => chime(m, k * 0.08, 0.14, 1.3));
-    if (s.ringT >= RING_END) {
+    if (s.ringAll && t0 < RING_GATHER && s.ringT >= RING_GATHER) [72, 76, 79, 84].forEach((m, k) => chime(m, k * 0.08, 0.14, 1.3));
+    if (s.ringT >= (s.ringAll ? RING_GO : RING_END)) {
       if (s.ringAll) {
         s.prize = { n: PRIZEMIN + Math.floor(Math.random() * (PRIZEMAX - PRIZEMIN + 1)), t: 0 };
         chime(88, 0, 0.08, 0.8);
@@ -8461,16 +8461,18 @@ function drawStall(t) {
       } else drawCoin(q[0], y, s * 0.19, 1, a);
       c.at = [q[0], y, s * 0.5];
     }); /* two coins side by side when it is two */
+  if (!storyHook) PRIZEAT = [P(SEATX[1], BOWLY, 1.62), s]; // where the round's coin will float: the line's light flies there (MELO 2026-12-29)
   if (!storyHook && st.prize) {
     const pz = st.prize,
       q = P(SEATX[1], BOWLY, 1.62),
-      a = clamp(pz.t / 0.5),
-      y = q[1] - Math.sin(t * 2.2) * s * 0.05 - (1 - eout(pz.t / 0.5)) * s * 0.3,
+      a = clamp(pz.t / 0.25),
+      y = q[1] - Math.sin(t * 2.2) * s * 0.05,
       g = P(SEATX[1], BOWLY, SILL + BT),
       lift = (q[1] - y) / (s * 0.1),
       k = 1 - 0.12 * lift;
     ell(g[0], g[1], s * 0.16 * k, s * 0.07 * k, [40, 24, 40], 0.22 * a);
     glow(q[0], y, s * 0.6, [255, 226, 140], 0.5 * a);
+    if (pz.t < 0.6) glow(q[0], y, s * (0.5 + pz.t * 1.2), [255, 236, 170], 0.9 * (1 - pz.t / 0.6)); // the light lands and blooms into the coin
     drawCoin(q[0], y, s * 0.19, 1, a);
     pz.at = [q[0], y, s * 0.5];
   } // the coin a round of five pleased customers leaves, over the counter's middle place, floating as the bowls' coins do, the same size as theirs (MELO 2026-12-28) // no turning, only a gentle bob up and down (MELO 2026-11-18)
@@ -8586,18 +8588,66 @@ function drawStall(t) {
   } // with the backpack open, clear of the box and the backpack
 }
 // the round's five dots under the room, in the middle: one for each customer, solid white once a pleased one's coin is taken, faint for a displeased one; all five pleased, they light up yellow and pay (MELO 2026-12-28: was a ring at the top)
-const RING_GROW = 0.45, RING_FLASH = 0.6, RING_HOLD = 1.0, RING_END = 1.4; // each dot fills over RING_GROW s; the full row flashes once the last has filled
+const RING_GROW = 0.45, RING_FLASH = 0.6, RING_HOLD = 1.0, RING_END = 1.4,
+  RING_GATHER = 0.45, RING_RISE = 0.8, RING_GO = 1.3; // all five pleased: the pieces gather into one light (GATHER→RISE), which flies up to the counter and becomes the coin (RISE→GO) (MELO 2026-12-29) // each dot fills over RING_GROW s; the full row flashes once the last has filled
 let RINGAT = null,
-  STALLBOT = null;
+  STALLBOT = null,
+  PRIZEAT = null;
 function drawGuestRing(st) {
   if (!(st.ringOn || st.ringT >= 0) || mode !== 'stall' || st.seats.some(c => c && c.story)) return; // only in the ramen shop, from the round's first customer: not in a story scene drawn with it
   const n = GUESTS,
     x = W / 2,
     y = Math.min(H - 44, STALLBOT != null ? (STALLBOT + 40 + H) / 2 : H - 60), // halfway between the room's lowest corner (and its base) and the bottom of the screen
     t = st.ringT,
-    fl = st.ringAll && t >= 0 ? Math.max(0, 1 - Math.abs(t - RING_FLASH) / 0.25) : 0,
+    fl = 0, // no yellow flash: the white pieces turn straight into light (MELO 2026-12-29)
     al = t < 0 ? ease(st.flowA) : st.ringAll ? (t < RING_HOLD ? 1 : clamp(1 - (t - RING_HOLD) / (RING_END - RING_HOLD))) : clamp(1 - t / RING_END);
   RINGAT = [x, y];
+  if (st.ringAll && t >= RING_GATHER) {
+    const L = Math.min(132, W * 0.34),
+      sw = (L - 5 * (n - 1)) / n,
+      gq = ease(clamp((t - RING_GATHER) / (RING_RISE - RING_GATHER)));
+    ctx.save();
+    if (t < RING_RISE) {
+      glow(x, y, L * (0.62 - 0.4 * gq), [255, 226, 140], gq);
+      ctx.fillStyle = `rgb(255,${Math.round(255 - 15 * gq)},${Math.round(255 - 50 * gq)})`; // white, warming into light as they gather
+      for (let k = 0; k < n; k++) {
+        const cx = x - L / 2 + k * (sw + 5) + sw / 2,
+          px = cx + (x - cx) * gq,
+          w = sw * (1 - gq) + 6 * gq,
+          h = 5 + 1 * gq;
+        ctx.beginPath();
+        ctx.roundRect(px - w / 2, y - h / 2, w, h, h / 2);
+        ctx.fill();
+      } // the five pieces slide together into one bright knot
+      glow(x, y, 10 + 14 * gq, [255, 250, 220], gq);
+    } else if (PRIZEAT) {
+      const [q, ps] = PRIZEAT,
+        u = clamp((t - RING_RISE) / (RING_GO - RING_RISE)),
+        at = v => {
+          const e = v * v * (3 - 2 * v);
+          return [x + (q[0] - x) * e + Math.sin(e * Math.PI) * W * 0.06, y + (q[1] - y) * e];
+        }, // a gentle arc up to the counter
+        h = at(u),
+        N = 24;
+      ctx.lineCap = 'round';
+      for (let i = N; i > 0; i--) {
+        const p1 = at(Math.max(0, u - (i / N) * 0.3)),
+          p2 = at(Math.max(0, u - ((i - 1) / N) * 0.3)),
+          k = 1 - (i - 1) / N;
+        ctx.globalAlpha = k * k;
+        ctx.lineWidth = 1 + 4 * k;
+        ctx.strokeStyle = k > 0.75 ? 'rgb(255,250,225)' : 'rgb(255,212,90)';
+        ctx.beginPath();
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.stroke();
+      } // one continuous streak of light, thinning and fading toward its tail
+      ctx.globalAlpha = 1;
+      glow(h[0], h[1], ps * 0.5, [255, 226, 140], 0.9);
+    }
+    ctx.restore();
+    return;
+  } // all five pleased: the line becomes a light that flies to the counter (MELO 2026-12-29)
   const L = Math.min(132, W * 0.34), // one thin line in five pieces: a pleased customer's piece drawn solid, a displeased one's dashed (MELO 2026-12-28: was five dots, then white coins)
     g = 5,
     sw = (L - g * (n - 1)) / n,
