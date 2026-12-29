@@ -8465,22 +8465,6 @@ function drawStall(t) {
     }
   } // the hint layer, over the room's light
   // one hanging lamp, over the middle of the room
-  for (const lx of [LAMP_XY[0]]) {
-    const a = P(lx, LAMP_XY[1], Hh + 0.6),
-      b = P(lx, LAMP_XY[1], 3.2);
-    line([a, b], [70, 52, 92], 1.5);
-    glow(b[0], b[1] + s * 0.15, s * 1.7, [255, 214, 140], 0.5);
-    poly(
-      [
-        [b[0] - s * 0.22, b[1] + s * 0.16],
-        [b[0] + s * 0.22, b[1] + s * 0.16],
-        [b[0], b[1] - s * 0.12],
-      ],
-      [226, 106, 96],
-    );
-    circ(b[0], b[1] + s * 0.18, s * 0.07, [255, 240, 190]);
-    glow(b[0], b[1] + s * 0.18, s * 0.55, [255, 236, 180], 0.7 + 0.05 * Math.sin(t * 3));
-  } // and a small bright halo round the bulb (MELO 2026-11-14)
   // a hint for something that has no rim of its own: a plain ring round where it is tapped
   if (hk && !rimOf(hk) && HIT[hk]) {
     const o = HIT[hk],
@@ -8536,6 +8520,22 @@ function drawStall(t) {
       drawCoin(q[0], y, s * 0.19, 1, a);
       pz.at = [q[0], y, s * 0.5];
     }); // the three coins a round of five pleased customers leaves, one over each counter place, floating as the bowls' coins do, the same size as theirs (MELO 2026-12-29) // no turning, only a gentle bob up and down (MELO 2026-11-18)
+  for (const lx of [LAMP_XY[0]]) {
+    const a = P(lx, LAMP_XY[1], Hh + 0.6),
+      b = P(lx, LAMP_XY[1], 3.2);
+    line([a, b], [70, 52, 92], 1.5);
+    glow(b[0], b[1] + s * 0.15, s * 1.7, [255, 214, 140], 0.5);
+    poly(
+      [
+        [b[0] - s * 0.22, b[1] + s * 0.16],
+        [b[0] + s * 0.22, b[1] + s * 0.16],
+        [b[0], b[1] - s * 0.12],
+      ],
+      [226, 106, 96],
+    );
+    circ(b[0], b[1] + s * 0.18, s * 0.07, [255, 240, 190]);
+    glow(b[0], b[1] + s * 0.18, s * 0.55, [255, 236, 180], 0.7 + 0.05 * Math.sin(t * 3));
+  } // and a small bright halo round the bulb (MELO 2026-11-14) // drawn after the coins over the counter: the lamp hangs in the room, in front of them (MELO 2026-12-29)
   // speech: each customer's bubble sits straight above their own head; where two would collide, the later one is lifted clear and its tail grows to reach
   const fs = clamp(s * 0.3, 10, 14),
     lh = fs * 1.38,
