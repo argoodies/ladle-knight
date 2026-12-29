@@ -2393,6 +2393,8 @@ function musicTick() {
 }
 
 // ------------------------------------------------------------ world
+const CURTY = -0.12,
+  LINTELX = 0.006; // the ramen shop's door-cloths hang halfway through the wall (it is 0.24 thick at the window)
 let CLOTH = [214, 52, 60]; // the shop's door-cloths
 const PAL = {
   stone: [244, 226, 200],
@@ -7509,15 +7511,24 @@ function drawStall(t) {
   const wallB = mix(LW(SHOPC.wallB), [255, 248, 236], 0.08 * (1 - GN)),
     wallA = LW(SHOPC.wallA); // the right-hand wall, with the window, a little lighter again by day (MELO 2026-11-14)
   poly([P(0, 0, 0), P(X, 0, 0), P(X, 0, SILL), P(0, 0, SILL)], wallB);
-  poly([P(0, 0, 2.8), P(X, 0, 2.8), P(X, 0, Hh), P(0, 0, Hh)], wallB);
+  poly([P(0, 0, 2.8 - LINTELX), P(X, 0, 2.8 - LINTELX), P(X, 0, Hh), P(0, 0, Hh)], wallB); // a hair below the opening's top, under the strip the room's light still covers there, so the gaps between the door-cloths meet the wall cleanly (MELO 2026-12-29)
   poly([P(0, 0, 0), P(0.5, 0, 0), P(0.5, 0, 2.8), P(0, 0, 2.8)], wallB);
   poly([P(WINR, 0, 0), P(X, 0, 0), P(X, 0, 2.8), P(WINR, 0, 2.8)], wallB); // no window: a doorway down to the floor (MELO 2026-11-14)
   const curtQ = i => {
-      const x0 = 0.56 + i * 0.6,
+      const x1 = 0.56 + i * 0.6 + 0.56,
+        x0 = i ? x1 - 0.56 : 0.5, // the first from the jamb's outer edge, where the wall meets the outside
         w_ = 0.05 * Math.sin(t * 1.6 + i);
-      return [P(x0, 0, 2.8), P(x0 + 0.56, 0, 2.8), P(x0 + 0.56, 0, 2.5 + w_), P(x0, 0, 2.5 - w_)];
+      return [P(x0, CURTY, 2.8), P(x1, CURTY, 2.8), P(x1, CURTY, 2.4 + w_), P(x0, CURTY, 2.4 - w_)];
     },
-    curtain = i => poly(curtQ(i), [206, 62, 68]);
+    curtain = i => {
+      ctx.save();
+      ctx.beginPath();
+      [P(0.5, 0, SILL), P(WINR, 0, SILL), P(WINR, 0, 2.8 - LINTELX), P(0.5, 0, 2.8 - LINTELX)].forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+      ctx.closePath();
+      ctx.clip(); // up to the wall's edge exactly, the same line the room's light is cut along: no dark seam along their tops
+      poly(curtQ(i), [206, 62, 68]);
+      ctx.restore();
+    }; // hung from the middle of the window's lintel, halfway through the wall, so their tops are hidden behind the wall's inner face and only show through the opening (MELO 2026-12-29: were hung on the inner face)
   for (let i = 0; i < 5; i++) curtain(i);
   poly([P(0, 0, 0), P(0, Y, 0), P(0, Y, Hh), P(0, 0, Hh)], wallA);
   STALLBOT = Math.max(P(X, Y, 0)[1], P(X, 0, 0)[1], P(0, Y, 0)[1]); // the room's lowest corner on the screen
@@ -7535,14 +7546,14 @@ function drawStall(t) {
   {
     ctx.save();
     ctx.beginPath();
-    [P(0.5, 0, SILL), P(WINR, 0, SILL), P(WINR, 0, 2.8), P(0.5, 0, 2.8)].forEach((q, k) =>
+    [P(0.5, 0, SILL), P(WINR, 0, SILL), P(WINR, 0, 2.8 - LINTELX), P(0.5, 0, 2.8 - LINTELX)].forEach((q, k) =>
       k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]),
-    );
+    ); // up to the wall's edge exactly: no lit sliver of the jamb's top above it
     ctx.closePath();
     ctx.clip(); // the sill and the jamb are seen only through the opening (unclipped, the sill's far corner poked out over the wall at the lower right); the jamb runs its whole height, and the first door-cloth hangs in front of it
     hint(() =>
       poly(
-        [P(0.5, -0.24, 1 - CTD), P(0.5, 0, 1 - CTD), P(0.5, 0, 2.8), P(0.5, -0.24, 2.8)],
+        [P(0.5, -0.24, 1 - CTD), P(0.5, 0, 1 - CTD), P(0.5, 0, 2.8 - LINTELX), P(0.5, CURTY, 2.8 - LINTELX), P(0.5, CURTY, 2.47), P(0.5, -0.24, 2.47)], // its outer half behind the door-cloth stops short of the top, so no edge of it shows along the cloth's top
         mix(OUTM(LW(SHOPC.endX)), [255, 226, 186], 0.22),
       ),
     );
@@ -8231,9 +8242,20 @@ function drawStall(t) {
         fillQ(
           [P(0.5, 0, zb + 0.02), P(0.5, 0, 2.8), P(WINR, 0, 2.8), P(WINR, 0, zb + 0.02)].map(([x, y], k) => [
             x + (k < 2 ? 1 : -1),
-            y,
+            y + (k === 1 || k === 2 ? 1 : 0),
           ]),
-        ); // drawn 1px in from the window's sides, so the walls' edge pixels keep the room's light: no pale seam down either side (MELO 2026-11-18)
+        );
+        g1.save();
+        g1.beginPath();
+        [P(0.5, 0, SILL), P(WINR, 0, SILL), P(WINR, 0, 2.8 - LINTELX * 1.5), P(0.5, 0, 2.8 - LINTELX * 1.5)].forEach((q, k) => (k ? g1.lineTo(q[0] + (k === 1 || k === 2 ? -1 : 1), q[1]) : g1.moveTo(q[0] + 1, q[1]))); // 1px in from the sides, as the opening's own cut
+        g1.closePath();
+        g1.clip();
+        for (let i = 0; i < 5; i++) {
+          const x0 = i ? 0.56 + i * 0.6 : 0.5;
+          const x1 = 0.56 + i * 0.6 + (i < 4 ? 0.57 : 0.56);
+          fillQ([P(x0 - 0.01, CURTY, 3), P(x1, CURTY, 3), P(x1, CURTY, 2.3), P(x0 - 0.01, CURTY, 2.3)]); // a touch wider than the cloth, so its edge pixels are not darkened
+        }
+        g1.restore(); // but the door-cloths' tops, seen through the opening, stay out of the room's light: no dark line along their top edge (MELO 2026-12-29) // and 1px down from its top, so the wall's bottom edge keeps the room's light too: no pale specks at the top of the gaps between the door-cloths by night (MELO 2026-12-29) // drawn 1px in from the window's sides, so the walls' edge pixels keep the room's light: no pale seam down either side (MELO 2026-11-18)
         g1.beginPath();
         g1.rect(-1e4, -1e4, wx - 1 + 1e4, 3e4);
         g1.clip();
@@ -8335,6 +8357,39 @@ function drawStall(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(cv, 0, 0);
     ctx.restore();
+    {
+      const N = 8,
+        edges = [
+          [P(0.5, 0, 2.8 - LINTELX), P(WINR, 0, 2.8 - LINTELX), 0, -4, 1, 0, 0, 0],
+          [P(WINR, 0, 2.8 - LINTELX), P(WINR, 0, 2.0), 4, 0, 0, -1, 0, 0],
+        ]; // the top edge, read 3px above; the right-hand edge down past the cloths, read 3px to its right
+      if (shopLM.ek !== key) {
+        shopLM.ec = edges.map(([a0, a1, ox, oy]) => {
+          const cs = [];
+          for (let k = 0; k <= N; k++) {
+            const x = a0[0] + ((a1[0] - a0[0]) * k) / N + ox,
+              y = a0[1] + ((a1[1] - a0[1]) * k) / N + oy,
+              d = ctx.getImageData(Math.round(m0.a * x + m0.e), Math.round(m0.d * y + m0.f), 1, 1).data;
+            cs.push(`rgb(${d[0]},${d[1]},${d[2]})`);
+          }
+          return cs;
+        });
+        shopLM.ek = key;
+      } // the wall's lit colour just beside the opening, read once whenever the light changes
+      ctx.save();
+      ctx.lineWidth = 1.6; // thin: just the edge's own pixels, no band over the cloths
+      ctx.lineCap = 'butt';
+      edges.forEach(([a0, a1, , , dx0, dy0, dx1, dy1], e) => {
+        const gr = ctx.createLinearGradient(a0[0], a0[1], a1[0], a1[1] + 0.01);
+        shopLM.ec[e].forEach((c, k) => gr.addColorStop(k / N, c));
+        ctx.strokeStyle = gr;
+        ctx.beginPath();
+        ctx.moveTo(a0[0] + dx0, a0[1] + dy0);
+        ctx.lineTo(a1[0] + dx1, a1[1] + dy1);
+        ctx.stroke();
+      });
+      ctx.restore();
+    } // the wall's edges over and right of the window drawn once more in their own lit colour, so where they meet the door-cloths (outside, behind it) there is no seam of half-lit pixels (MELO 2026-12-29)
     // the board out in the window: lit by the light outside and by the lamp, which reaches that far (MELO 2026-11-18); on a layer of its own, over the board alone
     const gb = shopLM.b.getContext('2d'),
       zb0 = SILL + BT,
