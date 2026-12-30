@@ -313,7 +313,6 @@ const STR = {
       },
       sayOk: ['好吃！', '就是这个味！', '暖和了～', '谢谢老板！'],
       sayBad: ['嗯…这不是我点的', '好像不太对？'],
-      later: '下次再来吧…',
       hungryFirst: '有点饿了。先给自己做一碗，放到吧台上。',
       notYet: ['客人还没招呼完呢。', '先把客人招呼好吧。', '还不饿，等会儿再吃。'],
       yum: ['真香。', '再来一碗也行。', '还是自己做的合口味。'],
@@ -557,7 +556,6 @@ const STR = {
       },
       sayOk: ['好吃！', '就是這個味！', '暖和了～', '謝謝老闆！'],
       sayBad: ['嗯…這不是我點的', '好像不太對？'],
-      later: '下次再來吧…',
       hungryFirst: '有點餓了。先給自己做一碗，放到吧台上。',
       notYet: ['客人還沒招呼完呢。', '先把客人招呼好吧。', '還不餓，等會兒再吃。'],
       yum: ['真香。', '再來一碗也行。', '還是自己做的合口味。'],
@@ -814,7 +812,6 @@ const STR = {
       },
       sayOk: ['Delicious!', 'Just right!', 'So warming~', 'Thanks, chef!'],
       sayBad: ["Hmm… that's not my order.", "That's not quite right?"],
-      later: 'Maybe next time…',
       hungryFirst: "I'm getting hungry. My own bowl first, on the bar.",
       notYet: ['Customers first.', 'Let me look after the customers first.', 'Not hungry yet.'],
       yum: ['Mmm.', 'One more would not hurt.', 'Nothing beats my own cooking.'],
@@ -6318,14 +6315,14 @@ function ringReset() {
 }
 // the customers' round is on from its first customer until its five dots are full and gone (MELO 2026-12-28)
 const flowOn = () => stall.ringOn || stall.ringT >= 0;
-// the storage chest or the backpack opened while customers come: those still waiting go as if they had waited too long ("later"), uncounted; the ring and the round stay as they are, those eating finish, and no one new comes until the chef is moved again (MELO 2026-12-29; was: everyone left and the ring was gone at once)
+// the storage chest or the backpack opened while customers come: those still waiting go as if they had waited too long, uncounted; the ring and the round stay as they are, those eating finish, and no one new comes until the chef is moved again (MELO 2026-12-29; was: everyone left and the ring was gone at once)
 function flowBreak() {
   const s = stall;
   s.seats.forEach(c => {
     if (c && !c.story && (c.state === 'wait' || c.state === 'arrive')) {
       c.state = 'leave';
       c.t = 0;
-      c.say = S().later;
+      c.say = ''; // they just go, without a word (MELO 2026-12-30: was "maybe next time")
     }
   });
   s.paused = true;
@@ -7107,7 +7104,7 @@ function updateStall(dt) {
       if (c.wait > waitMax()) {
         c.state = 'leave';
         c.t = 0;
-        c.say = S().later;
+        c.say = ''; // they just go, without a word (MELO 2026-12-30: was "maybe next time")
         refreshUI();
       }
     } else if (c.state === 'eat' && c.t > 4.2) {
