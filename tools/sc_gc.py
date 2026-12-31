@@ -30,7 +30,11 @@ A = [('own_ramen', 20, ('給自己做拉麵', '给自己做拉面', 'A Bowl for 
      ('f_monk_twin', 20, ('僧侶雙刀', '僧侣双刀', "Monk's Twin Blades"), ('在熔爐裡鍛造出僧侶雙刀。', '在熔炉里锻造出僧侣双刀。', "Forge the Monk's Twin Blades in the furnace.")),
      ('f_fortune', 20, ('占卜師湯勺', '占卜师汤勺', "Fortune Teller's Ladle"), ('在熔爐裡鍛造出占卜師湯勺。', '在熔炉里锻造出占卜师汤勺。', "Forge the Fortune Teller's Ladle in the furnace.")),
      ('f_exorcist', 20, ('驅魔人雙標槍', '驱魔人双标枪', "Exorcist's Twin Javelins"), ('在熔爐裡鍛造出驅魔人雙標槍。', '在熔炉里锻造出驱魔人双标枪。', "Forge the Exorcist's Twin Javelins in the furnace.")),
-     ('f_tealady', 20, ('茶藝師連弓', '茶艺师连弓', "Tea Lady's Rapid Bow"), ('在熔爐裡鍛造出茶藝師連弓。', '在熔炉里锻造出茶艺师连弓。', "Forge the Tea Lady's Rapid Bow in the furnace."))]
+     ('f_tealady', 20, ('茶藝師連弓', '茶艺师连弓', "Tea Lady's Rapid Bow"), ('在熔爐裡鍛造出茶藝師連弓。', '在熔炉里锻造出茶艺师连弓。', "Forge the Tea Lady's Rapid Bow in the furnace.")),
+     # letters (MELO 2026-12-31): sc.letter_* not yet earned lies on the ramen counter as a letter, its title the words; 0 points; taken down by archiving once live
+     # a 5th field: what it says once earned, which for a letter is the letter itself (its title just names the achievement); otherwise the same as before
+     ('letter_test', 0, ('跨年測試信', '跨年测试信', "New Year's Eve Test Letter"), ('拆開吧台上的信。', '拆开吧台上的信。', 'Open the letter on the ramen counter.'),
+      ('跨年愉快', '跨年愉快', "Happy New Year's Eve"))]
 ONLY = set(sys.argv[1:])  # names to touch; none = all
 def J(m, p, b=None, ok=(200, 201, 204)):
     st, tx = req(m, p, b); d = json.loads(tx) if tx.strip().startswith('{') else {}
@@ -45,7 +49,8 @@ st, d = J('GET', f'/v1/gameCenterDetails/{GC}/gameCenterAchievements?limit=100')
 have = {a['attributes']['vendorIdentifier']: a['id'] for a in d.get('data', [])}
 for vid in [v for v in have if v not in {'sc.' + a[0] for a in A}]:      # dropped ones (the two prophecies, 2026-11-07)
     st, _ = J('DELETE', f'/v1/gameCenterAchievements/{have.pop(vid)}'); print('deleted', vid, st)
-for name, pts, names, how in A:
+for name, pts, names, how, *after in A:
+    after = after[0] if after else how
     if ONLY and name not in ONLY: continue
     vid = 'sc.' + name
     if vid not in have:
@@ -57,10 +62,10 @@ for name, pts, names, how in A:
     locs = {x['attributes']['locale']: x['id'] for x in d.get('data', [])}
     for i, loc in enumerate(L):
         if loc not in locs:
-            st, r = J('POST', '/v1/gameCenterAchievementLocalizations', {'data': {'type': 'gameCenterAchievementLocalizations', 'attributes': {'locale': loc, 'name': names[i], 'beforeEarnedDescription': how[i], 'afterEarnedDescription': how[i]}, 'relationships': {'gameCenterAchievement': {'data': {'type': 'gameCenterAchievements', 'id': aid}}}}})
+            st, r = J('POST', '/v1/gameCenterAchievementLocalizations', {'data': {'type': 'gameCenterAchievementLocalizations', 'attributes': {'locale': loc, 'name': names[i], 'beforeEarnedDescription': how[i], 'afterEarnedDescription': after[i]}, 'relationships': {'gameCenterAchievement': {'data': {'type': 'gameCenterAchievements', 'id': aid}}}}})
             if st >= 300: continue
             locs[loc] = r['data']['id']
-        else: J('PATCH', f'/v1/gameCenterAchievementLocalizations/{locs[loc]}', {'data': {'type': 'gameCenterAchievementLocalizations', 'id': locs[loc], 'attributes': {'name': names[i], 'beforeEarnedDescription': how[i], 'afterEarnedDescription': how[i]}}})
+        else: J('PATCH', f'/v1/gameCenterAchievementLocalizations/{locs[loc]}', {'data': {'type': 'gameCenterAchievementLocalizations', 'id': locs[loc], 'attributes': {'name': names[i], 'beforeEarnedDescription': how[i], 'afterEarnedDescription': after[i]}}})
         # the badge, in every language
         f = os.path.join(DIR, name + '.png'); data = open(f, 'rb').read(); LID = locs[loc]
         st, old = J('GET', f'/v1/gameCenterAchievementLocalizations/{LID}/gameCenterAchievementImage')

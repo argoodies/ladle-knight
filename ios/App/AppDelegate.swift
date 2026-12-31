@@ -41,6 +41,30 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
 
     func wake() {
         webView?.evaluateJavaScript("window.__wake && window.__wake()", completionHandler: nil)
+        loadLetters()
+    }
+
+    // letters: every live achievement named sc.letter_* the player has not earned yet, its once-earned description the words on it (the title only names the achievement);
+    // handed to the game as [{id, title, text}], which lays the first on the ramen counter
+    func loadLetters() {
+        guard GKLocalPlayer.local.isAuthenticated else { return }
+        GKAchievementDescription.loadAchievementDescriptions { [weak self] descriptions, _ in
+            GKAchievement.loadAchievements { earned, _ in
+                let done = Set((earned ?? []).filter { $0.isCompleted }.map { $0.identifier })
+                let list = (descriptions ?? [])
+                    .filter { $0.identifier.hasPrefix("sc.letter_") && !done.contains($0.identifier) }
+                    .compactMap { d -> [String: String]? in
+                        let title: String? = d.title, text: String? = d.achievedDescription
+                        guard let title = title, !title.isEmpty else { return nil }
+                        return ["id": d.identifier, "title": title, "text": text ?? ""]
+                    }
+                guard let data = try? JSONSerialization.data(withJSONObject: list),
+                      let json = String(data: data, encoding: .utf8) else { return }
+                DispatchQueue.main.async {
+                    self?.webView?.evaluateJavaScript("window.__letters && window.__letters(\(json))", completionHandler: nil)
+                }
+            }
+        }
     }
 
     override func viewDidLoad() {
@@ -83,6 +107,7 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
                 self.present(viewController, animated: true)
             } else if GKLocalPlayer.local.isAuthenticated {
                 self.webView?.evaluateJavaScript("window.__scSync && window.__scSync()", completionHandler: nil)
+                self.loadLetters()
             }
         }
     }
@@ -91,6 +116,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "rate" {
             askRating(); return
+        }
+        if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "letters" {
+            loadLetters(); return
         }
         if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "rateDebug" {
             debugRating(); return
