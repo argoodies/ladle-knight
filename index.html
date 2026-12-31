@@ -384,6 +384,7 @@ const STR = {
       devWipe: '清除本地数据',
       devWipeSure: '再点一次，清除所有本地数据',
       devRate: '弹出评星',
+      devLetters: '检测信类成就',
       devLog: '复制日志',
       devLogOk: n => `已复制 ${n} 行日志`,
       devLogNo: '复制失败',
@@ -627,6 +628,7 @@ const STR = {
       devWipe: '清除本機資料',
       devWipeSure: '再點一次，清除所有本機資料',
       devRate: '彈出評星',
+      devLetters: '檢測信類成就',
       devLog: '複製日誌',
       devLogOk: n => `已複製 ${n} 行日誌`,
       devLogNo: '複製失敗',
@@ -883,6 +885,7 @@ const STR = {
       devWipe: 'Clear local data',
       devWipeSure: 'Tap again to erase all local data',
       devRate: 'Ask for a rating',
+      devLetters: 'Check letter achievements',
       devLog: 'Copy the log',
       devLogOk: n => `Copied ${n} log lines`,
       devLogNo: 'Couldn’t copy',
@@ -19063,6 +19066,28 @@ function devMenu() {
     box.appendChild(g);
     return g;
   };
+  const letterPage = () => {
+    // every letter achievement Game Center hands this device, earned or not, and whether it is signed in at all (MELO 2026-12-31)
+    box.innerHTML = '';
+    head(L.devLetters, home);
+    const out = document.createElement('div');
+    out.style.cssText = `white-space:pre-wrap;word-break:break-all;max-height:56vh;overflow:auto;font:300 12px ${THINF};line-height:1.5;-webkit-user-select:text;user-select:text`;
+    out.textContent = '…';
+    box.appendChild(out);
+    window.__letterDebug = r => {
+      const L2 = [];
+      L2.push('Game Center: ' + (r.auth ? 'signed in' : 'NOT signed in') + (r.err ? ' · ' + r.err : ''));
+      L2.push('achievements: ' + (r.total ?? '?') + ' · letters: ' + (r.letters || []).length + ' · earned: ' + (r.earned ?? '?'));
+      for (const l of r.letters || []) L2.push('', l.id + (l.earned ? ' ✓ earned' : ' · not earned') + (l.hidden ? ' · hidden' : ''), 'title: ' + l.title, 'before: ' + l.before, 'after: ' + l.after);
+      L2.push('', 'on the counter now: ' + (MAIL.cur ? MAIL.cur.id : '—') + ' · opened here: ' + (MAIL.seen.join(', ') || '—'));
+      out.textContent = L2.join('\n');
+    };
+    try {
+      window.webkit.messageHandlers.gc.postMessage({ t: 'letterDebug' });
+    } catch (e) {
+      out.textContent = 'Game Center: iOS app only';
+    }
+  };
   const home = () => {
     box.innerHTML = '';
     head(L.devTitle);
@@ -19073,6 +19098,7 @@ function devMenu() {
       [L.devTime, clockPage],
       /* one tap: just the experience still wanting for the next level (MELO 2026-11-21) */ [L.devCut, cutPage],
       [L.devRate, e => devRating(e.currentTarget)],
+      [L.devLetters, letterPage],
       [L.devLog, e => devCopyLog(e.currentTarget)],
     ])
       box.appendChild(

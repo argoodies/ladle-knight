@@ -67,6 +67,30 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
         }
     }
 
+    // developer menu: everything Game Center says about the letter achievements, earned or not
+    func letterDebug() {
+        let report: ([String: Any]) -> Void = { [weak self] r in
+            guard let data = try? JSONSerialization.data(withJSONObject: r),
+                  let json = String(data: data, encoding: .utf8) else { return }
+            DispatchQueue.main.async {
+                self?.webView?.evaluateJavaScript("window.__letterDebug && window.__letterDebug(\(json))", completionHandler: nil)
+            }
+        }
+        guard GKLocalPlayer.local.isAuthenticated else { report(["auth": false]); return }
+        GKAchievementDescription.loadAchievementDescriptions { descriptions, e1 in
+            GKAchievement.loadAchievements { earned, e2 in
+                let done = Set((earned ?? []).filter { $0.isCompleted }.map { $0.identifier })
+                let letters: [[String: Any]] = (descriptions ?? []).filter { $0.identifier.hasPrefix("sc.letter_") }.map { d in
+                    let title: String? = d.title, before: String? = d.unachievedDescription, after: String? = d.achievedDescription
+                    return ["id": d.identifier, "title": title ?? "", "before": before ?? "", "after": after ?? "",
+                            "hidden": d.isHidden, "earned": done.contains(d.identifier)]
+                }
+                let err = [e1, e2].compactMap { $0?.localizedDescription }.joined(separator: " / ")
+                report(["auth": true, "total": (descriptions ?? []).count, "earned": done.count, "letters": letters, "err": err])
+            }
+        }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black // the launch screen is black too; the game fades in from it
@@ -119,6 +143,9 @@ final class GameViewController: UIViewController, WKScriptMessageHandler {
         }
         if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "letters" {
             loadLetters(); return
+        }
+        if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "letterDebug" {
+            letterDebug(); return
         }
         if message.name == "gc", let body = message.body as? [String: Any], body["t"] as? String == "rateDebug" {
             debugRating(); return
