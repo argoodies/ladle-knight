@@ -33,8 +33,8 @@ A = [('own_ramen', 20, ('給自己做拉麵', '给自己做拉面', 'A Bowl for 
      ('f_tealady', 20, ('茶藝師連弓', '茶艺师连弓', "Tea Lady's Rapid Bow"), ('在熔爐裡鍛造出茶藝師連弓。', '在熔炉里锻造出茶艺师连弓。', "Forge the Tea Lady's Rapid Bow in the furnace.")),
      # letters (MELO 2026-12-31): sc.letter_* not yet earned lies on the ramen counter as a letter, its title the words; 0 points; taken down by archiving once live
      # a 5th field: what it says once earned, which for a letter is the letter itself (its title just names the achievement); otherwise the same as before
-     ('letter_test', 0, ('跨年測試信', '跨年测试信', "New Year's Eve Test Letter"), ('拆開吧台上的信。', '拆开吧台上的信。', 'Open the letter on the ramen counter.'),
-      ('跨年愉快', '跨年愉快', "Happy New Year's Eve"))]
+     ('letter_2027ny', 0, ('新年的信', '新年的信', 'New Year Letter'), ('拆開吧台上的信。', '拆开吧台上的信。', 'Open the letter on the ramen counter.'),
+      ('嘿騎士，祝你新年快樂！', '嘿骑士，祝你新年快乐！', 'Hey Knight, Happy New Year!'))]
 ONLY = set(sys.argv[1:])  # names to touch; none = all
 def J(m, p, b=None, ok=(200, 201, 204)):
     st, tx = req(m, p, b); d = json.loads(tx) if tx.strip().startswith('{') else {}
