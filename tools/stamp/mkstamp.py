@@ -43,10 +43,6 @@ def skyR(x, y):
     fade = np.clip((840 - x) / 240, 0, 1)
     return np.clip(2.9 * (1 - y / 820) + 0.3, 0, 3.0) * fade
 add(sub(halftone(mul(inside, LEFT), step=11, rfn=skyR, ang=0.78), th))
-# the moon, upper left, white with a ring and a clear margin
-MX, MY, MR = 160, 190, 58
-cut(shape(lambda g: g.ellipse((s(MX - MR - 14), s(MY - MR - 14), s(MX + MR + 14), s(MY + MR + 14)), fill=255)))
-d.ellipse((s(MX - MR), s(MY - MR), s(MX + MR), s(MY + MR)), outline=255, width=s(7))
 cut(th); add(tm)
 
 # --- the right column: the game's title letters, the icon, all on one centre line
