@@ -2614,7 +2614,6 @@ let storyFrame = false,
   camSeen = 0, // when the town was last drawn: a gap means he has just come back to it
   titleK = 1; // titleK: how much of the title's framing is in the camera (1 on the title, easing to 0 in the game)
 let starCache = null;
-let moonAt = null; // set while the town sky is drawn, so the stars keep clear of the moon
 const TITLE_AR = 272 / 801; // the room kept for the title: the proportions of the lettering it replaced, so the island stands where it did
 let titleArt = null; // the title drawn once at the size shown: the cut and the name, each on a canvas of its own
 function makeTitleArt(BIG) {
@@ -2850,15 +2849,10 @@ function makeTitleArt(BIG) {
   return { all, x0: bx0, y0: by0, cx: bx0 + (vx0 + vx1) / 2 / DPR, cy: by0 + (vy0 + vy1) / 2 / DPR, hw: (vx1 - vx0) / 2 / DPR };
 }
 let titleBox = null; // where the title's letters sit (and how far they have faded in), so the stars behind them can go dim
-// the sun by day, by night a round moon the same size in the colour of autumn wood
-const ORBD = [255, 216, 150],
-  ORBN = [236, 196, 132];
+// where the sun and the moon once hung (taken out, MELO 2027-01-02): the clouds and the title are still placed from it
 const ORBR = 26,
   ORBGAP = 30,
   orbY = () => Math.max(H * 0.13, $('top').getBoundingClientRect().top + 36 + ORBGAP + ORBR); // its height over the town: clear of the corner buttons' row, which a phone's notch pushes down (MELO 2026-12-14)
-function drawOrb(x, y, r, n) {
-  circ(x, y, r, mix(ORBD, ORBN, n));
-}
 function drawSky(top, mid, bot, t, starA = 1, rose = 0) {
   // rose: how much of the daytime's rose glow rises from the bottom (the three-player game only)
   const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -2891,7 +2885,7 @@ function drawSky(top, mid, bot, t, starA = 1, rose = 0) {
     put(210, 0.58, 2.2, 0.4, 0.9);
   } // thinner toward the bottom
   for (const [x, y, r, ph] of starCache) {
-    let m = moonAt ? clamp((Math.hypot(x - moonAt[0], y - moonAt[1]) - 100) / 110) : 1;
+    let m = 1;
     if (mode === 'title' && titleBox) {
       const b = titleBox,
         dx = Math.max(0, Math.abs(x - b.cx) - b.hw) / (b.fs * 1.5),
@@ -5421,20 +5415,11 @@ function drawWorld(t, dt) {
   TINT = tod4(G.n, DAYTINT, [255, 128, 100], [24, 22, 70], [38, 26, 72]);
   TK = tod4n(G.n, DAYTK, 0.16, 0.42, 0.4);
   SHADOW = tod4(G.n, DAYSHADOW, [120, 60, 110], [40, 30, 80], [46, 30, 80]); // dawn, where night meets first light: the night's blue, a breath warmer      // the light over the town: day clear, dusk a warm rose, night a deep blue, the lamps and windows the only warmth (MELO 2026-11-17)
-  moonAt = [W * 0.8, orbY()];
   skyNow(t, storyRain ? 0.4 : 0, storyRain ? 0 : 1, false);
-  moonAt = null;
   if (storySky) storySky(t);
   if (storyRain) rainField(wv, t, wv.s * 0.72, 'far'); // the rain that lands behind the island      // the story's shooting stars belong to the sky, behind everything
-  const mx = W * 0.8,
-    my = orbY(),
-    on = lerp(G.n, 1, G.w),
-    sunc = mix(ORBD, ORBN, on);
-  if (!storyRain) {
-    glow(mx, my, 150, sunc, lerp(0.5, 0.1, on));
-    drawOrb(mx, my, ORBR, on);
-    /* at dawn it is still the moon, with the moon's faint glow (MELO 2026-11-20) */ clouds(t, cloudsAt(G.n) * (1 - G.w), my - H * 0.13);
-  } // under the story's rain: no moon, no birds
+  const my = orbY(); // no sun and no moon over the town any more, as in Monument Valley (MELO 2027-01-02); their height still places the clouds and the title
+  if (!storyRain) clouds(t, cloudsAt(G.n) * (1 - G.w), my - H * 0.13); // under the story's rain: no clouds, no birds
   if (!storyRain)
     for (let i = 0; i < 3; i++) {
       const x = ((t * 26 + i * 170) % (W + 200)) - 100,
